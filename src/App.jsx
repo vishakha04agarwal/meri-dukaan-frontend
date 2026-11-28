@@ -7,7 +7,7 @@ import {
   Package,
   Receipt,
   BarChart3,
-  Users,
+  Settings,
   Sun,
   Moon,
   LogOut,
@@ -243,12 +243,10 @@ export default function App() {
     if (tab === 'bill' && !currentPermissions.canBill) {
       if (currentPermissions.canViewItems) setTab('items');
       else if (currentPermissions.canViewSummary) setTab('summary');
-      else if (currentPermissions.canManageStaff) setTab('staff');
+      else setTab('settings');
     } else if (tab === 'items' && !currentPermissions.canViewItems) {
       setTab(currentPermissions.canBill ? 'bill' : 'summary');
     } else if (tab === 'summary' && !currentPermissions.canViewSummary) {
-      setTab(currentPermissions.canBill ? 'bill' : 'items');
-    } else if (tab === 'staff' && !currentPermissions.canManageStaff) {
       setTab(currentPermissions.canBill ? 'bill' : 'items');
     }
   }, [session, tab, currentPermissions]);
@@ -543,7 +541,7 @@ export default function App() {
     e.preventDefault();
     if (!activeShop) return;
     if (!currentPermissions.canManageStaff) {
-      return notify('आपको स्टाफ मैनेज करने का अधिकार नहीं है');
+      return notify('आपको Staff Invite Link बनाने का अधिकार नहीं है');
     }
 
     const cleanName = staffNameInput.trim();
@@ -607,7 +605,7 @@ export default function App() {
     setStaffNameInput('');
     setStaffPhoneInput('');
     setStaffPerms(DEFAULT_PERMISSIONS);
-    notify('स्टाफ इन्वाइट लिंक तैयार हो गई है');
+    notify('स्टाफ इन्वाइट लिंक Settings में तैयार हो गई है');
   }
 
   async function handleStaffInviteRegister(e) {
@@ -1411,131 +1409,6 @@ export default function App() {
           </>
         )}
 
-        {tab === 'staff' && currentPermissions.canManageStaff && (
-          <>
-            <div className="card-3d">
-              <div className="section-hd">
-                <span className="section-hd-left">
-                  <span className="icon-badge"><Users size={17} /></span>
-                  <span>Add Staff &amp; Generate Invite Link</span>
-                </span>
-              </div>
-              <form className="grid-gap" onSubmit={handleCreateStaffInvite}>
-                <input
-                  className="input-field"
-                  placeholder="स्टाफ का नाम (Staff Name)"
-                  value={staffNameInput}
-                  onChange={(e) => setStaffNameInput(e.target.value)}
-                  required
-                />
-                <input
-                  className="input-field"
-                  type="tel"
-                  placeholder="स्टाफ मोबाइल नंबर (10 digits)"
-                  value={staffPhoneInput}
-                  onChange={(e) => setStaffPhoneInput(e.target.value)}
-                  required
-                />
-
-                <div className="muted" style={{ marginTop: 4 }}>Rights / Access Toggles:</div>
-                <label className="toggle-row">
-                  <span>Billing Access (बिल बनाना)</span>
-                  <input
-                    type="checkbox"
-                    checked={staffPerms.canBill}
-                    onChange={(e) => setStaffPerms((p) => ({ ...p, canBill: e.target.checked }))}
-                  />
-                </label>
-                <label className="toggle-row">
-                  <span>View Items &amp; Stock (आइटम देखना)</span>
-                  <input
-                    type="checkbox"
-                    checked={staffPerms.canViewItems}
-                    onChange={(e) => setStaffPerms((p) => ({ ...p, canViewItems: e.target.checked }))}
-                  />
-                </label>
-                <label className="toggle-row">
-                  <span>Add / Manage Items (नया आइटम जोड़ना)</span>
-                  <input
-                    type="checkbox"
-                    checked={staffPerms.canManageItems}
-                    onChange={(e) => setStaffPerms((p) => ({ ...p, canManageItems: e.target.checked }))}
-                  />
-                </label>
-                <label className="toggle-row">
-                  <span>View Summary &amp; Sales (सेल्स समरी देखना)</span>
-                  <input
-                    type="checkbox"
-                    checked={staffPerms.canViewSummary}
-                    onChange={(e) => setStaffPerms((p) => ({ ...p, canViewSummary: e.target.checked }))}
-                  />
-                </label>
-                <label className="toggle-row">
-                  <span>Manage Staff (स्टाफ मैनेज करना)</span>
-                  <input
-                    type="checkbox"
-                    checked={staffPerms.canManageStaff}
-                    onChange={(e) => setStaffPerms((p) => ({ ...p, canManageStaff: e.target.checked }))}
-                  />
-                </label>
-
-                <button className="btn btn-pri" type="submit">
-                  Generate Staff Invite Link
-                </button>
-              </form>
-
-              {lastCreatedInviteLink && (
-                <div className="invite-box">
-                  <div className="muted">Share this link with Staff to set password:</div>
-                  <div style={{ marginTop: 4 }}><b>{lastCreatedInviteLink}</b></div>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-pri"
-                    style={{ marginTop: 8 }}
-                    onClick={() => {
-                      navigator.clipboard?.writeText(lastCreatedInviteLink);
-                      notify('Invite लिंक कॉपी हो गई');
-                    }}
-                  >
-                    <Copy size={14} />
-                    <span>Copy Invite Link</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="card-3d">
-              <div className="section-hd">
-                <span className="section-hd-left">
-                  <span className="icon-badge"><ShieldCheck size={17} /></span>
-                  <span>Staff Members ({activeShop.shopName})</span>
-                </span>
-              </div>
-              {(activeShopData.staff || []).length === 0 ? (
-                <div className="muted">अभी कोई स्टाफ नहीं जुड़ा है।</div>
-              ) : (
-                activeShopData.staff.map((st) => (
-                  <div key={st.id} className="list-row">
-                    <div>
-                      <b>{st.name} ({st.phone})</b>
-                      <div className="muted">
-                        Bill: {st.permissions?.canBill ? 'Yes' : 'No'} • Items: {st.permissions?.canViewItems ? 'Yes' : 'No'} • Add Item: {st.permissions?.canManageItems ? 'Yes' : 'No'} • Summary: {st.permissions?.canViewSummary ? 'Yes' : 'No'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => toggleStaffActive(st.id)}
-                    >
-                      {st.active === false ? 'Disabled' : 'Active'}
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </>
-        )}
-
         {tab === 'summary' && currentPermissions.canViewSummary && (
           <div className="card-3d">
             <div className="section-hd">
@@ -1564,6 +1437,171 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {tab === 'settings' && (
+          <>
+            <div className="card-3d">
+              <div className="section-hd">
+                <span className="section-hd-left">
+                  <span className="icon-badge"><Settings size={17} /></span>
+                  <span>Shop &amp; App Settings ({activeShop.shopName})</span>
+                </span>
+              </div>
+              <div className="list-row">
+                <div>
+                  <b>Dark Mode Theme</b>
+                  <div className="muted">मोबाइल स्क्रीन के लिए लाइट या डार्क थीम चुनें</div>
+                </div>
+                <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)}>
+                  {darkMode ? 'Light Mode' : 'Dark Mode'}
+                </button>
+              </div>
+              <div className="list-row">
+                <div>
+                  <b>Daily Auto-Logout</b>
+                  <div className="muted">हर दिन रात 12:00 AM बजे ऑटो-लॉगआउट सक्रिय है</div>
+                </div>
+                <span className="ok-text">Active</span>
+              </div>
+              <div className="list-row">
+                <div>
+                  <b>Current Session</b>
+                  <div className="muted">
+                    {session.role === 'owner' ? 'Owner' : `Staff: ${session.userName}`} ({session.phone})
+                  </div>
+                </div>
+                <button className="btn btn-sm" onClick={handleLogout}>
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            {currentPermissions.canManageStaff && (
+              <>
+                <div className="card-3d">
+                  <div className="section-hd">
+                    <span className="section-hd-left">
+                      <span className="icon-badge"><Link2 size={17} /></span>
+                      <span>Staff Invite Link &amp; Rights</span>
+                    </span>
+                  </div>
+                  <form className="grid-gap" onSubmit={handleCreateStaffInvite}>
+                    <input
+                      className="input-field"
+                      placeholder="स्टाफ का नाम (Staff Name)"
+                      value={staffNameInput}
+                      onChange={(e) => setStaffNameInput(e.target.value)}
+                      required
+                    />
+                    <input
+                      className="input-field"
+                      type="tel"
+                      placeholder="स्टाफ मोबाइल नंबर (10 digits)"
+                      value={staffPhoneInput}
+                      onChange={(e) => setStaffPhoneInput(e.target.value)}
+                      required
+                    />
+
+                    <div className="muted" style={{ marginTop: 4 }}>Staff Access / Rights Toggles:</div>
+                    <label className="toggle-row">
+                      <span>Billing Access (बिल बनाना)</span>
+                      <input
+                        type="checkbox"
+                        checked={staffPerms.canBill}
+                        onChange={(e) => setStaffPerms((p) => ({ ...p, canBill: e.target.checked }))}
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>View Items &amp; Stock (आइटम देखना)</span>
+                      <input
+                        type="checkbox"
+                        checked={staffPerms.canViewItems}
+                        onChange={(e) => setStaffPerms((p) => ({ ...p, canViewItems: e.target.checked }))}
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>Add / Manage Items (नया आइटम जोड़ना)</span>
+                      <input
+                        type="checkbox"
+                        checked={staffPerms.canManageItems}
+                        onChange={(e) => setStaffPerms((p) => ({ ...p, canManageItems: e.target.checked }))}
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>View Summary &amp; Sales (सेल्स समरी देखना)</span>
+                      <input
+                        type="checkbox"
+                        checked={staffPerms.canViewSummary}
+                        onChange={(e) => setStaffPerms((p) => ({ ...p, canViewSummary: e.target.checked }))}
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>Manage Staff &amp; Invite Link</span>
+                      <input
+                        type="checkbox"
+                        checked={staffPerms.canManageStaff}
+                        onChange={(e) => setStaffPerms((p) => ({ ...p, canManageStaff: e.target.checked }))}
+                      />
+                    </label>
+
+                    <button className="btn btn-pri" type="submit">
+                      Generate Staff Invite Link
+                    </button>
+                  </form>
+
+                  {lastCreatedInviteLink && (
+                    <div className="invite-box">
+                      <div className="muted">Share this Staff Invite Link:</div>
+                      <div style={{ marginTop: 4 }}><b>{lastCreatedInviteLink}</b></div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-pri"
+                        style={{ marginTop: 8 }}
+                        onClick={() => {
+                          navigator.clipboard?.writeText(lastCreatedInviteLink);
+                          notify('Staff Invite Link कॉपी हो गई');
+                        }}
+                      >
+                        <Copy size={14} />
+                        <span>Copy Staff Invite Link</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="card-3d">
+                  <div className="section-hd">
+                    <span className="section-hd-left">
+                      <span className="icon-badge"><ShieldCheck size={17} /></span>
+                      <span>Staff Members ({activeShop.shopName})</span>
+                    </span>
+                  </div>
+                  {(activeShopData.staff || []).length === 0 ? (
+                    <div className="muted">अभी कोई स्टाफ नहीं जुड़ा है।</div>
+                  ) : (
+                    activeShopData.staff.map((st) => (
+                      <div key={st.id} className="list-row">
+                        <div>
+                          <b>{st.name} ({st.phone})</b>
+                          <div className="muted">
+                            Bill: {st.permissions?.canBill ? 'Yes' : 'No'} • Items: {st.permissions?.canViewItems ? 'Yes' : 'No'} • Add Item: {st.permissions?.canManageItems ? 'Yes' : 'No'} • Summary: {st.permissions?.canViewSummary ? 'Yes' : 'No'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => toggleStaffActive(st.id)}
+                        >
+                          {st.active === false ? 'Disabled' : 'Active'}
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
       </main>
 
       <nav className="bottom-nav">
@@ -1579,18 +1617,16 @@ export default function App() {
             <span>Items</span>
           </button>
         )}
-        {currentPermissions.canManageStaff && (
-          <button className={tab === 'staff' ? 'on' : ''} onClick={() => setTab('staff')}>
-            <Users size={20} />
-            <span>Staff</span>
-          </button>
-        )}
         {currentPermissions.canViewSummary && (
           <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>
             <BarChart3 size={20} />
             <span>Summary</span>
           </button>
         )}
+        <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
+          <Settings size={20} />
+          <span>Settings</span>
+        </button>
       </nav>
 
       {toast && (
