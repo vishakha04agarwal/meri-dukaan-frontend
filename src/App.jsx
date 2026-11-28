@@ -77,6 +77,21 @@ function loadJson(key, fallback) {
   }
 }
 
+async function callBackend(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [apiConnected, setApiConnected] = useState(false);
@@ -184,7 +199,11 @@ export default function App() {
 
   const activeShop = useMemo(() => {
     if (!session) return null;
-    return shops.find((s) => s.id === session.shopId) || null;
+    return shops.find((s) => s.id === session.shopId) || {
+      id: session.shopId,
+      shopName: session.shopName,
+      ownerPhone: session.phone
+    };
   }, [session, shops]);
 
   const activeShopData = useMemo(() => {
@@ -243,7 +262,7 @@ export default function App() {
     });
   }
 
-  function handleOwnerRegister(e) {
+  async function handleOwnerRegister(e) {
     e.preventDefault();
     setAuthError('');
     setAuthInfo('');
@@ -274,8 +293,28 @@ export default function App() {
       return setAuthError('यह दुकान का नाम पहले से रजिस्टर्ड है। कृपया दूसरा नाम डालें या लॉगिन करें।');
     }
 
+    let createdShopId = `shop-${Date.now()}`;
+    try {
+      const apiRes = await callBackend('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          shop_name: cleanShopName,
+          phone: cleanPhone,
+          password: cleanPassword
+        })
+      });
+      if (apiRes?.shop?.id) {
+        createdShopId = apiRes.shop.id;
+      }
+      setApiConnected(true);
+    } catch (err) {
+      if (err.message && (err.message.includes('already registered') || err.message.includes('already exists'))) {
+        return setAuthError('यह मोबाइल नंबर या दुकान का नाम पहले से रजिस्टर्ड है। कृपया लॉगिन करें।');
+      }
+    }
+
     const newShop = {
-      id: `shop-${Date.now()}`,
+      id: createdShopId,
       shopName: cleanShopName,
       ownerPhone: cleanPhone,
       ownerPassword: cleanPassword,
@@ -298,12 +337,30 @@ export default function App() {
     notify('दुकान सफलतापूर्वक रजिस्टर हो गई');
   }
 
-  function handleSendOtp() {
+  async function handleSendOtp() {
     setAuthError('');
     setAuthInfo('');
     const cleanPhone = normalizePhone(loginPhone);
     if (cleanPhone.length !== 10) {
       return setAuthError('OTP भेजने के लिए 10 अंकों का मोबाइल नंबर डालें।');
+    }
+
+    try {
+      const apiRes = await callBackend('/api/auth/otp', {
+        method: 'POST',
+        body: JSON.stringify({
+          phone: cleanPhone,
+          role: loginRoleTab
+        })
+      });
+      setApiConnected(true);
+      const otp = String(apiRes.otp || '');
+      setGeneratedOtp(otp);
+      setEnteredOtp(otp);
+      setAuthInfo(`OTP जनरेट हो गया है (OTP: ${otp})। लॉगिन दबाएँ।`);
+      return;
+    } catch {
+      // Fallback to local registered shops/staff if backend was restarted
     }
 
     if (loginRoleTab === 'owner') {
@@ -328,10 +385,10 @@ export default function App() {
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     setGeneratedOtp(otp);
     setEnteredOtp(otp);
-    setAuthInfo(`OTP जनरेट हो गया है (Demo OTP: ${otp})। लॉगिन दबाएँ।`);
+    setAuthInfo(`OTP जनरेट हो गया है (OTP: ${otp})। लॉगिन दबाएँ।`);
   }
 
-  function handleLoginSubmit(e) {
+  async function handleLoginSubmit(e) {
     e.preventDefault();
     setAuthError('');
     setAuthInfo('');
@@ -339,6 +396,51 @@ export default function App() {
     const cleanPhone = normalizePhone(loginPhone);
     if (cleanPhone.length !== 10) {
       return setAuthError('कृपया 10 अंकों का मोबाइल नंबर डालें।');
+    }
+
+    try {
+      const apiRes = await callBackend('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          phone: cleanPhone,
+          role: loginRoleTab,
+          method: loginMethod,
+          password: loginPassword,
+          otp: enteredOtp
+        })
+      });
+      setApiConnected(true);
+      if (apiRes?.session) {
+        const sessWithToken = { ...apiRes.session, token: apiRes.token || '' };
+        setSession(sessWithToken);
+        setShops((prev) => {
+          if (prev.some((s) => s.id === sessWithToken.shopId)) return prev;
+          return [
+            ...prev,
+            {
+              id: sessWithToken.shopId,
+              shopName: sessWithToken.shopName,
+              ownerPhone: sessWithToken.phone,
+              ownerPassword: loginPassword,
+              createdAt: new Date().toLocaleString('en-IN')
+            }
+          ];
+        });
+        setStoreData((prev) => ({
+          ...createInitialStoreData(sessWithToken.shopId),
+          ...prev
+        }));
+        setTab('bill');
+        setLoginPassword('');
+        setGeneratedOtp('');
+        setEnteredOtp('');
+        notify(`${sessWithToken.shopName} में लॉगिन सफल (आज रात 12:00 AM तक सत्र वैध)`);
+        return;
+      }
+    } catch (apiErr) {
+      if (apiErr.message && (apiErr.message.includes('Invalid') || apiErr.message.includes('expired'))) {
+        return setAuthError(apiErr.message);
+      }
     }
 
     if (loginRoleTab === 'owner') {
@@ -431,7 +533,7 @@ export default function App() {
     notify(`${foundStaff.name} (${foundShop.shopName}) लॉगिन सफल`);
   }
 
-  function handleCreateStaffInvite(e) {
+  async function handleCreateStaffInvite(e) {
     e.preventDefault();
     if (!activeShop) return;
     if (!currentPermissions.canManageStaff) {
@@ -458,7 +560,25 @@ export default function App() {
       return notify('यह स्टाफ मोबाइल नंबर इस दुकान में पहले से जुड़ा है');
     }
 
-    const code = `INV-${activeShop.id.slice(-5).toUpperCase()}-${cleanPhone}-${Math.floor(100 + Math.random() * 900)}`;
+    let code = `INV-${activeShop.id.slice(-5).toUpperCase()}-${cleanPhone}-${Math.floor(100 + Math.random() * 900)}`;
+
+    if (session?.token) {
+      try {
+        const apiRes = await callBackend('/api/auth/staff/invite', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.token}` },
+          body: JSON.stringify({
+            name: cleanName,
+            phone: cleanPhone,
+            permissions: staffPerms
+          })
+        });
+        if (apiRes?.inviteCode) code = apiRes.inviteCode;
+      } catch {
+        // Keep local invite code fallback
+      }
+    }
+
     const inviteObj = {
       code,
       shopId: activeShop.id,
@@ -484,7 +604,7 @@ export default function App() {
     notify('स्टाफ इन्वाइट लिंक तैयार हो गई है');
   }
 
-  function handleStaffInviteRegister(e) {
+  async function handleStaffInviteRegister(e) {
     e.preventDefault();
     setAuthError('');
     setAuthInfo('');
@@ -501,6 +621,34 @@ export default function App() {
     }
     if (pass !== confirm) {
       return setAuthError('दोनों पासवर्ड एक जैसे होने चाहिए।');
+    }
+
+    try {
+      const apiRes = await callBackend('/api/auth/staff/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          inviteCode: cleanCode,
+          password: pass
+        })
+      });
+      setApiConnected(true);
+      if (apiRes?.staff) {
+        setInviteCodeInput('');
+        setStaffRegPassword('');
+        setStaffRegConfirmPassword('');
+        setAuthScreen('owner_login');
+        setLoginRoleTab('staff');
+        setLoginPhone(apiRes.staff.phone || '');
+        setAuthInfo(
+          `${apiRes.staff.name}, आपका स्टाफ पासवर्ड सेट हो गया है। अब मोबाइल नंबर व पासवर्ड से लॉगिन करें।`
+        );
+        notify('स्टाफ रजिस्ट्रेशन पूरा हुआ');
+        return;
+      }
+    } catch (apiErr) {
+      if (apiErr.message && (apiErr.message.includes('Invalid') || apiErr.message.includes('already used'))) {
+        return setAuthError(apiErr.message);
+      }
     }
 
     let matchedShop = null;
@@ -589,7 +737,7 @@ export default function App() {
           itemId: item.id,
           name: item.name,
           qty: 1,
-          price: Number(item.price) || 0
+          price: Number(item.price ?? item.selling_price) || 0
         }
       ];
     });
@@ -618,7 +766,7 @@ export default function App() {
     [subTotal, discount]
   );
 
-  function handleAddItem(e) {
+  async function handleAddItem(e) {
     e.preventDefault();
     if (!activeShop) return;
     if (!currentPermissions.canManageItems) {
@@ -630,8 +778,27 @@ export default function App() {
     if (!trimmed || Number.isNaN(priceNum) || priceNum <= 0) {
       return notify('सही आइटम का नाम और कीमत डालें');
     }
+
+    let itemId = `item-${Date.now()}`;
+    if (session?.token) {
+      try {
+        const apiRes = await callBackend('/api/items', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.token}` },
+          body: JSON.stringify({
+            name: trimmed,
+            selling_price: priceNum,
+            stock: stockNum
+          })
+        });
+        if (apiRes?.item?.id) itemId = apiRes.item.id;
+      } catch {
+        // Fallback to local update
+      }
+    }
+
     const created = {
-      id: `item-${Date.now()}`,
+      id: itemId,
       name: trimmed,
       price: priceNum,
       stock: stockNum
@@ -646,7 +813,7 @@ export default function App() {
     notify(`${created.name} ${activeShop.shopName} में जोड़ा गया`);
   }
 
-  function handleSaveBill() {
+  async function handleSaveBill() {
     if (!activeShop) return;
     if (!currentPermissions.canBill) {
       return notify('बिल सेव करने का एक्सेस नहीं है');
@@ -669,6 +836,27 @@ export default function App() {
       total: netTotal,
       createdAt: new Date().toLocaleString('en-IN')
     };
+
+    if (session?.token) {
+      try {
+        await callBackend('/api/bills', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.token}` },
+          body: JSON.stringify({
+            lines: cart,
+            sub_total: subTotal,
+            discount: Number(discount) || 0,
+            total: netTotal,
+            paid: netTotal,
+            customer_name: bill.customerName,
+            customer_phone: bill.customerPhone,
+            payment_mode: paymentMode
+          })
+        });
+      } catch {
+        // Keep local bill save
+      }
+    }
 
     updateShopBucket(activeShop.id, (bucket) => ({
       ...bucket,
@@ -725,7 +913,7 @@ export default function App() {
               </span>
               <div className="center-item-title">{necklaceItem.name}</div>
               <div className="muted">Featured Store Item • Stock: {necklaceItem.stock}</div>
-              <div className="center-item-price">{inr(necklaceItem.price)}</div>
+              <div className="center-item-price">{inr(necklaceItem.price ?? necklaceItem.selling_price)}</div>
               <div className="muted">लॉगिन करने के बाद अपनी दुकान के बिल व स्टॉक मैनेज करें</div>
             </div>
           </div>
@@ -965,7 +1153,7 @@ export default function App() {
             </span>
             <div className="center-item-title">{necklaceItem.name}</div>
             <div className="muted">Available Stock: {necklaceItem.stock}</div>
-            <div className="center-item-price">{inr(necklaceItem.price)}</div>
+            <div className="center-item-price">{inr(necklaceItem.price ?? necklaceItem.selling_price)}</div>
             {currentPermissions.canBill && (
               <button className="btn btn-pri" style={{ width: '100%' }} onClick={() => addToCart(necklaceItem)}>
                 <Plus size={16} />
@@ -1147,7 +1335,7 @@ export default function App() {
                 <div key={item.id} className="list-row">
                   <div>
                     <b>{item.name}</b>
-                    <div className="muted">{inr(item.price)} • Stock: {item.stock}</div>
+                    <div className="muted">{inr(item.price ?? item.selling_price)} • Stock: {item.stock}</div>
                   </div>
                   {currentPermissions.canBill && (
                     <button className="btn btn-sm btn-pri" onClick={() => addToCart(item)}>
