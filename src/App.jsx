@@ -107,9 +107,9 @@ export default function App() {
   });
 
   // Auth states
-  const [authTab, setAuthTab] = useState('login'); // login | register | staff-invite
-  const [role, setRole] = useState('owner'); // owner | staff
-  const [loginMethod, setLoginMethod] = useState('password'); // password | otp
+  const [authTab, setAuthTab] = useState('login');
+  const [role, setRole] = useState('owner');
+  const [loginMethod, setLoginMethod] = useState('password');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -127,7 +127,7 @@ export default function App() {
 
   // App UI states
   const [tab, setTab] = useState('bill');
-  const [billMode, setBillMode] = useState('sale'); // sale | return
+  const [billMode, setBillMode] = useState('sale');
   const [palName, setPalName] = useState('केसरी');
   const [dark, setDark] = useState(false);
   const [lang, setLang] = useState('hi');
@@ -145,16 +145,24 @@ export default function App() {
   // Sale POS states
   const [cart, setCart] = useState([]);
   const [searchQ, setSearchQ] = useState('');
+  const [quickAddForm, setQuickAddForm] = useState({ name: '', barcode: '', price: '', qty: '1', saveStock: true });
   const [cust, setCust] = useState({ n: '', p: '' });
   const [disc, setDisc] = useState({ t: '₹', v: 0 });
-  const [payType, setPayType] = useState('paid'); // paid | udhar | part
+  const [payType, setPayType] = useState('paid');
   const [partAmt, setPartAmt] = useState('');
-  const [payMode, setPayMode] = useState('नकद'); // नकद | UPI
+  const [payMode, setPayMode] = useState('नकद');
   const [tendered, setTendered] = useState('');
   const [heldBills, setHeldBills] = useState([]);
   const [variantItem, setVariantItem] = useState(null);
   const [activeBillModal, setActiveBillModal] = useState(null);
   const [activeReturnModal, setActiveReturnModal] = useState(null);
+
+  // Barcode scanner modal state
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerTarget, setScannerTarget] = useState('bill'); // bill | stock | quick
+  const [manualBarcode, setManualBarcode] = useState('');
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
 
   // Return & Exchange states
   const [retBillNoInput, setRetBillNoInput] = useState('');
@@ -166,7 +174,7 @@ export default function App() {
 
   // Stock & Purchase states
   const [stockQ, setStockQ] = useState('');
-  const [stockFilter, setStockFilter] = useState('all'); // all | low | out
+  const [stockFilter, setStockFilter] = useState('all');
   const [newItemForm, setNewItemForm] = useState({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
   const [buyForm, setBuyForm] = useState({ itemId: '', qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
   const [selectedBuy, setSelectedBuy] = useState(null);
@@ -204,7 +212,6 @@ export default function App() {
     }
   }, [session]);
 
-  // Daily 12:00 AM auto-logout check
   useEffect(() => {
     const checkMidnight = () => {
       if (!session && !token) return;
@@ -221,9 +228,93 @@ export default function App() {
     return () => clearInterval(timer);
   }, [session, token, lang]);
 
+  // Barcode camera lifecycle
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(tr => tr.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const applyScannedBarcode = (code) => {
+    const clean = String(code || '').trim();
+    if (!clean) return;
+    setScannerOpen(false);
+    stopCamera();
+    if (scannerTarget === 'stock') {
+      setStockQ(clean);
+      showToast(`स्टॉक बारकोड: ${clean}`);
+      return;
+    }
+    if (scannerTarget === 'quick') {
+      setQuickAddForm(p => ({ ...p, barcode: clean }));
+      showToast(`बारकोड भरा गया: ${clean}`);
+      return;
+    }
+    const foundItem = store.items.find(it =>
+      (it.barcode || '') === clean || (it.variants || []).some(vr => (vr.barcode || '') === clean)
+    );
+    if (foundItem) {
+      const foundVar = (foundItem.variants || []).find(vr => (vr.barcode || '') === clean) || null;
+      if (foundItem.variants?.length && !foundVar) setVariantItem(foundItem);
+      else addToCart(foundItem, foundVar);
+      return;
+    }
+    setQuickAddForm(p => ({ ...p, barcode: clean }));
+    showToast(`नया बारकोड मिला: ${clean}`);
+  };
+
+  useEffect(() => {
+    if (!scannerOpen) {
+      stopCamera();
+      return;
+    }
+    let intervalId = null;
+    let active = true;
+
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia || !('BarcodeDetector' in window)) return;
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (!active) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const detector = new window.BarcodeDetector();
+        intervalId = setInterval(async () => {
+          try {
+            if (!videoRef.current || videoRef.current.readyState < 2) return;
+            const hits = await detector.detect(videoRef.current);
+            if (hits && hits.length > 0 && hits[0].rawValue) {
+              clearInterval(intervalId);
+              applyScannedBarcode(hits[0].rawValue);
+            }
+          } catch {}
+        }, 350);
+      } catch {}
+    })();
+
+    return () => {
+      active = false;
+      if (intervalId) clearInterval(intervalId);
+      stopCamera();
+    };
+  }, [scannerOpen]);
+
   const syncFromServer = async (quiet = false) => {
     if (!token || !session) return;
     try {
+      await fetch(`${API_BASE}/api/sync/push`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(store)
+      }).catch(() => null);
+
       const r = await fetch(`${API_BASE}/api/sync`, { headers: { Authorization: `Bearer ${token}` } });
       if (r.status === 401) {
         localStorage.removeItem(TOKEN_KEY);
@@ -248,9 +339,9 @@ export default function App() {
         returns: Array.isArray(data.returns) ? data.returns : prev.returns,
         buys: Array.isArray(data.buys) && data.buys.length ? data.buys : prev.buys,
         pays: Array.isArray(data.pays) ? data.pays : prev.pays,
-        staff: Array.isArray(data.staff) ? data.staff : prev.staff
+        staff: Array.isArray(data.staff) && data.staff.length ? data.staff : prev.staff
       }));
-      if (!quiet) showToast('डेटा सिंक हो गया');
+      if (!quiet) showToast('डेटा डेटाबेस से सिंक हो गया');
     } catch {}
   };
 
@@ -451,11 +542,39 @@ export default function App() {
     showToast(`${it.name} जोड़ा गया`);
   };
 
+  const handleQuickAddItem = (e) => {
+    e.preventDefault();
+    const nm = quickAddForm.name.trim();
+    const pr = +quickAddForm.price;
+    const qy = +quickAddForm.qty || 1;
+    if (!nm || quickAddForm.price === '' || pr < 0) return showToast('आइटम का नाम और कीमत डालें');
+
+    let savedId = null;
+    if (quickAddForm.saveStock && can('editStock')) {
+      const newIt = { id: `item-${Date.now()}`, name: nm, barcode: quickAddForm.barcode.trim(), price: pr, cost: 0, stock: 0, low: 5, variants: [] };
+      savedId = newIt.id;
+      setStore(prev => ({ ...prev, items: [newIt, ...prev.items] }));
+      if (token) {
+        fetch(`${API_BASE}/api/items`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(newIt)
+        }).catch(() => {});
+      }
+    }
+    setCart(prev => [...prev, { key: uid(), id: savedId, varId: null, name: nm, varLabel: '', qty: qy, price: pr, cost: 0 }]);
+    setQuickAddForm({ name: '', barcode: '', price: '', qty: '1', saveStock: true });
+    showToast(`${nm} बिल में जुड़ गया`);
+  };
+
   const totals = useMemo(() => {
     const sub = cart.reduce((a, l) => a + l.qty * l.price, 0);
     let dVal = disc.t === '%' ? (sub * (+disc.v || 0)) / 100 : (+disc.v || 0);
     dVal = Math.min(Math.max(dVal || 0, 0), sub);
     if (!can('disc')) dVal = 0;
+    else if (activeUser.role === 'staff' && activeUser.maxDisc != null) {
+      dVal = Math.min(dVal, (sub * (+activeUser.maxDisc || 0)) / 100);
+    }
     return { sub, disc: dVal, total: Math.max(0, sub - dVal) };
   }, [cart, disc, activeUser]);
 
@@ -578,6 +697,15 @@ export default function App() {
 
     setStore(prev => {
       const nextItems = prev.items.map(it => {
+        if (it.variants && it.variants.length) {
+          const nextVars = it.variants.map(vr => {
+            let vst = +vr.stock || 0;
+            returnedLines.filter(l => l.id === it.id && l.varId === vr.id).forEach(l => { vst += l.qty; });
+            retExCart.filter(ex => ex.id === it.id && ex.varId === vr.id).forEach(ex => { vst = Math.max(0, vst - ex.qty); });
+            return { ...vr, stock: vst };
+          });
+          return { ...it, variants: nextVars };
+        }
         let st = +it.stock || 0;
         returnedLines.filter(l => l.id === it.id).forEach(l => { st += l.qty; });
         retExCart.filter(ex => ex.id === it.id).forEach(ex => { st = Math.max(0, st - ex.qty); });
@@ -668,7 +796,14 @@ export default function App() {
 
     setStore(prev => ({
       ...prev,
-      items: prev.items.map(x => x.id === it.id ? { ...x, stock: (+x.stock || 0) + qty, cost: cost > 0 ? cost : x.cost } : x),
+      items: prev.items.map(x => {
+        if (x.id !== it.id) return x;
+        if (x.variants && x.variants.length) {
+          const nextVars = x.variants.map((vr, i) => i === 0 ? { ...vr, stock: (+vr.stock || 0) + qty, cost: cost > 0 ? cost : vr.cost } : vr);
+          return { ...x, variants: nextVars };
+        }
+        return { ...x, stock: (+x.stock || 0) + qty, cost: cost > 0 ? cost : x.cost };
+      }),
       buys: [buyObj, ...prev.buys]
     }));
 
@@ -745,7 +880,6 @@ export default function App() {
     }
   };
 
-  // ================= AUTHENTICATION GATE =================
   if (!token || !session) {
     return (
       <div id="app-shell" className="p-4 justify-center">
@@ -896,7 +1030,6 @@ export default function App() {
       </header>
 
       <main id="main">
-        {/* ================= TAB 1: BILL & RETURN/EXCHANGE ================= */}
         {tab === 'bill' && (
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -920,7 +1053,11 @@ export default function App() {
             {billMode === 'sale' ? (
               <>
                 <div className="card-3d">
-                  <input className="inp-3d" placeholder="आइटम का नाम या बारकोड खोजें..." value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+                  <div className="flex gap-2">
+                    <input className="inp-3d flex-1" placeholder="आइटम का नाम या बारकोड खोजें..." value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+                    <button type="button" onClick={() => { setScannerTarget('bill'); setManualBarcode(''); setScannerOpen(true); }} className="btn-3d btn-pri px-3 text-xs">स्कैन</button>
+                  </div>
+
                   {filteredSearchItems.length > 0 && (
                     <div className="mt-2 divide-y divide-slate-500/15">
                       {filteredSearchItems.map(it => (
@@ -948,6 +1085,28 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+
+                  <details className="mt-3 pt-2 border-t border-slate-500/15">
+                    <summary className="text-xs font-bold cursor-pointer" style={{ color: 'var(--pri)' }}>+ लिस्ट में नहीं है? नया आइटम तुरंत जोड़ें</summary>
+                    <form onSubmit={handleQuickAddItem} className="space-y-2 mt-2.5">
+                      <input className="inp-3d" placeholder="आइटम का नाम *" value={quickAddForm.name} onChange={e => setQuickAddForm({ ...quickAddForm, name: e.target.value })} />
+                      <div className="flex gap-2">
+                        <input className="inp-3d flex-1" placeholder="बारकोड (वैकल्पिक)" value={quickAddForm.barcode} onChange={e => setQuickAddForm({ ...quickAddForm, barcode: e.target.value })} />
+                        <button type="button" onClick={() => { setScannerTarget('quick'); setManualBarcode(''); setScannerOpen(true); }} className="btn-3d text-xs px-3">स्कैन</button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input type="number" className="inp-3d" placeholder="कीमत ₹ *" value={quickAddForm.price} onChange={e => setQuickAddForm({ ...quickAddForm, price: e.target.value })} />
+                        <input type="number" className="inp-3d" placeholder="मात्रा" value={quickAddForm.qty} onChange={e => setQuickAddForm({ ...quickAddForm, qty: e.target.value })} />
+                      </div>
+                      {can('editStock') && (
+                        <label className="flex items-center gap-2 text-xs font-semibold">
+                          <input type="checkbox" checked={quickAddForm.saveStock} onChange={e => setQuickAddForm({ ...quickAddForm, saveStock: e.target.checked })} />
+                          <span>स्टॉक लिस्ट में भी सेव करें</span>
+                        </label>
+                      )}
+                      <button type="submit" className="btn-3d btn-pri w-full py-2 text-xs">बिल में जोड़ें</button>
+                    </form>
+                  </details>
                 </div>
 
                 <div className="card-3d">
@@ -978,21 +1137,23 @@ export default function App() {
                         <button type="button" onClick={() => setCart(p => p.filter((_, i) => i !== idx))} className="btn-3d btn-danger !w-7 !h-7 !p-0">✕</button>
                       </div>
                     </div>
-                  )) : <div className="text-xs opacity-65 py-5 text-center">ऊपर से आइटम टैप करें या खोजें</div>}
+                  )) : <div className="text-xs opacity-65 py-5 text-center">ऊपर से आइटम टैप करें, खोजें या स्कैन करें</div>}
 
                   {cart.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-slate-500/15 space-y-2 text-xs">
                       <div className="flex justify-between"><span className="opacity-70">उप-कुल</span><span className="font-bold">{inr(totals.sub)}</span></div>
-                      <div className="flex justify-between items-center">
-                        <span className="opacity-70">डिस्काउंट</span>
-                        <div className="flex gap-1.5">
-                          <select className="sel-theme !py-1 !px-2 !w-14 text-xs" value={disc.t} onChange={e => setDisc({ ...disc, t: e.target.value })}>
-                            <option value="₹">₹</option>
-                            <option value="%">%</option>
-                          </select>
-                          <input type="number" className="inp-3d !w-20 !py-1 !px-2 text-xs" placeholder="0" value={disc.v || ''} onChange={e => setDisc({ ...disc, v: +e.target.value })} />
+                      {can('disc') && (
+                        <div className="flex justify-between items-center">
+                          <span className="opacity-70">डिस्काउंट</span>
+                          <div className="flex gap-1.5">
+                            <select className="sel-theme !py-1 !px-2 !w-14 text-xs" value={disc.t} onChange={e => setDisc({ ...disc, t: e.target.value })}>
+                              <option value="₹">₹</option>
+                              <option value="%">%</option>
+                            </select>
+                            <input type="number" className="inp-3d !w-20 !py-1 !px-2 text-xs" placeholder="0" value={disc.v || ''} onChange={e => setDisc({ ...disc, v: +e.target.value })} />
+                          </div>
                         </div>
-                      </div>
+                      )}
                       <div className="flex justify-between items-baseline pt-2 border-t border-slate-500/15">
                         <span className="font-extrabold text-sm">कुल देय</span>
                         <span className="font-extrabold text-lg" style={{ color: 'var(--pri)' }}>{inr(totals.total)}</span>
@@ -1012,7 +1173,7 @@ export default function App() {
                       )}
                     </div>
                     <div className="flex gap-1.5">
-                      {[['paid', 'पूरा पेड'], ['udhar', 'उधार'], ['part', 'आधा पेड']].map(([k, lbl]) => (
+                      {[['paid', 'पूरा पेड'], ['udhar', 'उधार'], ['part', 'आधा पेड']].filter(([k]) => k === 'paid' || can('addUdhar')).map(([k, lbl]) => (
                         <button key={k} type="button" onClick={() => setPayType(k)} className={`chip flex-1 justify-center ${payType === k ? 'on' : ''}`}>{lbl}</button>
                       ))}
                     </div>
@@ -1064,7 +1225,7 @@ export default function App() {
                     {retSourceBill.lines.map((l, idx) => (
                       <div key={idx} className="flex items-center justify-between py-1.5 border-t border-slate-500/10 text-xs">
                         <div>
-                          <div className="font-bold">{l.name} ({inr(l.price)})</div>
+                          <div className="font-bold">{l.name} {l.varLabel && `(${l.varLabel})`} ({inr(l.price)})</div>
                           <div className="text-[11px] opacity-65">बिका: {l.qty}</div>
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -1089,11 +1250,14 @@ export default function App() {
                       <label className="fld-lbl">एक्सचेंज में नया आइटम (वैकल्पिक)</label>
                       <div className="flex gap-2">
                         <select className="sel-theme flex-1" value={retExItemId} onChange={e => setRetExItemId(e.target.value)}>
-                          {store.items.map(it => <option key={it.id} value={it.id}>{it.name} — {inr(it.price)}</option>)}
+                          {store.items.map(it => <option key={it.id} value={it.id}>{it.name} — {inr(it.variants?.[0]?.price ?? it.price)}</option>)}
                         </select>
                         <button type="button" onClick={() => {
                           const it = store.items.find(x => x.id === (retExItemId || store.items[0]?.id));
-                          if (it) setRetExCart(p => [...p, { id: it.id, name: it.name, qty: 1, price: it.price, cost: it.cost || 0 }]);
+                          if (it) {
+                            const vr = it.variants?.[0] || null;
+                            setRetExCart(p => [...p, { id: it.id, varId: vr ? vr.id : null, name: it.name, varLabel: vr ? vr.label : '', qty: 1, price: vr ? vr.price : it.price, cost: vr ? (vr.cost || 0) : (it.cost || 0) }]);
+                          }
                         }} className="btn-3d btn-pri !px-3 text-xs">+</button>
                       </div>
                       {retExCart.map((ex, i) => (
@@ -1121,11 +1285,13 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= TAB 2: STOCK ================= */}
         {tab === 'stock' && (
           <div>
             <div className="card-3d space-y-2.5">
-              <input className="inp-3d" placeholder="नाम या बारकोड से स्टॉक खोजें..." value={stockQ} onChange={e => setStockQ(e.target.value)} />
+              <div className="flex gap-2">
+                <input className="inp-3d flex-1" placeholder="नाम या बारकोड से स्टॉक खोजें..." value={stockQ} onChange={e => setStockQ(e.target.value)} />
+                <button type="button" onClick={() => { setScannerTarget('stock'); setManualBarcode(''); setScannerOpen(true); }} className="btn-3d text-xs px-3">स्कैन</button>
+              </div>
               <div className="flex gap-1.5">
                 {[['all', 'सभी'], ['low', 'कम स्टॉक'], ['out', 'स्टॉक खत्म']].map(([k, lbl]) => (
                   <button key={k} type="button" onClick={() => setStockFilter(k)} className={`chip ${stockFilter === k ? 'on' : ''}`}>{lbl}</button>
@@ -1168,7 +1334,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= TAB 3: PURCHASE & SUPPLIER ================= */}
         {tab === 'buy' && (
           <div>
             <form onSubmit={handleSavePurchase} className="card-3d space-y-2.5">
@@ -1203,7 +1368,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= TAB 4: KHATA ================= */}
         {tab === 'khata' && (
           <div>
             <div className="card-3d space-y-2.5">
@@ -1230,7 +1394,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= TAB 5: REPORTS & DAILY CLOSING ================= */}
         {tab === 'rep' && (
           <div>
             <div ref={reportRef} className="card-3d space-y-2.5">
@@ -1274,7 +1437,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= TAB 6: SETTINGS, SHOP UPI & STAFF ================= */}
         {tab === 'set' && (
           <div>
             {activeUser.role === 'owner' && (
@@ -1381,6 +1543,24 @@ export default function App() {
           ))}
         </nav>
       </div>
+
+      {/* Barcode Scanner Modal */}
+      {scannerOpen && (
+        <div className="drawer-backdrop" onClick={() => setScannerOpen(false)}>
+          <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
+            <div className="drawer-handle" />
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold text-base m-0">बारकोड स्कैनर</h3>
+              <button type="button" onClick={() => setScannerOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs">बंद करें</button>
+            </div>
+            <video ref={videoRef} playsInline muted className="w-full h-44 rounded-2xl bg-black object-cover" />
+            <div className="flex gap-2">
+              <input className="inp-3d flex-1" placeholder="बारकोड नंबर टाइप करें (जैसे 8900000000011)" value={manualBarcode} onChange={e => setManualBarcode(e.target.value)} />
+              <button type="button" onClick={() => applyScannedBarcode(manualBarcode)} className="btn-3d btn-pri px-4 text-xs">खोजें</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Variant Picker Drawer */}
       {variantItem && (
