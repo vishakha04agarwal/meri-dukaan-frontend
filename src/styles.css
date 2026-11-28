@@ -42,6 +42,17 @@ html, body {
   overflow-x: hidden;
 }
 
+#netlify-badge,
+[data-netlify-badge],
+.netlify-badge,
+a[href*="netlify.com/badges"],
+a[href*="app.netlify.com/?utm_source=badge"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 .app-header {
   position: sticky;
   top: 0;
@@ -91,7 +102,7 @@ html, body {
 .main-wrap {
   max-width: 720px;
   margin: 0 auto;
-  padding: 14px 12px 110px;
+  padding: 14px 12px 160px;
 }
 
 .center-featured-wrap {
@@ -143,7 +154,7 @@ html, body {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   box-shadow: var(--shadow-3d);
 }
 
@@ -351,7 +362,7 @@ html, body {
 .toast-banner {
   position: fixed;
   left: 50%;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 120;
   display: inline-flex;
