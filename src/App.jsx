@@ -868,7 +868,7 @@ export default function App() {
       <div id="app-shell" className="p-4 justify-center">
         <div className="card-3d">
           <div className="text-center mb-4">
-            <div className="w-14 h-14 rounded-2xl mx-auto mb-2 flex items-center justify-center btn-pri text-xl font-extrabold">MD</div>
+            <div className="w-14 h-14 rounded-2xl mx-auto mb-2.5 flex items-center justify-center btn-pri shadow-lg"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></div>
             <h1 className="text-xl font-extrabold m-0">{'\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928'}</h1>
             <p className="text-xs opacity-70 mt-1">Smart POS, Khata &amp; Staff Portal</p>
           </div>
