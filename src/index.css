@@ -56,7 +56,6 @@ body,
   overflow-x: clip;
 }
 
-/* Header */
 .pos-header {
   background: linear-gradient(135deg, var(--pri), var(--pri2));
   color: var(--onpri);
@@ -93,7 +92,6 @@ body,
 .hd-btn:hover { background: rgba(255, 255, 255, 0.30); }
 .hd-btn:active { transform: scale(0.94); }
 
-/* 3D Cards */
 .card-3d {
   background: var(--card);
   backdrop-filter: blur(18px);
@@ -106,7 +104,35 @@ body,
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
-/* Icon Badges */
+.kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 12.5px;
+}
+
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.perm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .ic-badge {
   width: 38px;
   height: 38px;
@@ -122,7 +148,6 @@ body,
 .ic-rose { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
 .ic-amber { background: rgba(245, 158, 11, 0.16); color: #d97706; }
 
-/* 3D Buttons */
 .btn-3d {
   font-family: inherit;
   font-weight: 700;
@@ -172,7 +197,6 @@ body,
   box-shadow: none;
 }
 
-/* Form Controls */
 .fld-lbl {
   display: block;
   font-size: 11.5px;
@@ -285,7 +309,6 @@ input[type="radio"] {
 }
 .quick-pill:active { transform: scale(0.95); }
 
-/* Bottom Navigation */
 .pos-nav-wrap {
   position: fixed;
   bottom: 12px;
@@ -332,7 +355,6 @@ input[type="radio"] {
   box-shadow: 0 8px 16px -4px var(--pri-glow);
 }
 
-/* Bottom Sheet Drawer (Above Nav) */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
