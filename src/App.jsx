@@ -1717,3 +1717,60 @@ if (typeof window !== 'undefined' && !window.__meriDukaan3dSyncInstalled) {
   }
 }
 // === MERI DUKAAN 3D UI HELPERS END ===
+
+// === MERI DUKAAN AUTH & SYNC LOOP GUARD START ===
+if (typeof window !== "undefined" && !window.__meriDukaan401GuardInstalled) {
+  window.__meriDukaan401GuardInstalled = true;
+  let unauthorizedCount = 0;
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+    const isSyncCall = urlStr.includes("/api/sync");
+
+    if (isSyncCall && unauthorizedCount >= 2) {
+      return new Response(JSON.stringify({ ok: false, skipped: true, reason: "auth_pause" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const res = await origFetch(input, init);
+    if (isSyncCall && res.status === 401) {
+      unauthorizedCount += 1;
+      return new Response(JSON.stringify({ ok: false, unauthorized: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (isSyncCall && res.ok) {
+      unauthorizedCount = 0;
+    }
+    return res;
+  };
+
+  const cleanUndefinedText = () => {
+    const root = document.getElementById("root");
+    if (!root) return;
+    const savedName = localStorage.getItem("meridukaan_user_name") || "मालिक";
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && node.nodeValue.includes("undefined")) {
+        node.nodeValue = node.nodeValue.replace(/\bundefined\b/g, savedName);
+      }
+    }
+  };
+
+  const obs = new MutationObserver(() => requestAnimationFrame(cleanUndefinedText));
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      cleanUndefinedText();
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+  } else {
+    cleanUndefinedText();
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+}
+// === MERI DUKAAN AUTH & SYNC LOOP GUARD END ===
