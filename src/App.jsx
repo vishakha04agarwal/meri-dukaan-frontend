@@ -533,6 +533,34 @@ export default function App() {
     showToast('\u0938\u0947\u091f\u093f\u0902\u0917 \u0938\u0947\u0935 \u0939\u094b \u0917\u0908');
   };
 
+
+  const handleJoinWithInviteInSettings = async (e) => {
+    e.preventDefault();
+    if (!joinInviteForm.code.trim()) return showToast(tr('इनवाइट कोड/लिंक डालें', 'Enter invite code or link'));
+    if (joinInviteForm.password.length < 4) return showToast(tr('पासवर्ड कम से कम 4 अक्षर का हो', 'Password min 4 chars'));
+    let rawCode = joinInviteForm.code.trim();
+    try {
+      if (rawCode.includes('invite=')) {
+        const u = new URL(rawCode);
+        rawCode = u.searchParams.get('invite') || rawCode;
+      }
+    } catch {}
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/staff/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inviteCode: rawCode, password: joinInviteForm.password })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || tr('जॉइन नहीं हो पाया', 'Could not join'));
+      setJoinInviteForm({ code: '', password: '' });
+      await syncFromServer(true);
+      showToast(tr('स्टाफ इनवाइट जुड़ गया!', 'Staff invite joined!'));
+    } catch {
+      showToast(tr('इनवाइट जॉइन में त्रुटि', 'Invite join error'));
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(SESSION_KEY);
