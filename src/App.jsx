@@ -2,6 +2,7 @@
 import "./lib/dukaanAudio.js";
 // === MERI DUKAAN AUDIO POLISH END ===
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Receipt, Boxes, ShoppingBag, BookOpen, BarChart3, Settings, Globe, Sun, Moon, Palette, LogOut, RefreshCw } from 'lucide-react';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
 const TOKEN_KEY = 'meridukaan_token_v1';
@@ -185,6 +186,7 @@ export default function App() {
 
   const reportRef = useRef(null);
 
+  const tr = (hiText, enText) => (lang === 'en' ? enText : hiText);
   const showToast = (msg) => {
     setToastMsg(msg);
     clearTimeout(window.__mdToastTimer);
@@ -346,7 +348,7 @@ export default function App() {
   }, [token, session?.shopId]);
 
   const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
-  const can = (k) => activeUser.role === 'owner' || !!(activeUser.permissions && activeUser.permissions[k]);
+  const can = (k) => k === 'collect' || activeUser.role === 'owner' || !activeUser.role || !!(activeUser.permissions && activeUser.permissions[k]);
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -1507,7 +1509,19 @@ export default function App() {
               {filteredStock.map(it => {
                 const tot = it.variants?.length ? it.variants.reduce((a, v) => a + (+v.stock || 0), 0) : (+it.stock || 0);
                 return (
-                  <div key={it.id} className="kv-row">
+                  <div
+                    key={it.id}
+                    onClick={() => {
+                      const latestB = store.buys.find(b => b.item === it.id || b.name === it.name);
+                      setSelectedStockItem(it);
+                      setStockSupplierForm({
+                        agencyName: it.supplierAgency ?? latestB?.sup ?? '',
+                        contactName: it.supplierPerson ?? latestB?.contactName ?? '',
+                        contactPhone: it.supplierPhone ?? latestB?.contactPhone ?? ''
+                      });
+                    }}
+                    className="kv-row cursor-pointer"
+                  >
                     <div>
                       <div className="font-bold text-sm">{it.name}</div>
                       <div className="text-[11px] opacity-70">Stock: {tot} {it.variants?.length ? `· ${it.variants.map(v => v.label).join(', ')}` : ''}</div>
@@ -1623,84 +1637,7 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'set' && (
-          <div>
-            {activeUser.role === 'owner' && (
-              <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5">
-                <h3 className="font-extrabold text-sm m-0">{'\u0926\u0941\u0915\u093e\u0928 \u0914\u0930 UPI \u0938\u0947\u091f\u093f\u0902\u0917\u094d\u0938'}</h3>
-                <div>
-                  <label className="fld-lbl">{'\u0926\u0941\u0915\u093e\u0928 \u0915\u093e \u0928\u093e\u092e'}</label>
-                  <input className="inp-3d" value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
-                </div>
-                <div>
-                  <label className="fld-lbl">UPI ID</label>
-                  <input className="inp-3d" placeholder="shop@upi" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm({ ...shopSettingsForm, upiId: e.target.value })} />
-                </div>
-                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{'\u0938\u0947\u091f\u093f\u0902\u0917 \u0938\u0947\u0935 \u0915\u0930\u0947\u0902'}</button>
-              </form>
-            )}
-
-            {activeUser.role === 'owner' && (
-              <form onSubmit={handleCreateInvite} className="card-3d space-y-2.5">
-                <h3 className="font-extrabold text-sm m-0">{'\u0928\u092f\u093e \u0938\u094d\u091f\u093e\u092b \u0907\u0928\u0935\u093e\u0907\u091f \u0932\u093f\u0902\u0915 \u092c\u0928\u093e\u090f\u0901'}</h3>
-                <input className="inp-3d" placeholder={'\u0938\u094d\u091f\u093e\u092b \u0915\u093e \u0928\u093e\u092e *'} value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
-                <input type="tel" maxLength={10} className="inp-3d" placeholder={'\u0938\u094d\u091f\u093e\u092b \u0915\u093e \u092e\u094b\u092c\u093e\u0907\u0932 *'} value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })} />
-                <div className="perm-grid">
-                  {PERM_LIST.map(([k, lbl]) => (
-                    <label key={k} className="perm-item">
-                      <input type="checkbox" checked={!!inviteForm.perm[k]} onChange={e => setInviteForm({ ...inviteForm, perm: { ...inviteForm.perm, [k]: e.target.checked } })} />
-                      <span className="truncate">{lbl}</span>
-                    </label>
-                  ))}
-                </div>
-                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{'\u0907\u0928\u0935\u093e\u0907\u091f \u0932\u093f\u0902\u0915 \u092c\u0928\u093e\u090f\u0901'}</button>
-                {inviteShareUrl && (
-                  <div className="p-2.5 rounded-xl border border-slate-500/20 text-xs space-y-1.5">
-                    <div className="font-bold break-all">{inviteShareUrl}</div>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast('Copied'); }} className="btn-3d !py-1 !px-2.5 text-xs">Copy</button>
-                      <a href={`https://wa.me/${normPhone(inviteForm.phone) ? '91' + normPhone(inviteForm.phone) : ''}?text=${encodeURIComponent(inviteShareUrl)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa !py-1 !px-2.5 text-xs">WhatsApp</a>
-                    </div>
-                  </div>
-                )}
-
-                {store.staff.length > 0 && (
-                  <div className="pt-2 border-t border-slate-500/15 space-y-2">
-                    <div className="text-xs font-extrabold">Staff ({store.staff.length})</div>
-                    {store.staff.map(st => (
-                      <div key={st.id} className="kv-row text-xs">
-                        <div>
-                          <div className="font-bold">{st.name}</div>
-                          <div className="text-[11px] opacity-65">{st.phone}</div>
-                        </div>
-                        <button type="button" onClick={() => handleToggleStaffActive(st)} className={`chip !py-1 !px-2.5 ${st.active !== false ? 'on' : ''}`}>
-                          {st.active !== false ? 'Active' : 'Inactive'}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </form>
-            )}
-
-            <div className="card-3d space-y-2">
-              <h3 className="font-extrabold text-sm m-0">{'\u092c\u0948\u0915\u0905\u092a \u0914\u0930 \u0921\u0947\u092e\u094b \u0921\u0947\u091f\u093e'}</h3>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => {
-                  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'meri-dukaan-backup.json';
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
-                  showToast('Backup saved');
-                }} className="btn-3d text-xs py-2.5">{'\u092c\u0948\u0915\u0905\u092a \u0921\u093e\u0909\u0928\u0932\u094b\u0921'}</button>
-                <button type="button" onClick={() => { setStore(makeSeedData()); showToast('Demo loaded'); }} className="btn-3d text-xs py-2.5">{'\u0921\u0947\u092e\u094b \u0921\u0947\u091f\u093e \u092d\u0930\u0947\u0902'}</button>
-              </div>
-            </div>
-          </div>
-        )}
+        
       </main>
 
       {tab === 'bill' && billMode === 'sale' && cart.length > 0 && (
@@ -1716,15 +1653,16 @@ export default function App() {
       <div id="nav-wrap">
         <nav id="nav">
           {[
-            ['bill', '\u092c\u093f\u0932'],
-            ['stock', '\u0938\u094d\u091f\u0949\u0915'],
-            ['buy', '\u0916\u0930\u0940\u0926'],
-            ['khata', '\u0909\u0927\u093e\u0930\u0940'],
-            ['rep', '\u0930\u093f\u092a\u094b\u0930\u094d\u091f'],
-            ['set', '\u0938\u0947\u091f\u093f\u0902\u0917']
-          ].map(([k, lbl]) => (
+            ['bill', 'बिल', 'Bill', Receipt],
+            ['stock', 'स्टॉक', 'Stock', Boxes],
+            ['buy', 'खरीद', 'Buy', ShoppingBag],
+            ['khata', 'उधारी', 'Khata', BookOpen],
+            ['rep', 'रिपोर्ट', 'Report', BarChart3],
+            ['set', 'सेटिंग', 'Settings', Settings]
+          ].map(([k, hiLbl, enLbl, IconComp]) => (
             <button key={k} type="button" onClick={() => setTab(k)} className={`nav-btn ${tab === k ? 'on' : ''}`}>
-              <span>{lbl}</span>
+              <IconComp size={16} strokeWidth={2.2} />
+              <span>{lang === 'en' ? enLbl : hiLbl}</span>
             </button>
           ))}
         </nav>

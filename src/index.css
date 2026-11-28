@@ -453,3 +453,13 @@ select.sel-theme option {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+select.sel-theme {
+  border-color: var(--pri);
+  box-shadow: 0 4px 12px -4px var(--pri-glow);
+}
+select.sel-theme option,
+select.sel-theme optgroup {
+  background-color: var(--card-solid);
+  color: var(--ink);
+  font-weight: 700;
+}
