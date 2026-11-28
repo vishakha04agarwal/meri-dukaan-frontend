@@ -43,6 +43,19 @@ function getTodayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function buildQrDataUrl(upiId, payeeName, amount, note) {
+  if (!upiId || !window.qrcode) return '';
+  try {
+    const uri = `upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(payeeName || 'Meri Dukaan')}&am=${Number(amount || 0).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note || 'Bill')}`;
+    const qr = window.qrcode(0, 'M');
+    qr.addData(uri);
+    qr.make();
+    return qr.createDataURL(5, 2);
+  } catch {
+    return '';
+  }
+}
+
 function makeSeedData() {
   const vPack = (label, price, cost, stock, barcode) => ({ id: uid(), label, price, cost, stock, barcode });
   const items = [
@@ -93,7 +106,7 @@ export default function App() {
     } catch { return null; }
   });
 
-  // Auth screen states + validations
+  // Auth states
   const [authTab, setAuthTab] = useState('login'); // login | register | staff-invite
   const [role, setRole] = useState('owner'); // owner | staff
   const [loginMethod, setLoginMethod] = useState('password'); // password | otp
@@ -143,7 +156,7 @@ export default function App() {
   const [activeBillModal, setActiveBillModal] = useState(null);
   const [activeReturnModal, setActiveReturnModal] = useState(null);
 
-  // Return & Exchange states (Separate Credit Note — Original Bill Untouched)
+  // Return & Exchange states
   const [retBillNoInput, setRetBillNoInput] = useState('');
   const [retSourceBill, setRetSourceBill] = useState(null);
   const [retQtys, setRetQtys] = useState({});
@@ -158,11 +171,12 @@ export default function App() {
   const [buyForm, setBuyForm] = useState({ itemId: '', qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
   const [selectedBuy, setSelectedBuy] = useState(null);
 
-  // Khata & Staff Invite states
+  // Khata, Staff & Shop Settings states
   const [khataQ, setKhataQ] = useState('');
   const [selectedKhata, setSelectedKhata] = useState(null);
   const [inviteForm, setInviteForm] = useState({ name: '', phone: '', perm: { ...DEFAULT_PERM } });
   const [generatedInviteCode, setGeneratedInviteCode] = useState('');
+  const [shopSettingsForm, setShopSettingsForm] = useState({ shopName: '', upiId: '' });
 
   const reportRef = useRef(null);
 
@@ -172,12 +186,10 @@ export default function App() {
     window.__mdToastTimer = setTimeout(() => setToastMsg(''), 2800);
   };
 
-  // Persist local cache
   useEffect(() => {
     try { localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(store)); } catch {}
   }, [store]);
 
-  // Apply palette & dark mode
   useEffect(() => {
     const pal = PALS.find(x => x[0] === palName) || PALS[0];
     document.documentElement.style.setProperty('--pri', pal[1]);
@@ -185,6 +197,12 @@ export default function App() {
     document.documentElement.style.setProperty('--pri-glow', pal[3]);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   }, [palName, dark]);
+
+  useEffect(() => {
+    if (session) {
+      setShopSettingsForm({ shopName: session.shopName || '', upiId: session.upiId || '' });
+    }
+  }, [session]);
 
   // Daily 12:00 AM auto-logout check
   useEffect(() => {
@@ -203,39 +221,47 @@ export default function App() {
     return () => clearInterval(timer);
   }, [session, token, lang]);
 
-  // Sync from backend when authenticated
-  useEffect(() => {
+  const syncFromServer = async (quiet = false) => {
     if (!token || !session) return;
-    fetch(`${API_BASE}/api/sync`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(async r => {
-        if (r.status === 401) {
-          localStorage.removeItem(TOKEN_KEY);
-          localStorage.removeItem(SESSION_KEY);
-          setToken('');
-          setSession(null);
-          return null;
-        }
-        return r.ok ? r.json() : null;
-      })
-      .then(data => {
-        if (!data) return;
-        setStore(prev => ({
-          ...prev,
-          items: Array.isArray(data.items) && data.items.length ? data.items : prev.items,
-          bills: Array.isArray(data.bills) && data.bills.length ? data.bills : prev.bills,
-          returns: Array.isArray(data.returns) ? data.returns : prev.returns,
-          buys: Array.isArray(data.buys) && data.buys.length ? data.buys : prev.buys,
-          pays: Array.isArray(data.pays) ? data.pays : prev.pays,
-          staff: Array.isArray(data.staff) ? data.staff : prev.staff
-        }));
-      })
-      .catch(() => {});
-  }, [token, session]);
+    try {
+      const r = await fetch(`${API_BASE}/api/sync`, { headers: { Authorization: `Bearer ${token}` } });
+      if (r.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        setToken('');
+        setSession(null);
+        return;
+      }
+      if (!r.ok) return;
+      const data = await r.json();
+      if (data.shop) {
+        setSession(prev => {
+          const next = prev ? { ...prev, shopName: data.shop.shopName || prev.shopName, upiId: data.shop.upiId ?? prev.upiId } : prev;
+          if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+          return next;
+        });
+      }
+      setStore(prev => ({
+        ...prev,
+        items: Array.isArray(data.items) && data.items.length ? data.items : prev.items,
+        bills: Array.isArray(data.bills) && data.bills.length ? data.bills : prev.bills,
+        returns: Array.isArray(data.returns) ? data.returns : prev.returns,
+        buys: Array.isArray(data.buys) && data.buys.length ? data.buys : prev.buys,
+        pays: Array.isArray(data.pays) ? data.pays : prev.pays,
+        staff: Array.isArray(data.staff) ? data.staff : prev.staff
+      }));
+      if (!quiet) showToast('डेटा सिंक हो गया');
+    } catch {}
+  };
 
-  const activeUser = session || { role: 'owner', userName: 'मालिक', shopName: 'मेरी दुकान', permissions: DEFAULT_PERM };
+  useEffect(() => {
+    if (token && session) syncFromServer(true);
+  }, [token, session?.shopId]);
+
+  const activeUser = session || { role: 'owner', userName: 'मालिक', shopName: 'मेरी दुकान', upiId: '', permissions: DEFAULT_PERM };
   const can = (k) => activeUser.role === 'owner' || !!(activeUser.permissions && activeUser.permissions[k]);
 
-  // Auth handlers with strong validations
+  // Auth handlers
   const handleRegister = async (e) => {
     e.preventDefault();
     setAuthError('');
@@ -358,10 +384,44 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) return showToast(data.error || 'इनवाइट नहीं बन पाया');
       setGeneratedInviteCode(data.inviteCode);
+      await syncFromServer(true);
       showToast('स्टाफ इनवाइट लिंक तैयार है!');
     } catch {
       showToast('इनवाइट बनाने में समस्या आई');
     }
+  };
+
+  const handleToggleStaffActive = async (member) => {
+    const nextActive = member.active === false;
+    setStore(prev => ({
+      ...prev,
+      staff: prev.staff.map(s => s.id === member.id ? { ...s, active: nextActive } : s)
+    }));
+    if (token) {
+      await fetch(`${API_BASE}/api/staff/${member.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ active: nextActive })
+      }).catch(() => {});
+    }
+    showToast(nextActive ? `${member.name} एक्टिव किया गया` : `${member.name} निष्क्रिय किया गया`);
+  };
+
+  const handleSaveShopSettings = async (e) => {
+    e.preventDefault();
+    if (shopSettingsForm.shopName.trim().length < 2) return showToast('दुकान का नाम डालें');
+    const updated = { ...session, shopName: shopSettingsForm.shopName.trim(), upiId: shopSettingsForm.upiId.trim() };
+    setSession(updated);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+    if (token) {
+      const res = await fetch(`${API_BASE}/api/shop`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ shopName: updated.shopName, upiId: updated.upiId })
+      }).catch(() => null);
+      if (res && !res.ok) return showToast('सेटिंग सर्वर पर सेव नहीं हो पाई');
+    }
+    showToast('दुकान और UPI सेटिंग सेव हो गई!');
   };
 
   const handleLogout = () => {
@@ -423,7 +483,6 @@ export default function App() {
       by: activeUser.userName || 'मालिक'
     };
 
-    // Update local stock & bills immediately
     setStore(prev => {
       const nextItems = prev.items.map(it => {
         const matchingLines = cart.filter(l => l.id === it.id);
@@ -464,7 +523,7 @@ export default function App() {
     showToast(`बिल #${billObj.no} बन गया!`);
   };
 
-  // Return & Exchange (Separate Credit Note Slip — Original Bill Untouched)
+  // Return & Exchange
   const handleFindReturnBill = () => {
     const num = parseInt(retBillNoInput.trim(), 10);
     const found = store.bills.find(b => Number(b.no) === num);
@@ -650,23 +709,23 @@ export default function App() {
     const amt = party.due;
     if (!(amt > 0)) return;
     const billIds = party.bills.map(b => b.id);
+    const payObj = { id: `pay-${Date.now()}`, key: party.key, amount: amt, date: Date.now() };
     setStore(prev => ({
       ...prev,
       bills: prev.bills.map(b => billIds.includes(b.id) ? { ...b, paid: b.total } : b),
-      pays: [{ id: `pay-${Date.now()}`, key: party.key, amount: amt, date: Date.now() }, ...prev.pays]
+      pays: [payObj, ...prev.pays]
     }));
     if (token) {
       fetch(`${API_BASE}/api/khata/settle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ key: party.key, amount: amt, billIds })
+        body: JSON.stringify({ ...payObj, billIds })
       }).catch(() => {});
     }
     setSelectedKhata(null);
     showToast(`${party.name || party.key} की उधारी चुकता हुई`);
   };
 
-  // PDF Export
   const handleDownloadReportPdf = async () => {
     if (!reportRef.current || !window.html2canvas || !window.jspdf?.jsPDF) {
       return window.print();
@@ -688,7 +747,6 @@ export default function App() {
 
   // ================= AUTHENTICATION GATE =================
   if (!token || !session) {
-    const inviteLink = generatedInviteCode ? `${window.location.origin}?invite=${encodeURIComponent(generatedInviteCode)}` : '';
     return (
       <div id="app-shell" className="p-4 justify-center">
         <div className="card-3d">
@@ -779,7 +837,7 @@ export default function App() {
                 <input className="inp-3d" placeholder="INV-..." value={inviteCode} onChange={e => setInviteCode(e.target.value)} />
               </div>
               <div>
-                <label className="fld-lbl">अपना पासवर्ड सेट करें (कम से कम 4 अक्षर) *</label>
+                <label className="fld-lbl">अपना नया पासवर्ड (कम से कम 4 अक्षर) *</label>
                 <input type="password" className="inp-3d" placeholder="••••••••" value={staffNewPass} onChange={e => setStaffNewPass(e.target.value)} />
               </div>
               <button type="submit" disabled={authLoading} className="btn-3d btn-pri w-full py-3 text-sm">
@@ -789,12 +847,10 @@ export default function App() {
           )}
         </div>
         {toastMsg && <div id="toast">{toastMsg}</div>}
-        {inviteLink && null}
       </div>
     );
   }
 
-  // Daily closing stats
   const dayStart = new Date().setHours(0, 0, 0, 0);
   const todayBills = store.bills.filter(b => b.date >= dayStart);
   const todayRets = store.returns.filter(r => r.date >= dayStart);
@@ -817,6 +873,8 @@ export default function App() {
   });
 
   const inviteShareUrl = generatedInviteCode ? `${window.location.origin}?invite=${encodeURIComponent(generatedInviteCode)}` : '';
+  const billQrUrl = activeBillModal && activeUser.upiId ? buildQrDataUrl(activeUser.upiId, activeUser.shopName, activeBillModal.total, `Bill #${activeBillModal.no}`) : '';
+  const khataQrUrl = selectedKhata && activeUser.upiId && selectedKhata.due > 0 ? buildQrDataUrl(activeUser.upiId, activeUser.shopName, selectedKhata.due, `Khata ${selectedKhata.name || selectedKhata.phone}`) : '';
 
   return (
     <div id="app-shell">
@@ -826,6 +884,7 @@ export default function App() {
           <div className="text-[11px] opacity-90 truncate">12:00 AM Auto-Logout · {activeUser.userName}</div>
         </div>
         <div className="flex items-center gap-1.5">
+          <button type="button" className="hd-btn" onClick={() => syncFromServer(false)}>⟳</button>
           <button type="button" className="hd-btn" onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')}>{lang === 'hi' ? 'EN' : 'हिं'}</button>
           <button type="button" className="hd-btn" onClick={() => setDark(d => !d)}>{dark ? '☀️' : '🌙'}</button>
           <button type="button" className="hd-btn" onClick={() => {
@@ -1215,9 +1274,24 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= TAB 6: SETTINGS & STAFF INVITE ================= */}
+        {/* ================= TAB 6: SETTINGS, SHOP UPI & STAFF ================= */}
         {tab === 'set' && (
           <div>
+            {activeUser.role === 'owner' && (
+              <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5">
+                <h3 className="font-extrabold text-sm m-0">दुकान और UPI सेटिंग्स</h3>
+                <div>
+                  <label className="fld-lbl">दुकान का नाम</label>
+                  <input className="inp-3d" value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
+                </div>
+                <div>
+                  <label className="fld-lbl">UPI ID (QR कोड के लिए)</label>
+                  <input className="inp-3d" placeholder="shopname@upi" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm({ ...shopSettingsForm, upiId: e.target.value })} />
+                </div>
+                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">सेटिंग सेव करें</button>
+              </form>
+            )}
+
             {activeUser.role === 'owner' && (
               <form onSubmit={handleCreateInvite} className="card-3d space-y-2.5">
                 <h3 className="font-extrabold text-sm m-0">नया स्टाफ इनवाइट लिंक बनाएँ</h3>
@@ -1239,6 +1313,23 @@ export default function App() {
                       <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast('लिंक कॉपी हो गया'); }} className="btn-3d !py-1 !px-2.5 text-xs">कॉपी</button>
                       <a href={`https://wa.me/${normPhone(inviteForm.phone) ? '91' + normPhone(inviteForm.phone) : ''}?text=${encodeURIComponent('मेरी दुकान स्टाफ इनवाइट लिंक: ' + inviteShareUrl)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa !py-1 !px-2.5 text-xs">WhatsApp</a>
                     </div>
+                  </div>
+                )}
+
+                {store.staff.length > 0 && (
+                  <div className="pt-2 border-t border-slate-500/15 space-y-2">
+                    <div className="text-xs font-extrabold">रजिस्टर्ड स्टाफ ({store.staff.length})</div>
+                    {store.staff.map(st => (
+                      <div key={st.id} className="flex items-center justify-between text-xs py-1">
+                        <div>
+                          <div className="font-bold">{st.name}</div>
+                          <div className="text-[11px] opacity-65">{st.phone}</div>
+                        </div>
+                        <button type="button" onClick={() => handleToggleStaffActive(st)} className={`chip !py-1 !px-2.5 ${st.active !== false ? 'on' : ''}`}>
+                          {st.active !== false ? 'Active' : 'Inactive'}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </form>
@@ -1277,13 +1368,13 @@ export default function App() {
       <div id="nav-wrap">
         <nav id="nav">
           {[
-            ['bill', 'receipt', 'बिल'],
-            ['stock', 'package', 'स्टॉक'],
-            ['buy', 'truck', 'खरीद'],
-            ['khata', 'book', 'उधारी'],
-            ['rep', 'chart', 'रिपोर्ट'],
-            ['set', 'settings', 'सेटिंग']
-          ].map(([k, , lbl]) => (
+            ['bill', 'बिल'],
+            ['stock', 'स्टॉक'],
+            ['buy', 'खरीद'],
+            ['khata', 'उधारी'],
+            ['rep', 'रिपोर्ट'],
+            ['set', 'सेटिंग']
+          ].map(([k, lbl]) => (
             <button key={k} type="button" onClick={() => setTab(k)} className={`nav-btn ${tab === k ? 'on' : ''}`}>
               <span>{lbl}</span>
             </button>
@@ -1309,7 +1400,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Bill Receipt Drawer */}
+      {/* Bill Receipt Drawer + UPI QR */}
       {activeBillModal && (
         <div className="drawer-backdrop" onClick={() => setActiveBillModal(null)}>
           <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
@@ -1333,6 +1424,12 @@ export default function App() {
                 <div className="flex justify-between text-xs font-bold text-rose-600 mt-1">
                   <span>उधार बाकी</span>
                   <span>{inr(activeBillModal.total - activeBillModal.paid)}</span>
+                </div>
+              )}
+              {billQrUrl && (
+                <div className="mt-3 pt-3 border-t border-dashed border-slate-300 text-center">
+                  <img src={billQrUrl} alt="UPI QR" className="w-32 h-32 mx-auto" />
+                  <div className="text-[11px] text-slate-600 font-bold mt-1">Scan &amp; Pay: {activeUser.upiId}</div>
                 </div>
               )}
             </div>
@@ -1392,7 +1489,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Khata Party Drawer */}
+      {/* Khata Party Drawer + UPI QR */}
       {selectedKhata && (
         <div className="drawer-backdrop" onClick={() => setSelectedKhata(null)}>
           <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
@@ -1408,6 +1505,12 @@ export default function App() {
               <span className="text-xs font-bold">कुल बाकी उधार</span>
               <span className="text-lg font-extrabold" style={{ color: 'var(--pri)' }}>{inr(selectedKhata.due)}</span>
             </div>
+            {khataQrUrl && (
+              <div className="p-3 rounded-2xl border border-slate-500/20 mb-3 text-center bg-white text-slate-900">
+                <img src={khataQrUrl} alt="Khata UPI QR" className="w-32 h-32 mx-auto" />
+                <div className="text-[11px] font-bold mt-1">UPI: {activeUser.upiId}</div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               {selectedKhata.phone && (
                 <a href={`https://wa.me/91${selectedKhata.phone}?text=${encodeURIComponent(`नमस्ते ${selectedKhata.name || ''}, ${activeUser.shopName} पर आपकी उधारी ${inr(selectedKhata.due)} बाकी है।`)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa text-xs py-2.5">WhatsApp</a>
