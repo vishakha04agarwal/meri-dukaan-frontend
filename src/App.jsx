@@ -1,1636 +1,1426 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Store,
-  Plus,
-  ShoppingCart,
-  Package,
-  Receipt,
-  BarChart3,
-  Settings,
-  Sun,
-  Moon,
-  LogOut,
-  CheckCircle2,
-  Trash2,
-  Link2,
-  Copy,
-  KeyRound,
-  ShieldCheck,
-  UserCheck,
-  Briefcase,
-  UserPlus,
-  ArrowLeft,
-  Clock
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
+const TOKEN_KEY = 'meridukaan_token_v1';
+const SESSION_KEY = 'meridukaan_session_v1';
+const LOCAL_DATA_KEY = 'meridukaan_pos_data_v1';
 
-const STORAGE_KEYS = {
-  SHOPS: 'md_multi_shops_v2',
-  ACTIVE_SESSION: 'md_active_session_v2',
-  STORE_DATA: 'md_store_data_v2'
+const PALS = [
+  ['केसरी', '#ff6b00', '#ff9e00', 'rgba(255, 107, 0, 0.30)'],
+  ['नीला', '#2563eb', '#06b6d4', 'rgba(37, 99, 235, 0.30)'],
+  ['गुलाबी', '#e11d74', '#ff7a59', 'rgba(225, 29, 116, 0.30)'],
+  ['बैंगनी', '#7c3aed', '#ec4899', 'rgba(124, 58, 237, 0.30)'],
+  ['फिरोज़ी', '#0d9488', '#84cc16', 'rgba(13, 148, 136, 0.30)']
+];
+
+const PERM_LIST = [
+  ['sell', 'बिल बनाना / Billing'],
+  ['viewStock', 'स्टॉक देखना / View Stock'],
+  ['editStock', 'स्टॉक जोड़ना व बदलना / Edit Stock'],
+  ['buy', 'खरीद दर्ज करना / Purchase'],
+  ['viewKhata', 'उधारी देखना / View Khata'],
+  ['addUdhar', 'उधारी पर बिल / Add Udhar'],
+  ['collect', 'उधारी वसूली / Collect Dues'],
+  ['sendKhata', 'QR व WhatsApp भेजना / Share'],
+  ['disc', 'डिस्काउंट देना / Discount'],
+  ['report', 'रिपोर्ट व गल्ला / Reports']
+];
+
+const DEFAULT_PERM = {
+  sell: true, viewStock: true, editStock: false, buy: false,
+  viewKhata: true, addUdhar: true, collect: false, sendKhata: true,
+  disc: true, report: false
 };
 
-const DEFAULT_PERMISSIONS = {
-  canBill: true,
-  canViewItems: true,
-  canManageItems: false,
-  canViewSummary: false,
-  canManageStaff: false
-};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const normPhone = p => String(p || '').replace(/\D/g, '').slice(-10);
+const isValidPhone = p => /^[6-9]\d{9}$/.test(normPhone(p));
+const inr = n => '₹' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN');
+const fmtDate = ts => new Date(ts).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-const inr = (n) => '₹' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN');
-
-function normalizePhone(raw) {
-  return String(raw || '').replace(/\D/g, '').slice(-10);
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function getTodayDateKey() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function createInitialStoreData(shopId) {
-  return {
-    [shopId]: {
-      items: [],
-      bills: [],
-      staff: [],
-      invites: []
+function makeSeedData() {
+  const vPack = (label, price, cost, stock, barcode) => ({ id: uid(), label, price, cost, stock, barcode });
+  const items = [
+    {
+      id: uid(), name: 'आशीर्वाद आटा (Aashirvaad Atta)', barcode: '', price: 48, cost: 42, stock: 0, low: 5,
+      variants: [
+        vPack('1 kg', 48, 42, 22, '8901001001011'),
+        vPack('5 kg', 230, 202, 12, '8901001001012'),
+        vPack('10 kg', 445, 395, 6, '8901001001013')
+      ]
+    },
+    { id: uid(), name: 'मैगी नूडल्स 70g', barcode: '8900000000011', price: 14, cost: 11.5, stock: 48, low: 10, variants: [] },
+    { id: uid(), name: 'लेज़ चिप्स क्लासिक', barcode: '8900000000028', price: 20, cost: 16.5, stock: 3, low: 8, variants: [] },
+    { id: uid(), name: 'कोल्ड ड्रिंक 750ml', barcode: '8900000000042', price: 40, cost: 33, stock: 0, low: 5, variants: [] },
+    { id: uid(), name: 'पारले-जी बिस्किट', barcode: '8900000000059', price: 10, cost: 8, stock: 65, low: 15, variants: [] }
+  ];
+  const bills = [
+    {
+      id: uid(), no: 1, date: Date.now() - 3600e3 * 2,
+      lines: [{ id: items[1].id, varId: null, name: items[1].name, varLabel: '', qty: 4, price: 14, cost: 11.5 }],
+      sub: 56, disc: 0, total: 56, paid: 56, name: 'रमेश पटेल', phone: '9825011223', mode: 'नकद', by: 'मालिक'
+    },
+    {
+      id: uid(), no: 2, date: Date.now() - 86400e3,
+      lines: [{ id: items[4].id, varId: null, name: items[4].name, varLabel: '', qty: 10, price: 10, cost: 8 }],
+      sub: 100, disc: 0, total: 100, paid: 40, name: 'सुरेश भाई', phone: '9812345678', mode: 'UPI', by: 'मालिक'
     }
-  };
-}
-
-function loadJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
-}
-
-async function callBackend(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
+  ];
+  const buys = [
+    {
+      id: uid(), item: items[1].id, name: items[1].name, varLabel: '',
+      qty: 48, cost: 11.5, sup: 'बालाजी डिस्ट्रीब्यूटर्स',
+      contactName: 'अनिल अग्रवाल', contactPhone: '9825111222', date: Date.now() - 86400e3
     }
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data;
+  ];
+  return { items, bills, returns: [], buys, pays: [], staff: [], seq: 3, retSeq: 1 };
 }
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState(false);
-  const [apiConnected, setApiConnected] = useState(false);
-
-  const [shops, setShops] = useState(() => loadJson(STORAGE_KEYS.SHOPS, []));
-  const [storeData, setStoreData] = useState(() => loadJson(STORAGE_KEYS.STORE_DATA, {}));
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [session, setSession] = useState(() => {
-    const saved = loadJson(STORAGE_KEYS.ACTIVE_SESSION, null);
-    if (!saved) return null;
-    if (saved.loginDateKey !== getTodayDateKey()) {
-      return null;
-    }
-    return saved;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.loginDateKey !== getTodayKey()) return null;
+      return parsed;
+    } catch { return null; }
   });
 
-  const [authMode, setAuthMode] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('invite')) return 'staff_invite_reg';
-    return 'login';
+  // Auth screen states + validations
+  const [authTab, setAuthTab] = useState('login'); // login | register | staff-invite
+  const [role, setRole] = useState('owner'); // owner | staff
+  const [loginMethod, setLoginMethod] = useState('password'); // password | otp
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [sentOtpHint, setSentOtpHint] = useState('');
+  const [shopName, setShopName] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    return p.get('invite') || '';
   });
-
-  const [loginRoleTab, setLoginRoleTab] = useState('owner');
-  const [loginPhone, setLoginPhone] = useState('');
-  const [loginMethod, setLoginMethod] = useState('password');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState('');
-  const [enteredOtp, setEnteredOtp] = useState('');
-
-  const [regShopName, setRegShopName] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-
-  const [inviteCodeInput, setInviteCodeInput] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('invite') || '';
-  });
-  const [staffRegPassword, setStaffRegPassword] = useState('');
-  const [staffRegConfirmPassword, setStaffRegConfirmPassword] = useState('');
-
-  const [staffNameInput, setStaffNameInput] = useState('');
-  const [staffPhoneInput, setStaffPhoneInput] = useState('');
-  const [staffPerms, setStaffPerms] = useState(DEFAULT_PERMISSIONS);
-  const [lastCreatedInviteLink, setLastCreatedInviteLink] = useState('');
-
-  const [tab, setTab] = useState('bill');
-  const [cart, setCart] = useState([]);
-  const [search, setSearch] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [discount, setDiscount] = useState(0);
-  const [paymentMode, setPaymentMode] = useState('Cash');
-  const [newName, setNewName] = useState('');
-  const [newPrice, setNewPrice] = useState('');
-  const [newStock, setNewStock] = useState('10');
-
+  const [staffNewPass, setStaffNewPass] = useState('');
   const [authError, setAuthError] = useState('');
-  const [authInfo, setAuthInfo] = useState('');
-  const [toast, setToast] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
 
-  const notify = (msg) => {
-    setToast(msg);
-    window.clearTimeout(window.__mdToastTimer);
-    window.__mdToastTimer = window.setTimeout(() => setToast(''), 2800);
+  // App UI states
+  const [tab, setTab] = useState('bill');
+  const [billMode, setBillMode] = useState('sale'); // sale | return
+  const [palName, setPalName] = useState('केसरी');
+  const [dark, setDark] = useState(false);
+  const [lang, setLang] = useState('hi');
+  const [toastMsg, setToastMsg] = useState('');
+
+  // Store data
+  const [store, setStore] = useState(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_DATA_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return makeSeedData();
+  });
+
+  // Sale POS states
+  const [cart, setCart] = useState([]);
+  const [searchQ, setSearchQ] = useState('');
+  const [cust, setCust] = useState({ n: '', p: '' });
+  const [disc, setDisc] = useState({ t: '₹', v: 0 });
+  const [payType, setPayType] = useState('paid'); // paid | udhar | part
+  const [partAmt, setPartAmt] = useState('');
+  const [payMode, setPayMode] = useState('नकद'); // नकद | UPI
+  const [tendered, setTendered] = useState('');
+  const [heldBills, setHeldBills] = useState([]);
+  const [variantItem, setVariantItem] = useState(null);
+  const [activeBillModal, setActiveBillModal] = useState(null);
+  const [activeReturnModal, setActiveReturnModal] = useState(null);
+
+  // Return & Exchange states (Separate Credit Note — Original Bill Untouched)
+  const [retBillNoInput, setRetBillNoInput] = useState('');
+  const [retSourceBill, setRetSourceBill] = useState(null);
+  const [retQtys, setRetQtys] = useState({});
+  const [retReason, setRetReason] = useState('साइज / पैक बदलना');
+  const [retExItemId, setRetExItemId] = useState('');
+  const [retExCart, setRetExCart] = useState([]);
+
+  // Stock & Purchase states
+  const [stockQ, setStockQ] = useState('');
+  const [stockFilter, setStockFilter] = useState('all'); // all | low | out
+  const [newItemForm, setNewItemForm] = useState({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
+  const [buyForm, setBuyForm] = useState({ itemId: '', qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
+  const [selectedBuy, setSelectedBuy] = useState(null);
+
+  // Khata & Staff Invite states
+  const [khataQ, setKhataQ] = useState('');
+  const [selectedKhata, setSelectedKhata] = useState(null);
+  const [inviteForm, setInviteForm] = useState({ name: '', phone: '', perm: { ...DEFAULT_PERM } });
+  const [generatedInviteCode, setGeneratedInviteCode] = useState('');
+
+  const reportRef = useRef(null);
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    clearTimeout(window.__mdToastTimer);
+    window.__mdToastTimer = setTimeout(() => setToastMsg(''), 2800);
   };
 
+  // Persist local cache
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-  }, [darkMode]);
+    try { localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(store)); } catch {}
+  }, [store]);
 
+  // Apply palette & dark mode
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.SHOPS, JSON.stringify(shops));
-  }, [shops]);
+    const pal = PALS.find(x => x[0] === palName) || PALS[0];
+    document.documentElement.style.setProperty('--pri', pal[1]);
+    document.documentElement.style.setProperty('--pri2', pal[2]);
+    document.documentElement.style.setProperty('--pri-glow', pal[3]);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }, [palName, dark]);
 
+  // Daily 12:00 AM auto-logout check
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.STORE_DATA, JSON.stringify(storeData));
-  }, [storeData]);
-
-  useEffect(() => {
-    if (session) {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(session));
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
-    }
-  }, [session]);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/health`)
-      .then((r) => r.json())
-      .then((d) => setApiConnected(Boolean(d && d.status === 'ok')))
-      .catch(() => setApiConnected(false));
-  }, []);
-
-  useEffect(() => {
-    if (!session) return;
-    const timer = window.setInterval(() => {
-      if (session.loginDateKey !== getTodayDateKey()) {
+    const checkMidnight = () => {
+      if (!session && !token) return;
+      if (!session || session.loginDateKey !== getTodayKey()) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        setToken('');
         setSession(null);
-        setCart([]);
-        setAuthMode('login');
-        setAuthInfo('रात 12:00 बजे दैनिक ऑटो-लॉगआउट लागू हो गया है। कृपया मोबाइल नंबर से दोबारा लॉगिन करें।');
-        notify('रात 12:00 AM ऑटो-लॉगआउट: कृपया दोबारा लॉगिन करें');
+        setAuthError(lang === 'en' ? 'Session expired at 12:00 AM. Please login again.' : 'रात 12:00 बजे सेशन समाप्त हो गया है। कृपया दोबारा लॉगिन करें।');
       }
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [session]);
-
-  const activeShop = useMemo(() => {
-    if (!session) return null;
-    return shops.find((s) => s.id === session.shopId) || {
-      id: session.shopId,
-      shopName: session.shopName,
-      ownerPhone: session.phone
     };
-  }, [session, shops]);
+    checkMidnight();
+    const timer = setInterval(checkMidnight, 15000);
+    return () => clearInterval(timer);
+  }, [session, token, lang]);
 
-  const activeShopData = useMemo(() => {
-    if (!activeShop) {
-      return { items: [], bills: [], staff: [], invites: [] };
-    }
-    return storeData[activeShop.id] || {
-      items: [],
-      bills: [],
-      staff: [],
-      invites: []
-    };
-  }, [activeShop, storeData]);
-
+  // Sync from backend when authenticated
   useEffect(() => {
-    if (!session?.token || !activeShop?.id) return;
-    callBackend('/api/items', {
-      headers: { Authorization: `Bearer ${session.token}` }
-    })
-      .then((res) => {
-        if (Array.isArray(res?.items)) {
-          const normalized = res.items.map((row) => ({
-            id: row.id,
-            name: row.name,
-            price: Number(row.selling_price ?? row.price ?? 0),
-            stock: Number(row.stock ?? 0)
-          }));
-          updateShopBucket(activeShop.id, (bucket) => ({
-            ...bucket,
-            items: normalized
-          }));
+    if (!token || !session) return;
+    fetch(`${API_BASE}/api/sync`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async r => {
+        if (r.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(SESSION_KEY);
+          setToken('');
+          setSession(null);
+          return null;
         }
+        return r.ok ? r.json() : null;
+      })
+      .then(data => {
+        if (!data) return;
+        setStore(prev => ({
+          ...prev,
+          items: Array.isArray(data.items) && data.items.length ? data.items : prev.items,
+          bills: Array.isArray(data.bills) && data.bills.length ? data.bills : prev.bills,
+          returns: Array.isArray(data.returns) ? data.returns : prev.returns,
+          buys: Array.isArray(data.buys) && data.buys.length ? data.buys : prev.buys,
+          pays: Array.isArray(data.pays) ? data.pays : prev.pays,
+          staff: Array.isArray(data.staff) ? data.staff : prev.staff
+        }));
       })
       .catch(() => {});
-  }, [session?.token, activeShop?.id]);
+  }, [token, session]);
 
-  const currentPermissions = useMemo(() => {
-    if (!session) return DEFAULT_PERMISSIONS;
-    if (session.role === 'owner') {
-      return {
-        canBill: true,
-        canViewItems: true,
-        canManageItems: true,
-        canViewSummary: true,
-        canManageStaff: true
-      };
-    }
-    return { ...DEFAULT_PERMISSIONS, ...(session.permissions || {}) };
-  }, [session]);
+  const activeUser = session || { role: 'owner', userName: 'मालिक', shopName: 'मेरी दुकान', permissions: DEFAULT_PERM };
+  const can = (k) => activeUser.role === 'owner' || !!(activeUser.permissions && activeUser.permissions[k]);
 
-  useEffect(() => {
-    if (!session) return;
-    if (tab === 'bill' && !currentPermissions.canBill) {
-      if (currentPermissions.canViewItems) setTab('items');
-      else if (currentPermissions.canViewSummary) setTab('summary');
-      else setTab('settings');
-    } else if (tab === 'items' && !currentPermissions.canViewItems) {
-      setTab(currentPermissions.canBill ? 'bill' : 'summary');
-    } else if (tab === 'summary' && !currentPermissions.canViewSummary) {
-      setTab(currentPermissions.canBill ? 'bill' : 'items');
-    }
-  }, [session, tab, currentPermissions]);
-
-  function updateShopBucket(shopId, updater) {
-    setStoreData((prev) => {
-      const current = prev[shopId] || {
-        items: [],
-        bills: [],
-        staff: [],
-        invites: []
-      };
-      return {
-        ...prev,
-        [shopId]: updater(current)
-      };
-    });
-  }
-
-  async function handleOwnerRegister(e) {
+  // Auth handlers with strong validations
+  const handleRegister = async (e) => {
     e.preventDefault();
     setAuthError('');
-    setAuthInfo('');
+    if (shopName.trim().length < 2) return setAuthError('दुकान का नाम कम से कम 2 अक्षर का होना चाहिए।');
+    if (!isValidPhone(phone)) return setAuthError('10 अंकों का सही मोबाइल नंबर डालें (6-9 से शुरू)।');
+    if (password.length < 4) return setAuthError('पासवर्ड कम से कम 4 अक्षर का होना चाहिए।');
+    if (password !== confirmPassword) return setAuthError('पासवर्ड और कन्फ़र्म पासवर्ड मेल नहीं खा रहे हैं।');
 
-    const cleanShopName = regShopName.trim();
-    const cleanPhone = normalizePhone(regPhone);
-    const cleanPassword = regPassword.trim();
-
-    if (!cleanShopName) {
-      return setAuthError('कृपया दुकान का नाम डालें।');
-    }
-    if (cleanPhone.length !== 10) {
-      return setAuthError('कृपया 10 अंकों का वैध मोबाइल नंबर डालें।');
-    }
-    if (cleanPassword.length < 4) {
-      return setAuthError('पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।');
-    }
-
-    const phoneExists = shops.some((s) => normalizePhone(s.ownerPhone) === cleanPhone);
-    if (phoneExists) {
-      return setAuthError('यह मोबाइल नंबर पहले से रजिस्टर्ड है। कृपया Owner Login करें।');
-    }
-
-    const shopExists = shops.some(
-      (s) => s.shopName.trim().toLowerCase() === cleanShopName.toLowerCase()
-    );
-    if (shopExists) {
-      return setAuthError('यह दुकान का नाम पहले से रजिस्टर्ड है। कृपया दूसरा नाम डालें।');
-    }
-
-    let createdShopId = `shop-${Date.now()}`;
+    setAuthLoading(true);
     try {
-      const apiRes = await callBackend('/api/auth/register', {
+      const res = await fetch(`${API_BASE}/api/auth/register`, {
         method: 'POST',
-        body: JSON.stringify({
-          shop_name: cleanShopName,
-          phone: cleanPhone,
-          password: cleanPassword
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop_name: shopName.trim(), phone: normPhone(phone), password, upi_id: upiId.trim() })
       });
-      if (apiRes?.shop?.id) {
-        createdShopId = apiRes.shop.id;
-      }
-      setApiConnected(true);
-    } catch (err) {
-      if (err.message && (err.message.includes('already registered') || err.message.includes('already exists'))) {
-        return setAuthError('यह मोबाइल नंबर या दुकान का नाम पहले से रजिस्टर्ड है। कृपया लॉगिन करें।');
-      }
-    }
-
-    const newShop = {
-      id: createdShopId,
-      shopName: cleanShopName,
-      ownerPhone: cleanPhone,
-      ownerPassword: cleanPassword,
-      createdAt: new Date().toLocaleString('en-IN')
-    };
-
-    setShops((prev) => [...prev, newShop]);
-    setStoreData((prev) => ({
-      ...prev,
-      ...createInitialStoreData(newShop.id)
-    }));
-
-    setRegShopName('');
-    setRegPhone('');
-    setRegPassword('');
-    setAuthMode('login');
-    setLoginRoleTab('owner');
-    setLoginPhone(cleanPhone);
-    setAuthInfo(`"${cleanShopName}" सफलतापूर्वक रजिस्टर हो गई है। अब Owner Login से साइन-इन करें।`);
-    notify('दुकान रजिस्टर हो गई');
-  }
-
-  async function handleSendOtp() {
-    setAuthError('');
-    setAuthInfo('');
-    const cleanPhone = normalizePhone(loginPhone);
-    if (cleanPhone.length !== 10) {
-      return setAuthError('OTP भेजने के लिए 10 अंकों का मोबाइल नंबर डालें।');
-    }
-
-    try {
-      const apiRes = await callBackend('/api/auth/otp', {
-        method: 'POST',
-        body: JSON.stringify({
-          phone: cleanPhone,
-          role: loginRoleTab
-        })
-      });
-      setApiConnected(true);
-      const otp = String(apiRes.otp || '');
-      setGeneratedOtp(otp);
-      setEnteredOtp(otp);
-      setAuthInfo(`OTP जनरेट हो गया है (${otp})। अब Login दबाएँ।`);
-      return;
+      const data = await res.json();
+      if (!res.ok) return setAuthError(data.error || 'रजिस्ट्रेशन नहीं हो पाया।');
+      setAuthTab('login');
+      setRole('owner');
+      setPhone(normPhone(phone));
+      setPassword('');
+      setConfirmPassword('');
+      showToast('दुकान रजिस्टर हो गई! अब लॉगिन करें।');
     } catch {
-      // Fallback
+      setAuthError('सर्वर से संपर्क नहीं हो पाया। कृपया रेंडर बैकएंड जांचें।');
+    } finally {
+      setAuthLoading(false);
     }
+  };
 
-    if (loginRoleTab === 'owner') {
-      const foundShop = shops.find((s) => normalizePhone(s.ownerPhone) === cleanPhone);
-      if (!foundShop) {
-        return setAuthError('यह मोबाइल नंबर किसी रजिस्टर्ड दुकान के मालिक से मेल नहीं खाता।');
-      }
-    } else {
-      let matched = false;
-      for (const s of shops) {
-        const bucket = storeData[s.id];
-        if (bucket?.staff?.some((st) => normalizePhone(st.phone) === cleanPhone && st.active !== false)) {
-          matched = true;
-          break;
-        }
-      }
-      if (!matched) {
-        return setAuthError('यह मोबाइल नंबर किसी सक्रिय स्टाफ अकाउंट से मेल नहीं खाता।');
-      }
+  const handleSendOtp = async () => {
+    setAuthError('');
+    if (!isValidPhone(phone)) return setAuthError('OTP के लिए 10 अंकों का सही मोबाइल नंबर डालें।');
+    setAuthLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: normPhone(phone), role })
+      });
+      const data = await res.json();
+      if (!res.ok) return setAuthError(data.error || 'OTP नहीं भेजा जा सका।');
+      setSentOtpHint(data.otp || '');
+      showToast(`OTP भेजा गया: ${data.otp || ''}`);
+    } catch {
+      setAuthError('OTP भेजने में समस्या आई।');
+    } finally {
+      setAuthLoading(false);
     }
+  };
 
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
-    setGeneratedOtp(otp);
-    setEnteredOtp(otp);
-    setAuthInfo(`OTP जनरेट हो गया है (${otp})। अब Login दबाएँ।`);
-  }
-
-  async function handleLoginSubmit(e) {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setAuthError('');
-    setAuthInfo('');
+    if (!isValidPhone(phone)) return setAuthError('10 अंकों का सही मोबाइल नंबर डालें।');
+    if (loginMethod === 'password' && password.length < 4) return setAuthError('कम से कम 4 अक्षर का पासवर्ड डालें।');
+    if (loginMethod === 'otp' && otp.trim().length !== 6) return setAuthError('6 अंकों का सही OTP डालें।');
 
-    const cleanPhone = normalizePhone(loginPhone);
-    if (cleanPhone.length !== 10) {
-      return setAuthError('कृपया 10 अंकों का मोबाइल नंबर डालें।');
-    }
-
+    setAuthLoading(true);
     try {
-      const apiRes = await callBackend('/api/auth/login', {
+      const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
-        body: JSON.stringify({
-          phone: cleanPhone,
-          role: loginRoleTab,
-          method: loginMethod,
-          password: loginPassword,
-          otp: enteredOtp
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: normPhone(phone), role, method: loginMethod, password, otp: otp.trim() })
       });
-      setApiConnected(true);
-      if (apiRes?.session) {
-        const sessWithToken = { ...apiRes.session, token: apiRes.token || '' };
-        setSession(sessWithToken);
-        setShops((prev) => {
-          if (prev.some((s) => s.id === sessWithToken.shopId)) return prev;
-          return [
-            ...prev,
-            {
-              id: sessWithToken.shopId,
-              shopName: sessWithToken.shopName,
-              ownerPhone: sessWithToken.phone,
-              ownerPassword: loginPassword,
-              createdAt: new Date().toLocaleString('en-IN')
-            }
-          ];
-        });
-        setStoreData((prev) => ({
-          ...createInitialStoreData(sessWithToken.shopId),
-          ...prev
-        }));
-        setTab('bill');
-        setLoginPassword('');
-        setGeneratedOtp('');
-        setEnteredOtp('');
-        notify(`${sessWithToken.shopName} में लॉगिन सफल (आज रात 12:00 AM तक वैध)`);
-        return;
-      }
-    } catch (apiErr) {
-      if (apiErr.message && (apiErr.message.includes('Invalid') || apiErr.message.includes('expired'))) {
-        return setAuthError(apiErr.message);
-      }
+      const data = await res.json();
+      if (!res.ok) return setAuthError(data.error || 'लॉगिन असफल रहा।');
+      const sessObj = { ...data.session, loginDateKey: getTodayKey() };
+      localStorage.setItem(TOKEN_KEY, data.token);
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sessObj));
+      setToken(data.token);
+      setSession(sessObj);
+      setPassword('');
+      setOtp('');
+      showToast(`स्वागत है, ${sessObj.userName}!`);
+    } catch {
+      setAuthError('सर्वर से कनेक्ट नहीं हो पाया।');
+    } finally {
+      setAuthLoading(false);
     }
+  };
 
-    if (loginRoleTab === 'owner') {
-      const foundShop = shops.find((s) => normalizePhone(s.ownerPhone) === cleanPhone);
-      if (!foundShop) {
-        return setAuthError('यह मोबाइल नंबर रजिस्टर्ड नहीं है। Owner Login के नीचे Register New Shop से रजिस्टर करें।');
-      }
-
-      if (loginMethod === 'password') {
-        if (foundShop.ownerPassword !== loginPassword) {
-          return setAuthError('गलत पासवर्ड। सही पासवर्ड डालें या OTP Login चुनें।');
-        }
-      } else {
-        if (!generatedOtp || enteredOtp.trim() !== generatedOtp) {
-          return setAuthError('कृपया सही OTP डालें (पहले Send OTP दबाएँ)।');
-        }
-      }
-
-      setSession({
-        role: 'owner',
-        shopId: foundShop.id,
-        shopName: foundShop.shopName,
-        phone: foundShop.ownerPhone,
-        userName: 'Owner',
-        permissions: {
-          canBill: true,
-          canViewItems: true,
-          canManageItems: true,
-          canViewSummary: true,
-          canManageStaff: true
-        },
-        loginDateKey: getTodayDateKey(),
-        loginAt: new Date().toLocaleString('en-IN')
-      });
-      setTab('bill');
-      setLoginPassword('');
-      setGeneratedOtp('');
-      setEnteredOtp('');
-      notify(`${foundShop.shopName} में लॉगिन सफल`);
-      return;
-    }
-
-    let foundShop = null;
-    let foundStaff = null;
-
-    for (const s of shops) {
-      const bucket = storeData[s.id];
-      const staffMember = bucket?.staff?.find(
-        (st) => normalizePhone(st.phone) === cleanPhone && st.active !== false
-      );
-      if (staffMember) {
-        foundShop = s;
-        foundStaff = staffMember;
-        break;
-      }
-    }
-
-    if (!foundShop || !foundStaff) {
-      return setAuthError('स्टाफ मोबाइल नंबर नहीं मिला। मालिक से इन्वाइट लिंक लेकर पासवर्ड सेट करें।');
-    }
-
-    if (!foundStaff.password) {
-      return setAuthError('इस स्टाफ नंबर का पासवर्ड अभी सेट नहीं हुआ है।');
-    }
-
-    if (loginMethod === 'password') {
-      if (foundStaff.password !== loginPassword) {
-        return setAuthError('गलत स्टाफ पासवर्ड।');
-      }
-    } else {
-      if (!generatedOtp || enteredOtp.trim() !== generatedOtp) {
-        return setAuthError('कृपया सही OTP डालें (पहले Send OTP दबाएँ)।');
-      }
-    }
-
-    setSession({
-      role: 'staff',
-      shopId: foundShop.id,
-      shopName: foundShop.shopName,
-      phone: foundStaff.phone,
-      userName: foundStaff.name,
-      permissions: { ...DEFAULT_PERMISSIONS, ...(foundStaff.permissions || {}) },
-      loginDateKey: getTodayDateKey(),
-      loginAt: new Date().toLocaleString('en-IN')
-    });
-    setTab('bill');
-    setLoginPassword('');
-    setGeneratedOtp('');
-    setEnteredOtp('');
-    notify(`${foundStaff.name} (${foundShop.shopName}) लॉगिन सफल`);
-  }
-
-  async function handleCreateStaffInvite(e) {
-    e.preventDefault();
-    if (!activeShop) return;
-    if (!currentPermissions.canManageStaff) {
-      return notify('आपको Staff Invite Link बनाने का अधिकार नहीं है');
-    }
-
-    const cleanName = staffNameInput.trim();
-    const cleanPhone = normalizePhone(staffPhoneInput);
-
-    if (!cleanName) {
-      return notify('कृपया स्टाफ का नाम डालें');
-    }
-    if (cleanPhone.length !== 10) {
-      return notify('कृपया स्टाफ का 10 अंकों का मोबाइल नंबर डालें');
-    }
-    if (normalizePhone(activeShop.ownerPhone) === cleanPhone) {
-      return notify('यह नंबर दुकान मालिक का है, किसी अलग स्टाफ नंबर का उपयोग करें');
-    }
-
-    const alreadyStaff = (activeShopData.staff || []).some(
-      (st) => normalizePhone(st.phone) === cleanPhone
-    );
-    if (alreadyStaff) {
-      return notify('यह स्टाफ मोबाइल नंबर इस दुकान में पहले से जुड़ा है');
-    }
-
-    let code = `INV-${activeShop.id.slice(-5).toUpperCase()}-${cleanPhone}-${Math.floor(100 + Math.random() * 900)}`;
-
-    if (session?.token) {
-      try {
-        const apiRes = await callBackend('/api/auth/staff/invite', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.token}` },
-          body: JSON.stringify({
-            name: cleanName,
-            phone: cleanPhone,
-            permissions: staffPerms
-          })
-        });
-        if (apiRes?.inviteCode) code = apiRes.inviteCode;
-      } catch {
-        // Fallback
-      }
-    }
-
-    const inviteObj = {
-      code,
-      shopId: activeShop.id,
-      shopName: activeShop.shopName,
-      staffName: cleanName,
-      staffPhone: cleanPhone,
-      permissions: { ...staffPerms },
-      used: false,
-      createdAt: new Date().toLocaleString('en-IN')
-    };
-
-    updateShopBucket(activeShop.id, (bucket) => ({
-      ...bucket,
-      invites: [inviteObj, ...(bucket.invites || [])]
-    }));
-
-    const baseUrl = `${window.location.origin}${window.location.pathname}`;
-    const shareLink = `${baseUrl}?invite=${encodeURIComponent(code)}`;
-    setLastCreatedInviteLink(shareLink);
-    setStaffNameInput('');
-    setStaffPhoneInput('');
-    setStaffPerms(DEFAULT_PERMISSIONS);
-    notify('स्टाफ इन्वाइट लिंक Settings में तैयार हो गई है');
-  }
-
-  async function handleStaffInviteRegister(e) {
+  const handleStaffInviteRegister = async (e) => {
     e.preventDefault();
     setAuthError('');
-    setAuthInfo('');
+    if (!inviteCode.trim()) return setAuthError('इनवाइट कोड डालें।');
+    if (staffNewPass.length < 4) return setAuthError('अपना नया पासवर्ड कम से कम 4 अक्षर का रखें।');
 
-    const cleanCode = inviteCodeInput.trim();
-    const pass = staffRegPassword.trim();
-    const confirm = staffRegConfirmPassword.trim();
-
-    if (!cleanCode) {
-      return setAuthError('कृपया इन्वाइट कोड या लिंक डालें।');
-    }
-    if (pass.length < 4) {
-      return setAuthError('पासवर्ड कम से कम 4 अक्षरों का रखें।');
-    }
-    if (pass !== confirm) {
-      return setAuthError('दोनों पासवर्ड एक जैसे होने चाहिए।');
-    }
-
+    setAuthLoading(true);
     try {
-      const apiRes = await callBackend('/api/auth/staff/register', {
+      const res = await fetch(`${API_BASE}/api/auth/staff/register`, {
         method: 'POST',
-        body: JSON.stringify({
-          inviteCode: cleanCode,
-          password: pass
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inviteCode: inviteCode.trim(), password: staffNewPass })
       });
-      setApiConnected(true);
-      if (apiRes?.staff) {
-        setInviteCodeInput('');
-        setStaffRegPassword('');
-        setStaffRegConfirmPassword('');
-        setAuthMode('login');
-        setLoginRoleTab('staff');
-        setLoginPhone(apiRes.staff.phone || '');
-        setAuthInfo(
-          `${apiRes.staff.name}, आपका स्टाफ पासवर्ड सेट हो गया है। अब Staff Login में मोबाइल नंबर व पासवर्ड डालें।`
-        );
-        notify('स्टाफ रजिस्ट्रेशन पूरा हुआ');
-        return;
-      }
-    } catch (apiErr) {
-      if (apiErr.message && (apiErr.message.includes('Invalid') || apiErr.message.includes('already used'))) {
-        return setAuthError(apiErr.message);
-      }
+      const data = await res.json();
+      if (!res.ok) return setAuthError(data.error || 'स्टाफ रजिस्ट्रेशन नहीं हो पाया।');
+      setAuthTab('login');
+      setRole('staff');
+      setPhone(data.staff?.phone || '');
+      setStaffNewPass('');
+      showToast('स्टाफ अकाउंट बन गया! अब लॉगिन करें।');
+    } catch {
+      setAuthError('स्टाफ रजिस्ट्रेशन में समस्या आई।');
+    } finally {
+      setAuthLoading(false);
     }
+  };
 
-    let matchedShop = null;
-    let matchedInvite = null;
-
-    for (const s of shops) {
-      const bucket = storeData[s.id];
-      const inv = bucket?.invites?.find((item) => item.code === cleanCode);
-      if (inv) {
-        matchedShop = s;
-        matchedInvite = inv;
-        break;
-      }
+  const handleCreateInvite = async (e) => {
+    e.preventDefault();
+    if (inviteForm.name.trim().length < 2) return showToast('स्टाफ का नाम डालें');
+    if (!isValidPhone(inviteForm.phone)) return showToast('10 अंकों का सही मोबाइल नंबर डालें');
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/staff/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: inviteForm.name.trim(), phone: normPhone(inviteForm.phone), permissions: inviteForm.perm })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'इनवाइट नहीं बन पाया');
+      setGeneratedInviteCode(data.inviteCode);
+      showToast('स्टाफ इनवाइट लिंक तैयार है!');
+    } catch {
+      showToast('इनवाइट बनाने में समस्या आई');
     }
+  };
 
-    if (!matchedShop || !matchedInvite) {
-      return setAuthError('अमान्य इन्वाइट कोड। मालिक से सही इन्वाइट लिंक लें।');
-    }
-
-    if (matchedInvite.used) {
-      return setAuthError('यह इन्वाइट लिंक पहले ही उपयोग हो चुकी है। कृपया Staff Login करें।');
-    }
-
-    const newStaffMember = {
-      id: `staff-${Date.now()}`,
-      name: matchedInvite.staffName,
-      phone: matchedInvite.staffPhone,
-      password: pass,
-      permissions: { ...DEFAULT_PERMISSIONS, ...(matchedInvite.permissions || {}) },
-      active: true,
-      joinedAt: new Date().toLocaleString('en-IN')
-    };
-
-    updateShopBucket(matchedShop.id, (bucket) => ({
-      ...bucket,
-      staff: [newStaffMember, ...(bucket.staff || [])],
-      invites: (bucket.invites || []).map((inv) =>
-        inv.code === cleanCode ? { ...inv, used: true } : inv
-      )
-    }));
-
-    setInviteCodeInput('');
-    setStaffRegPassword('');
-    setStaffRegConfirmPassword('');
-    setAuthMode('login');
-    setLoginRoleTab('staff');
-    setLoginPhone(matchedInvite.staffPhone);
-    setAuthInfo(
-      `${matchedInvite.staffName}, "${matchedShop.shopName}" के लिए आपका पासवर्ड सेट हो गया है। अब Staff Login करें।`
-    );
-    notify('स्टाफ रजिस्ट्रेशन पूरा हुआ');
-  }
-
-  function handleLogout() {
+  const handleLogout = () => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    setToken('');
     setSession(null);
-    setCart([]);
-    setAuthMode('login');
-    notify('लॉगआउट हो गया');
-  }
+    showToast('लॉगआउट हो गया');
+  };
 
-  const filteredItems = useMemo(() => {
-    const list = activeShopData.items || [];
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter((i) => i.name.toLowerCase().includes(q));
-  }, [activeShopData.items, search]);
-
-  function addToCart(item) {
-    if (!currentPermissions.canBill) {
-      return notify('बिल बनाने का एक्सेस उपलब्ध नहीं है');
-    }
-    setCart((prev) => {
-      const idx = prev.findIndex((x) => x.itemId === item.id);
+  // Cart & Billing
+  const addToCart = (it, vr = null) => {
+    const key = `${it.id}__${vr ? vr.id : 'base'}`;
+    const price = vr ? +vr.price : +it.price;
+    const cost = vr ? (+vr.cost || 0) : (+it.cost || 0);
+    const varLabel = vr ? vr.label : '';
+    setCart(prev => {
+      const idx = prev.findIndex(x => x.key === key);
       if (idx >= 0) {
         const next = [...prev];
         next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
         return next;
       }
-      return [
-        ...prev,
-        {
-          itemId: item.id,
-          name: item.name,
-          qty: 1,
-          price: Number(item.price ?? item.selling_price) || 0
-        }
-      ];
+      return [...prev, { key, id: it.id, varId: vr ? vr.id : null, name: it.name, varLabel, qty: 1, price, cost }];
     });
-    notify(`${item.name} बिल में जोड़ा गया`);
-  }
+    setSearchQ('');
+    showToast(`${it.name} जोड़ा गया`);
+  };
 
-  function updateQty(itemId, delta) {
-    setCart((prev) =>
-      prev
-        .map((line) => (line.itemId === itemId ? { ...line, qty: line.qty + delta } : line))
-        .filter((line) => line.qty > 0)
-    );
-  }
+  const totals = useMemo(() => {
+    const sub = cart.reduce((a, l) => a + l.qty * l.price, 0);
+    let dVal = disc.t === '%' ? (sub * (+disc.v || 0)) / 100 : (+disc.v || 0);
+    dVal = Math.min(Math.max(dVal || 0, 0), sub);
+    if (!can('disc')) dVal = 0;
+    return { sub, disc: dVal, total: Math.max(0, sub - dVal) };
+  }, [cart, disc, activeUser]);
 
-  function removeLine(itemId) {
-    setCart((prev) => prev.filter((line) => line.itemId !== itemId));
-  }
-
-  const subTotal = useMemo(
-    () => cart.reduce((acc, line) => acc + Number(line.qty) * Number(line.price), 0),
-    [cart]
-  );
-
-  const netTotal = useMemo(
-    () => Math.max(0, subTotal - (Number(discount) || 0)),
-    [subTotal, discount]
-  );
-
-  async function handleAddItem(e) {
-    e.preventDefault();
-    if (!activeShop) return;
-    if (!currentPermissions.canManageItems) {
-      return notify('नया आइटम जोड़ने का एक्सेस नहीं है');
-    }
-    const trimmed = newName.trim();
-    const priceNum = Number(newPrice);
-    const stockNum = Number(newStock) || 0;
-    if (!trimmed || Number.isNaN(priceNum) || priceNum <= 0) {
-      return notify('सही आइटम का नाम और कीमत डालें');
+  const handleCreateBill = async () => {
+    if (!cart.length) return showToast('पहले बिल में आइटम जोड़ें');
+    const paid = payType === 'paid' ? totals.total : (payType === 'udhar' ? 0 : Math.min(+partAmt || 0, totals.total));
+    const due = totals.total - paid;
+    if (due > 0.005 && !can('addUdhar')) return showToast('उधारी पर बिल बनाने की अनुमति नहीं है');
+    if (due > 0.005 && (!cust.n.trim() || !isValidPhone(cust.p))) {
+      return showToast('उधारी के लिए ग्राहक का नाम और 10 अंकों का मोबाइल नंबर ज़रूरी है');
     }
 
-    let itemId = `item-${Date.now()}`;
-    if (session?.token) {
-      try {
-        const apiRes = await callBackend('/api/items', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.token}` },
-          body: JSON.stringify({
-            name: trimmed,
-            selling_price: priceNum,
-            stock: stockNum
-          })
-        });
-        if (apiRes?.item?.id) itemId = apiRes.item.id;
-      } catch {
-        // Fallback
-      }
-    }
-
-    const created = {
-      id: itemId,
-      name: trimmed,
-      price: priceNum,
-      stock: stockNum
-    };
-    updateShopBucket(activeShop.id, (bucket) => ({
-      ...bucket,
-      items: [created, ...(bucket.items || [])]
-    }));
-    setNewName('');
-    setNewPrice('');
-    setNewStock('10');
-    notify(`${created.name} ${activeShop.shopName} में जोड़ा गया`);
-  }
-
-  async function handleSaveBill() {
-    if (!activeShop) return;
-    if (!currentPermissions.canBill) {
-      return notify('बिल सेव करने का एक्सेस नहीं है');
-    }
-    if (!cart.length) {
-      return notify('पहले बिल में कम से कम एक आइटम जोड़ें');
-    }
-
-    const existingBills = activeShopData.bills || [];
-    const bill = {
+    const billObj = {
       id: `bill-${Date.now()}`,
-      billNo: existingBills.length + 1,
-      customerName: customerName.trim() || 'Walk-in Customer',
-      customerPhone: customerPhone.trim(),
-      paymentMode,
-      createdBy: `${session.userName} (${session.role === 'owner' ? 'Owner' : 'Staff'})`,
+      no: store.seq || (store.bills.length + 1),
+      date: Date.now(),
       lines: cart,
-      subTotal,
-      discount: Number(discount) || 0,
-      total: netTotal,
-      createdAt: new Date().toLocaleString('en-IN')
+      sub: totals.sub,
+      disc: totals.disc,
+      total: totals.total,
+      paid,
+      name: cust.n.trim(),
+      phone: normPhone(cust.p),
+      mode: paid > 0 ? payMode : 'उधार',
+      by: activeUser.userName || 'मालिक'
     };
 
-    if (session?.token) {
-      try {
-        await callBackend('/api/bills', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.token}` },
-          body: JSON.stringify({
-            lines: cart,
-            sub_total: subTotal,
-            discount: Number(discount) || 0,
-            total: netTotal,
-            paid: netTotal,
-            customer_name: bill.customerName,
-            customer_phone: bill.customerPhone,
-            payment_mode: paymentMode
-          })
-        });
-      } catch {
-        // Fallback
-      }
-    }
+    // Update local stock & bills immediately
+    setStore(prev => {
+      const nextItems = prev.items.map(it => {
+        const matchingLines = cart.filter(l => l.id === it.id);
+        if (!matchingLines.length) return it;
+        if (it.variants && it.variants.length) {
+          const nextVars = it.variants.map(vr => {
+            const used = matchingLines.filter(l => l.varId === vr.id).reduce((a, x) => a + x.qty, 0);
+            return used > 0 ? { ...vr, stock: Math.max(0, vr.stock - used) } : vr;
+          });
+          return { ...it, variants: nextVars };
+        }
+        const usedBase = matchingLines.reduce((a, x) => a + x.qty, 0);
+        return { ...it, stock: Math.max(0, it.stock - usedBase) };
+      });
+      return {
+        ...prev,
+        items: nextItems,
+        bills: [billObj, ...prev.bills],
+        seq: (prev.seq || (prev.bills.length + 1)) + 1
+      };
+    });
 
-    updateShopBucket(activeShop.id, (bucket) => ({
-      ...bucket,
-      items: (bucket.items || []).map((item) => {
-        const bought = cart.find((c) => c.itemId === item.id);
-        if (!bought) return item;
-        return { ...item, stock: Math.max(0, Number(item.stock) - Number(bought.qty)) };
-      }),
-      bills: [bill, ...(bucket.bills || [])]
-    }));
+    if (token) {
+      fetch(`${API_BASE}/api/bills`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(billObj)
+      }).catch(() => {});
+    }
 
     setCart([]);
-    setCustomerName('');
-    setCustomerPhone('');
-    setDiscount(0);
-    notify(`Bill #${bill.billNo} (${activeShop.shopName}) सेव हो गया`);
-  }
+    setCust({ n: '', p: '' });
+    setDisc({ t: '₹', v: 0 });
+    setPayType('paid');
+    setPartAmt('');
+    setTendered('');
+    setActiveBillModal(billObj);
+    showToast(`बिल #${billObj.no} बन गया!`);
+  };
 
-  function toggleStaffActive(staffId) {
-    if (!activeShop || !currentPermissions.canManageStaff) return;
-    updateShopBucket(activeShop.id, (bucket) => ({
-      ...bucket,
-      staff: (bucket.staff || []).map((st) =>
-        st.id === staffId ? { ...st, active: st.active === false ? true : false } : st
-      )
+  // Return & Exchange (Separate Credit Note Slip — Original Bill Untouched)
+  const handleFindReturnBill = () => {
+    const num = parseInt(retBillNoInput.trim(), 10);
+    const found = store.bills.find(b => Number(b.no) === num);
+    if (!found) {
+      setRetSourceBill(null);
+      return showToast(`बिल #${retBillNoInput} नहीं मिला`);
+    }
+    setRetSourceBill(found);
+    setRetQtys({});
+    setRetExCart([]);
+    setRetExItemId(store.items[0]?.id || '');
+    showToast(`बिल #${found.no} लोड हो गया`);
+  };
+
+  const retSummary = useMemo(() => {
+    let retCredit = 0;
+    if (retSourceBill) {
+      retSourceBill.lines.forEach((l, idx) => {
+        const qR = Math.min(Math.max(0, +retQtys[idx] || 0), l.qty);
+        retCredit += qR * l.price;
+      });
+    }
+    const exTotal = retExCart.reduce((a, x) => a + x.qty * x.price, 0);
+    return { retCredit, exTotal, netDiff: exTotal - retCredit };
+  }, [retSourceBill, retQtys, retExCart]);
+
+  const handleIssueReturnSlip = () => {
+    if (!retSourceBill) return;
+    const returnedLines = [];
+    retSourceBill.lines.forEach((l, idx) => {
+      const qR = Math.min(Math.max(0, +retQtys[idx] || 0), l.qty);
+      if (qR > 0) returnedLines.push({ ...l, qty: qR });
+    });
+    if (!returnedLines.length && !retExCart.length) {
+      return showToast('कम से कम 1 आइटम की वापसी चुनें');
+    }
+
+    const slip = {
+      id: `ret-${Date.now()}`,
+      no: `RET-${store.retSeq || (store.returns.length + 1)}`,
+      origBillNo: retSourceBill.no,
+      date: Date.now(),
+      name: retSourceBill.name || '',
+      phone: retSourceBill.phone || '',
+      reason: retReason,
+      returnedLines,
+      exchangeLines: retExCart,
+      retCredit: retSummary.retCredit,
+      exTotal: retSummary.exTotal,
+      netDiff: retSummary.netDiff
+    };
+
+    setStore(prev => {
+      const nextItems = prev.items.map(it => {
+        let st = +it.stock || 0;
+        returnedLines.filter(l => l.id === it.id).forEach(l => { st += l.qty; });
+        retExCart.filter(ex => ex.id === it.id).forEach(ex => { st = Math.max(0, st - ex.qty); });
+        return { ...it, stock: st };
+      });
+      return {
+        ...prev,
+        items: nextItems,
+        returns: [slip, ...prev.returns],
+        retSeq: (prev.retSeq || (prev.returns.length + 1)) + 1
+      };
+    });
+
+    if (token) {
+      fetch(`${API_BASE}/api/returns`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(slip)
+      }).catch(() => {});
+    }
+
+    setRetSourceBill(null);
+    setRetQtys({});
+    setRetExCart([]);
+    setRetBillNoInput('');
+    setActiveReturnModal(slip);
+    showToast(`${slip.no} स्लिप तैयार!`);
+  };
+
+  // Stock & Purchase
+  const handleAddStockItem = (e) => {
+    e.preventDefault();
+    if (!can('editStock')) return showToast('स्टॉक जोड़ने की अनुमति नहीं है');
+    if (!newItemForm.name.trim()) return showToast('आइटम का नाम डालें');
+    const variants = [];
+    if (newItemForm.varLabel.trim()) {
+      variants.push({
+        id: uid(),
+        label: newItemForm.varLabel.trim(),
+        price: +newItemForm.varPrice || +newItemForm.price || 0,
+        cost: +newItemForm.cost || 0,
+        stock: +newItemForm.varStock || +newItemForm.stock || 0,
+        barcode: newItemForm.barcode.trim()
+      });
+    }
+    const itemObj = {
+      id: `item-${Date.now()}`,
+      name: newItemForm.name.trim(),
+      barcode: newItemForm.barcode.trim(),
+      price: +newItemForm.price || 0,
+      cost: +newItemForm.cost || 0,
+      stock: +newItemForm.stock || 0,
+      low: +newItemForm.low || 5,
+      variants
+    };
+    setStore(prev => ({ ...prev, items: [itemObj, ...prev.items] }));
+    if (token) {
+      fetch(`${API_BASE}/api/items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(itemObj)
+      }).catch(() => {});
+    }
+    setNewItemForm({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
+    showToast('आइटम स्टॉक में जुड़ गया');
+  };
+
+  const handleSavePurchase = (e) => {
+    e.preventDefault();
+    if (!can('buy')) return showToast('खरीद दर्ज करने की अनुमति नहीं है');
+    const it = store.items.find(x => x.id === (buyForm.itemId || store.items[0]?.id));
+    const qty = +buyForm.qty;
+    const cost = +buyForm.cost || 0;
+    if (!it || !(qty > 0)) return showToast('आइटम और सही मात्रा डालें');
+
+    const buyObj = {
+      id: `buy-${Date.now()}`,
+      item: it.id,
+      name: it.name,
+      varLabel: it.variants?.[0]?.label || '',
+      qty,
+      cost,
+      sup: buyForm.sup.trim(),
+      contactName: buyForm.contactName.trim(),
+      contactPhone: normPhone(buyForm.contactPhone),
+      date: Date.now()
+    };
+
+    setStore(prev => ({
+      ...prev,
+      items: prev.items.map(x => x.id === it.id ? { ...x, stock: (+x.stock || 0) + qty, cost: cost > 0 ? cost : x.cost } : x),
+      buys: [buyObj, ...prev.buys]
     }));
-    notify('स्टाफ स्टेटस अपडेट हुआ');
-  }
 
-  const totalSales = useMemo(
-    () => (activeShopData.bills || []).reduce((sum, b) => sum + Number(b.total || 0), 0),
-    [activeShopData.bills]
-  );
+    if (token) {
+      fetch(`${API_BASE}/api/purchases`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(buyObj)
+      }).catch(() => {});
+    }
 
-  if (!session || !activeShop) {
+    setBuyForm({ itemId: it.id, qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
+    showToast('खरीद दर्ज हुई और स्टॉक बढ़ा');
+  };
+
+  // Khata ledger
+  const ledger = useMemo(() => {
+    const map = {};
+    store.bills.forEach(b => {
+      const key = b.phone || b.name;
+      if (!key) return;
+      const cur = map[key] || { key, name: b.name, phone: b.phone, due: 0, bills: [] };
+      const bDue = Math.max(0, (+b.total || 0) - (+b.paid || 0));
+      cur.due += bDue;
+      if (b.name) cur.name = b.name;
+      if (b.phone) cur.phone = b.phone;
+      if (bDue > 0.005) cur.bills.push({ ...b, due: bDue });
+      map[key] = cur;
+    });
+    store.pays.forEach(p => {
+      if (map[p.key]) map[p.key].due = Math.max(0, map[p.key].due - (+p.amount || 0));
+    });
+    return Object.values(map).sort((a, b) => b.due - a.due);
+  }, [store.bills, store.pays]);
+
+  const handleSettleParty = (party) => {
+    if (!can('collect')) return showToast('उधारी वसूली की अनुमति नहीं है');
+    const amt = party.due;
+    if (!(amt > 0)) return;
+    const billIds = party.bills.map(b => b.id);
+    setStore(prev => ({
+      ...prev,
+      bills: prev.bills.map(b => billIds.includes(b.id) ? { ...b, paid: b.total } : b),
+      pays: [{ id: `pay-${Date.now()}`, key: party.key, amount: amt, date: Date.now() }, ...prev.pays]
+    }));
+    if (token) {
+      fetch(`${API_BASE}/api/khata/settle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ key: party.key, amount: amt, billIds })
+      }).catch(() => {});
+    }
+    setSelectedKhata(null);
+    showToast(`${party.name || party.key} की उधारी चुकता हुई`);
+  };
+
+  // PDF Export
+  const handleDownloadReportPdf = async () => {
+    if (!reportRef.current || !window.html2canvas || !window.jspdf?.jsPDF) {
+      return window.print();
+    }
+    try {
+      const canvas = await window.html2canvas(reportRef.current, { scale: 2, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const w = pdf.internal.pageSize.getWidth() - 16;
+      const h = (canvas.height * w) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 8, 8, w, Math.min(h, pdf.internal.pageSize.getHeight() - 16));
+      pdf.save('meri-dukaan-report.pdf');
+      showToast('PDF डाउनलोड हो गई!');
+    } catch {
+      window.print();
+    }
+  };
+
+  // ================= AUTHENTICATION GATE =================
+  if (!token || !session) {
+    const inviteLink = generatedInviteCode ? `${window.location.origin}?invite=${encodeURIComponent(generatedInviteCode)}` : '';
     return (
-      <>
-        <header className="app-header">
-          <Store size={22} />
-          <div className="header-title-wrap">
-            <b>Meri Dukaan</b>
-            <small>{apiConnected ? 'Connected' : 'Ready'} • Daily 12:00 AM Auto-Logout</small>
+      <div id="app-shell" className="p-4 justify-center">
+        <div className="card-3d">
+          <div className="text-center mb-4">
+            <div className="w-12 h-12 rounded-2xl mx-auto mb-2 flex items-center justify-center btn-pri text-lg font-extrabold">MD</div>
+            <h1 className="text-xl font-extrabold m-0">मेरी दुकान</h1>
+            <p className="text-xs opacity-70 mt-1">Smart POS, Khata &amp; Staff Portal</p>
           </div>
-          <button className="hdr-icon-btn" onClick={() => setDarkMode((d) => !d)} title="Theme">
-            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-        </header>
 
-        <main className="main-wrap">
-          <div className="auth-hero-banner">
-            <span className="center-item-badge" style={{ margin: '0 auto 8px' }}>
-              <Store size={26} />
-            </span>
-            <b style={{ fontSize: 19, display: 'block' }}>Meri Dukaan</b>
-            <div className="muted" style={{ marginTop: 4 }}>
-              हर दुकान के लिए अलग खाता, स्टाफ एक्सेस और रात 12:00 AM ऑटो-लॉगआउट
+          <div className="grid grid-cols-3 gap-1.5 mb-4">
+            <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); }} className={`chip justify-center ${authTab === 'login' ? 'on' : ''}`}>लॉगिन</button>
+            <button type="button" onClick={() => { setAuthTab('register'); setAuthError(''); }} className={`chip justify-center ${authTab === 'register' ? 'on' : ''}`}>रजिस्टर</button>
+            <button type="button" onClick={() => { setAuthTab('staff-invite'); setAuthError(''); }} className={`chip justify-center ${authTab === 'staff-invite' ? 'on' : ''}`}>स्टाफ लिंक</button>
+          </div>
+
+          {authError && (
+            <div className="mb-3 p-2.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-500 border border-rose-500/30">
+              {authError}
             </div>
-          </div>
+          )}
 
-          <div className="card-3d">
-            {authMode === 'login' && (
-              <>
-                <div className="auth-role-switch" role="tablist" aria-label="Account Type Toggle">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={loginRoleTab === 'owner'}
-                    className={`auth-role-btn ${loginRoleTab === 'owner' ? 'active' : ''}`}
-                    onClick={() => {
-                      setLoginRoleTab('owner');
-                      setAuthError('');
-                      setAuthInfo('');
-                      setGeneratedOtp('');
-                    }}
-                  >
-                    <UserCheck size={16} />
-                    <span>Owner Login</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={loginRoleTab === 'staff'}
-                    className={`auth-role-btn ${loginRoleTab === 'staff' ? 'active' : ''}`}
-                    onClick={() => {
-                      setLoginRoleTab('staff');
-                      setAuthError('');
-                      setAuthInfo('');
-                      setGeneratedOtp('');
-                    }}
-                  >
-                    <Briefcase size={16} />
-                    <span>Staff Login</span>
-                  </button>
+          {authTab === 'login' && (
+            <form onSubmit={handleLogin} className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setRole('owner')} className={`btn-3d text-xs py-2 ${role === 'owner' ? 'btn-pri' : ''}`}>मालिक (Owner)</button>
+                <button type="button" onClick={() => setRole('staff')} className={`btn-3d text-xs py-2 ${role === 'staff' ? 'btn-pri' : ''}`}>स्टाफ (Staff)</button>
+              </div>
+              <div>
+                <label className="fld-lbl">मोबाइल नंबर (10 अंक)</label>
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={phone} onChange={e => setPhone(e.target.value)} />
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setLoginMethod('password')} className={`chip flex-1 justify-center ${loginMethod === 'password' ? 'on' : ''}`}>पासवर्ड</button>
+                <button type="button" onClick={() => setLoginMethod('otp')} className={`chip flex-1 justify-center ${loginMethod === 'otp' ? 'on' : ''}`}>OTP</button>
+              </div>
+              {loginMethod === 'password' ? (
+                <div>
+                  <label className="fld-lbl">पासवर्ड</label>
+                  <input type="password" className="inp-3d" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />
                 </div>
-
-                {authError && <div className="err-text" style={{ marginBottom: 10 }}>{authError}</div>}
-                {authInfo && <div className="ok-text" style={{ marginBottom: 10 }}>{authInfo}</div>}
-
-                <form className="grid-gap" onSubmit={handleLoginSubmit}>
-                  <input
-                    className="input-field"
-                    type="tel"
-                    placeholder={
-                      loginRoleTab === 'owner'
-                        ? 'दुकान मालिक का मोबाइल नंबर (10 अंक)'
-                        : 'स्टाफ का मोबाइल नंबर (10 अंक)'
-                    }
-                    value={loginPhone}
-                    onChange={(e) => setLoginPhone(e.target.value)}
-                    required
-                  />
-
-                  <div className="grid-2">
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${loginMethod === 'password' ? 'btn-pri' : ''}`}
-                      onClick={() => setLoginMethod('password')}
-                    >
-                      Password Login
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${loginMethod === 'otp' ? 'btn-pri' : ''}`}
-                      onClick={() => setLoginMethod('otp')}
-                    >
-                      OTP Login
-                    </button>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <input type="text" maxLength={6} className="inp-3d flex-1" placeholder="6-अंकों का OTP" value={otp} onChange={e => setOtp(e.target.value)} />
+                    <button type="button" onClick={handleSendOtp} className="btn-3d text-xs px-3" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>OTP भेजें</button>
                   </div>
-
-                  {loginMethod === 'password' ? (
-                    <input
-                      className="input-field"
-                      type="password"
-                      placeholder="पासवर्ड डालें (Password)"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      required
-                    />
-                  ) : (
-                    <>
-                      <button type="button" className="btn" onClick={handleSendOtp}>
-                        <KeyRound size={15} />
-                        <span>Send OTP to Mobile</span>
-                      </button>
-                      <input
-                        className="input-field"
-                        type="text"
-                        placeholder="6-digit OTP डालें"
-                        value={enteredOtp}
-                        onChange={(e) => setEnteredOtp(e.target.value)}
-                        required
-                      />
-                    </>
-                  )}
-
-                  <button className="btn btn-pri" type="submit">
-                    {loginRoleTab === 'owner' ? 'Login as Owner' : 'Login as Staff'}
-                  </button>
-                </form>
-
-                {loginRoleTab === 'owner' && (
-                  <div style={{ marginTop: 12 }}>
-                    <button
-                      type="button"
-                      className="btn-link-subtle"
-                      onClick={() => {
-                        setAuthMode('owner_register');
-                        setAuthError('');
-                        setAuthInfo('');
-                      }}
-                    >
-                      <UserPlus size={16} />
-                      <span>नया दुकानदार हैं? Register New Shop</span>
-                    </button>
-                  </div>
-                )}
-
-                {loginRoleTab === 'staff' && (
-                  <div style={{ marginTop: 12 }}>
-                    <button
-                      type="button"
-                      className="btn-link-subtle"
-                      onClick={() => {
-                        setAuthMode('staff_invite_reg');
-                        setAuthError('');
-                        setAuthInfo('');
-                      }}
-                    >
-                      <Link2 size={16} />
-                      <span>Invite Link से Staff Password सेट करें</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="muted" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Clock size={14} />
-                  <span>रोज़ रात 12:00 AM बजे सत्र अपने-आप लॉगआउट हो जाता है।</span>
+                  {sentOtpHint && <div className="text-[11px] font-bold text-emerald-600">Demo OTP: {sentOtpHint}</div>}
                 </div>
-              </>
-            )}
+              )}
+              <button type="submit" disabled={authLoading} className="btn-3d btn-pri w-full py-3 text-sm">
+                {authLoading ? 'प्रतीक्षा करें...' : 'लॉगिन करें'}
+              </button>
+            </form>
+          )}
 
-            {authMode === 'owner_register' && (
-              <>
-                <div className="section-hd">
-                  <span className="section-hd-left">
-                    <span className="icon-badge"><UserPlus size={17} /></span>
-                    <span>New Shop Registration</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => {
-                      setAuthMode('login');
-                      setLoginRoleTab('owner');
-                      setAuthError('');
-                    }}
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Owner Login</span>
-                  </button>
-                </div>
+          {authTab === 'register' && (
+            <form onSubmit={handleRegister} className="space-y-3">
+              <div>
+                <label className="fld-lbl">दुकान का नाम *</label>
+                <input className="inp-3d" placeholder="जैसे: लक्ष्मी किराना स्टोर" value={shopName} onChange={e => setShopName(e.target.value)} />
+              </div>
+              <div>
+                <label className="fld-lbl">मालिक का मोबाइल नंबर *</label>
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={phone} onChange={e => setPhone(e.target.value)} />
+              </div>
+              <div>
+                <label className="fld-lbl">UPI ID (वैकल्पिक)</label>
+                <input className="inp-3d" placeholder="shopname@upi" value={upiId} onChange={e => setUpiId(e.target.value)} />
+              </div>
+              <div>
+                <label className="fld-lbl">पासवर्ड (कम से कम 4 अक्षर) *</label>
+                <input type="password" className="inp-3d" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />
+              </div>
+              <div>
+                <label className="fld-lbl">पासवर्ड दोबारा लिखें *</label>
+                <input type="password" className="inp-3d" placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+              </div>
+              <button type="submit" disabled={authLoading} className="btn-3d btn-pri w-full py-3 text-sm">
+                {authLoading ? 'रजिस्टर हो रहा है...' : 'दुकान रजिस्टर करें'}
+              </button>
+            </form>
+          )}
 
-                {authError && <div className="err-text" style={{ marginBottom: 10 }}>{authError}</div>}
-                {authInfo && <div className="ok-text" style={{ marginBottom: 10 }}>{authInfo}</div>}
-
-                <form className="grid-gap" onSubmit={handleOwnerRegister}>
-                  <input
-                    className="input-field"
-                    type="text"
-                    placeholder="दुकान का नाम (Unique Shop Name)"
-                    value={regShopName}
-                    onChange={(e) => setRegShopName(e.target.value)}
-                    required
-                  />
-                  <input
-                    className="input-field"
-                    type="tel"
-                    placeholder="मोबाइल नंबर (Unique 10-digit Mobile)"
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    required
-                  />
-                  <input
-                    className="input-field"
-                    type="password"
-                    placeholder="पासवर्ड बनाएँ (Password)"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    required
-                  />
-                  <button className="btn btn-pri" type="submit">
-                    Register Shop
-                  </button>
-                </form>
-              </>
-            )}
-
-            {authMode === 'staff_invite_reg' && (
-              <>
-                <div className="section-hd">
-                  <span className="section-hd-left">
-                    <span className="icon-badge"><Link2 size={17} /></span>
-                    <span>Staff Invite Registration</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => {
-                      setAuthMode('login');
-                      setLoginRoleTab('staff');
-                      setAuthError('');
-                    }}
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Staff Login</span>
-                  </button>
-                </div>
-
-                {authError && <div className="err-text" style={{ marginBottom: 10 }}>{authError}</div>}
-                {authInfo && <div className="ok-text" style={{ marginBottom: 10 }}>{authInfo}</div>}
-
-                <form className="grid-gap" onSubmit={handleStaffInviteRegister}>
-                  <input
-                    className="input-field"
-                    type="text"
-                    placeholder="Invite Code (INV-...)"
-                    value={inviteCodeInput}
-                    onChange={(e) => setInviteCodeInput(e.target.value)}
-                    required
-                  />
-                  <input
-                    className="input-field"
-                    type="password"
-                    placeholder="अपना नया पासवर्ड बनाएँ (Password)"
-                    value={staffRegPassword}
-                    onChange={(e) => setStaffRegPassword(e.target.value)}
-                    required
-                  />
-                  <input
-                    className="input-field"
-                    type="password"
-                    placeholder="पासवर्ड दोबारा डालें (Confirm Password)"
-                    value={staffRegConfirmPassword}
-                    onChange={(e) => setStaffRegConfirmPassword(e.target.value)}
-                    required
-                  />
-                  <button className="btn btn-pri" type="submit">
-                    Complete Staff Registration
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
-        </main>
-
-        {toast && (
-          <div className="toast-banner">
-            <CheckCircle2 size={16} />
-            <span>{toast}</span>
-          </div>
-        )}
-      </>
+          {authTab === 'staff-invite' && (
+            <form onSubmit={handleStaffInviteRegister} className="space-y-3">
+              <div>
+                <label className="fld-lbl">इनवाइट कोड *</label>
+                <input className="inp-3d" placeholder="INV-..." value={inviteCode} onChange={e => setInviteCode(e.target.value)} />
+              </div>
+              <div>
+                <label className="fld-lbl">अपना पासवर्ड सेट करें (कम से कम 4 अक्षर) *</label>
+                <input type="password" className="inp-3d" placeholder="••••••••" value={staffNewPass} onChange={e => setStaffNewPass(e.target.value)} />
+              </div>
+              <button type="submit" disabled={authLoading} className="btn-3d btn-pri w-full py-3 text-sm">
+                {authLoading ? 'कनेक्ट हो रहा है...' : 'स्टाफ अकाउंट एक्टिव करें'}
+              </button>
+            </form>
+          )}
+        </div>
+        {toastMsg && <div id="toast">{toastMsg}</div>}
+        {inviteLink && null}
+      </div>
     );
   }
 
+  // Daily closing stats
+  const dayStart = new Date().setHours(0, 0, 0, 0);
+  const todayBills = store.bills.filter(b => b.date >= dayStart);
+  const todayRets = store.returns.filter(r => r.date >= dayStart);
+  const cashIn = todayBills.filter(b => b.mode === 'नकद').reduce((a, b) => a + b.paid, 0);
+  const upiIn = todayBills.filter(b => b.mode === 'UPI').reduce((a, b) => a + b.paid, 0);
+  const udharOut = todayBills.reduce((a, b) => a + Math.max(0, b.total - b.paid), 0);
+  const refundToday = todayRets.reduce((a, r) => a + (r.netDiff < 0 ? Math.abs(r.netDiff) : 0), 0);
+  const netCashDrawer = cashIn - refundToday;
+
+  const filteredSearchItems = searchQ.trim()
+    ? store.items.filter(it => it.name.toLowerCase().includes(searchQ.toLowerCase()) || (it.barcode || '').includes(searchQ.trim())).slice(0, 6)
+    : [];
+
+  const filteredStock = store.items.filter(it => {
+    const st = it.variants?.length ? it.variants.reduce((a, v) => a + (+v.stock || 0), 0) : (+it.stock || 0);
+    if (stockFilter === 'low' && !(st > 0 && st <= (it.low || 5))) return false;
+    if (stockFilter === 'out' && st > 0) return false;
+    if (!stockQ.trim()) return true;
+    return it.name.toLowerCase().includes(stockQ.toLowerCase()) || (it.barcode || '').includes(stockQ.trim());
+  });
+
+  const inviteShareUrl = generatedInviteCode ? `${window.location.origin}?invite=${encodeURIComponent(generatedInviteCode)}` : '';
+
   return (
-    <>
-      <header className="app-header">
-        <Store size={22} />
-        <div className="header-title-wrap">
-          <b>{activeShop.shopName}</b>
-          <small>
-            {session.role === 'owner' ? 'Owner' : `Staff: ${session.userName}`} • {apiConnected ? 'API Live' : API_BASE}
-          </small>
+    <div id="app-shell">
+      <header id="hd">
+        <div className="min-w-0">
+          <div className="font-extrabold text-base truncate">{activeUser.shopName || 'मेरी दुकान'}</div>
+          <div className="text-[11px] opacity-90 truncate">12:00 AM Auto-Logout · {activeUser.userName}</div>
         </div>
-        <button className="hdr-icon-btn" onClick={() => setDarkMode((d) => !d)} title="Theme">
-          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
-        <button className="hdr-icon-btn" onClick={handleLogout} title="Logout">
-          <LogOut size={16} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button type="button" className="hd-btn" onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')}>{lang === 'hi' ? 'EN' : 'हिं'}</button>
+          <button type="button" className="hd-btn" onClick={() => setDark(d => !d)}>{dark ? '☀️' : '🌙'}</button>
+          <button type="button" className="hd-btn" onClick={() => {
+            const idx = PALS.findIndex(x => x[0] === palName);
+            setPalName(PALS[(idx + 1) % PALS.length][0]);
+          }}>🎨</button>
+          <button type="button" className="hd-btn" onClick={handleLogout}>Logout</button>
+        </div>
       </header>
 
-      <main className="main-wrap">
-        {tab === 'bill' && currentPermissions.canBill && (
-          <>
-            <div className="card-3d">
-              <div className="section-hd">
-                <span className="section-hd-left">
-                  <span className="icon-badge"><ShoppingCart size={17} /></span>
-                  <span>Current Bill ({activeShop.shopName})</span>
-                </span>
-                <span className="muted">{cart.length} item(s)</span>
+      <main id="main">
+        {/* ================= TAB 1: BILL & RETURN/EXCHANGE ================= */}
+        {tab === 'bill' && (
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="grid grid-cols-2 gap-2 flex-1">
+                <button type="button" onClick={() => setBillMode('sale')} className={`btn-3d py-2.5 text-xs ${billMode === 'sale' ? 'btn-pri' : ''}`}>नया बिल</button>
+                <button type="button" onClick={() => setBillMode('return')} className={`btn-3d py-2.5 text-xs ${billMode === 'return' ? 'btn-pri' : ''}`}>रिटर्न / एक्सचेंज</button>
               </div>
-
-              {cart.length === 0 ? (
-                <div className="muted">Items टैब से अपनी दुकान के आइटम बिल में जोड़ें।</div>
-              ) : (
-                <>
-                  {cart.map((line) => (
-                    <div key={line.itemId} className="list-row">
-                      <div>
-                        <b>{line.name}</b>
-                        <div className="muted">{inr(line.price)} each</div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <button className="btn btn-sm" onClick={() => updateQty(line.itemId, -1)}>-</button>
-                        <b>{line.qty}</b>
-                        <button className="btn btn-sm" onClick={() => updateQty(line.itemId, 1)}>+</button>
-                        <b style={{ minWidth: 68, textAlign: 'right' }}>{inr(line.qty * line.price)}</b>
-                        <button className="btn btn-sm" onClick={() => removeLine(line.itemId)} title="Remove">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-
-                  <div className="grid-2" style={{ marginTop: 10 }}>
-                    <input
-                      className="input-field"
-                      placeholder="Customer Name"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                    />
-                    <input
-                      className="input-field"
-                      placeholder="Phone"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="grid-2" style={{ marginTop: 8 }}>
-                    <input
-                      className="input-field"
-                      type="number"
-                      min="0"
-                      placeholder="Discount (₹)"
-                      value={discount}
-                      onChange={(e) => setDiscount(e.target.value)}
-                    />
-                    <select
-                      className="input-field"
-                      value={paymentMode}
-                      onChange={(e) => setPaymentMode(e.target.value)}
-                    >
-                      <option value="Cash">Cash</option>
-                      <option value="UPI">UPI</option>
-                      <option value="Card">Card</option>
-                    </select>
-                  </div>
-
-                  <div style={{ marginTop: 10 }}>
-                    <div className="tot-line">
-                      <span className="muted">Subtotal</span>
-                      <span>{inr(subTotal)}</span>
-                    </div>
-                    <div className="tot-line">
-                      <span className="muted">Discount</span>
-                      <span>- {inr(discount)}</span>
-                    </div>
-                    <div className="tot-line big">
-                      <span>Total</span>
-                      <span>{inr(netTotal)}</span>
-                    </div>
-                  </div>
-
-                  <button className="btn btn-pri" style={{ width: '100%', marginTop: 8 }} onClick={handleSaveBill}>
-                    Complete &amp; Save Bill
-                  </button>
-                </>
+              {heldBills.length > 0 && (
+                <button type="button" onClick={() => {
+                  const h = heldBills[0];
+                  setCart(h.lines);
+                  setCust(h.cust);
+                  setHeldBills(prev => prev.slice(1));
+                  showToast('होल्ड बिल वापस खोला गया');
+                }} className="btn-3d py-2.5 px-3 text-xs" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>
+                  होल्ड ({heldBills.length})
+                </button>
               )}
             </div>
 
-            {(activeShopData.bills || []).length > 0 && (
-              <div className="card-3d">
-                <div className="section-hd">
-                  <span className="section-hd-left">
-                    <span className="icon-badge"><Receipt size={17} /></span>
-                    <span>Recent Bills ({activeShop.shopName})</span>
-                  </span>
-                  <span className="muted">{activeShopData.bills.length} saved</span>
-                </div>
-                {activeShopData.bills.slice(0, 5).map((b) => (
-                  <div key={b.id} className="list-row">
-                    <div>
-                      <b>Bill #{b.billNo} • {b.customerName}</b>
-                      <div className="muted">{b.createdAt} • {b.paymentMode} • {b.createdBy}</div>
+            {billMode === 'sale' ? (
+              <>
+                <div className="card-3d">
+                  <input className="inp-3d" placeholder="आइटम का नाम या बारकोड खोजें..." value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+                  {filteredSearchItems.length > 0 && (
+                    <div className="mt-2 divide-y divide-slate-500/15">
+                      {filteredSearchItems.map(it => (
+                        <button key={it.id} type="button" onClick={() => it.variants?.length ? setVariantItem(it) : addToCart(it)} className="w-full py-2 flex items-center justify-between text-left">
+                          <span className="font-bold text-xs">{it.name}</span>
+                          <span className="font-extrabold text-xs" style={{ color: 'var(--pri)' }}>{inr(it.variants?.[0]?.price ?? it.price)}{it.variants?.length ? '+' : ''}</span>
+                        </button>
+                      ))}
                     </div>
-                    <b>{inr(b.total)}</b>
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+                  )}
 
-        {tab === 'items' && currentPermissions.canViewItems && (
-          <>
-            {currentPermissions.canManageItems && (
-              <div className="card-3d">
-                <div className="section-hd">
-                  <span className="section-hd-left">
-                    <span className="icon-badge"><Plus size={17} /></span>
-                    <span>Add New Item ({activeShop.shopName})</span>
-                  </span>
-                </div>
-                <form className="grid-gap" onSubmit={handleAddItem}>
-                  <input
-                    className="input-field"
-                    placeholder="Item Name"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                  />
-                  <div className="grid-2">
-                    <input
-                      className="input-field"
-                      type="number"
-                      min="1"
-                      placeholder="Price (₹)"
-                      value={newPrice}
-                      onChange={(e) => setNewPrice(e.target.value)}
-                    />
-                    <input
-                      className="input-field"
-                      type="number"
-                      min="0"
-                      placeholder="Stock"
-                      value={newStock}
-                      onChange={(e) => setNewStock(e.target.value)}
-                    />
-                  </div>
-                  <button className="btn btn-pri" type="submit">Add to {activeShop.shopName}</button>
-                </form>
-              </div>
-            )}
-
-            <div className="card-3d">
-              <div className="section-hd">
-                <span className="section-hd-left">
-                  <span className="icon-badge"><Package size={17} /></span>
-                  <span>Store Items ({activeShop.shopName})</span>
-                </span>
-              </div>
-              <div style={{ marginBottom: 8 }}>
-                <input
-                  className="input-field"
-                  placeholder="Search item..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-              {filteredItems.length === 0 ? (
-                <div className="muted">अभी कोई आइटम नहीं जोड़ा गया है। ऊपर Add New Item से आइटम जोड़ें।</div>
-              ) : (
-                filteredItems.map((item) => (
-                  <div key={item.id} className="list-row">
-                    <div>
-                      <b>{item.name}</b>
-                      <div className="muted">{inr(item.price ?? item.selling_price)} • Stock: {item.stock}</div>
+                  <div className="mt-3 pt-2.5 border-t border-slate-500/15">
+                    <div className="text-[11px] font-bold mb-2" style={{ color: 'var(--pri)' }}>तेज़ बिलिंग (एक टैप में जोड़ें)</div>
+                    <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                      {store.items.slice(0, 7).map(it => (
+                        <button key={it.id} type="button" onClick={() => it.variants?.length ? setVariantItem(it) : addToCart(it)} className="quick-pill">
+                          <div className="text-xs font-extrabold truncate max-w-[116px]">{it.name}</div>
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-xs font-extrabold" style={{ color: 'var(--pri)' }}>{inr(it.variants?.[0]?.price ?? it.price)}{it.variants?.length ? '+' : ''}</span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: 'var(--pri-soft)', color: 'var(--pri)' }}>
+                              {it.variants?.length ? `${it.variants.length} pack` : `stk:${it.stock}`}
+                            </span>
+                          </div>
+                        </button>
+                      ))}
                     </div>
-                    {currentPermissions.canBill && (
-                      <button className="btn btn-sm btn-pri" onClick={() => addToCart(item)}>
-                        + Bill
-                      </button>
+                  </div>
+                </div>
+
+                <div className="card-3d">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-extrabold text-sm m-0">बिल के आइटम ({cart.length})</h3>
+                    {cart.length > 0 && (
+                      <div className="flex gap-1.5">
+                        <button type="button" onClick={() => {
+                          setHeldBills(prev => [{ id: uid(), lines: cart, cust, time: Date.now() }, ...prev]);
+                          setCart([]);
+                          showToast('बिल होल्ड पर रखा गया');
+                        }} className="btn-3d !py-1 !px-2.5 text-xs">होल्ड</button>
+                        <button type="button" onClick={() => setCart([])} className="btn-3d btn-danger !py-1 !px-2.5 text-xs">साफ़ करें</button>
+                      </div>
                     )}
                   </div>
-                ))
-              )}
-            </div>
-          </>
+
+                  {cart.length ? cart.map((l, idx) => (
+                    <div key={l.key} className="flex items-center justify-between py-2 border-t border-slate-500/15 gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-xs truncate">{l.name} {l.varLabel && `(${l.varLabel})`}</div>
+                        <div className="text-[11px] opacity-70">{inr(l.price)} × {l.qty} = <b>{inr(l.qty * l.price)}</b></div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={() => setCart(p => p.map((x, i) => i === idx ? { ...x, qty: Math.max(1, x.qty - 1) } : x))} className="btn-3d !w-7 !h-7 !p-0">−</button>
+                        <span className="w-6 text-center text-xs font-extrabold">{l.qty}</span>
+                        <button type="button" onClick={() => setCart(p => p.map((x, i) => i === idx ? { ...x, qty: x.qty + 1 } : x))} className="btn-3d !w-7 !h-7 !p-0">+</button>
+                        <button type="button" onClick={() => setCart(p => p.filter((_, i) => i !== idx))} className="btn-3d btn-danger !w-7 !h-7 !p-0">✕</button>
+                      </div>
+                    </div>
+                  )) : <div className="text-xs opacity-65 py-5 text-center">ऊपर से आइटम टैप करें या खोजें</div>}
+
+                  {cart.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-slate-500/15 space-y-2 text-xs">
+                      <div className="flex justify-between"><span className="opacity-70">उप-कुल</span><span className="font-bold">{inr(totals.sub)}</span></div>
+                      <div className="flex justify-between items-center">
+                        <span className="opacity-70">डिस्काउंट</span>
+                        <div className="flex gap-1.5">
+                          <select className="sel-theme !py-1 !px-2 !w-14 text-xs" value={disc.t} onChange={e => setDisc({ ...disc, t: e.target.value })}>
+                            <option value="₹">₹</option>
+                            <option value="%">%</option>
+                          </select>
+                          <input type="number" className="inp-3d !w-20 !py-1 !px-2 text-xs" placeholder="0" value={disc.v || ''} onChange={e => setDisc({ ...disc, v: +e.target.value })} />
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-baseline pt-2 border-t border-slate-500/15">
+                        <span className="font-extrabold text-sm">कुल देय</span>
+                        <span className="font-extrabold text-lg" style={{ color: 'var(--pri)' }}>{inr(totals.total)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {cart.length > 0 && (
+                  <div className="card-3d space-y-2.5">
+                    <h3 className="font-extrabold text-sm m-0">ग्राहक और भुगतान</h3>
+                    <input className="inp-3d" placeholder="ग्राहक का नाम" value={cust.n} onChange={e => setCust({ ...cust, n: e.target.value })} />
+                    <div className="flex gap-2">
+                      <input type="tel" maxLength={10} className="inp-3d flex-1" placeholder="मोबाइल नंबर (WhatsApp / कॉल)" value={cust.p} onChange={e => setCust({ ...cust, p: e.target.value })} />
+                      {cust.p.trim() && (
+                        <a href={`tel:${normPhone(cust.p)}`} className="btn-3d btn-call !px-3 text-xs">कॉल</a>
+                      )}
+                    </div>
+                    <div className="flex gap-1.5">
+                      {[['paid', 'पूरा पेड'], ['udhar', 'उधार'], ['part', 'आधा पेड']].map(([k, lbl]) => (
+                        <button key={k} type="button" onClick={() => setPayType(k)} className={`chip flex-1 justify-center ${payType === k ? 'on' : ''}`}>{lbl}</button>
+                      ))}
+                    </div>
+                    {payType === 'part' && (
+                      <input type="number" className="inp-3d" placeholder="अभी कितने पैसे मिले ₹" value={partAmt} onChange={e => setPartAmt(e.target.value)} />
+                    )}
+                    {payType !== 'udhar' && (
+                      <div className="flex gap-2">
+                        {['नकद', 'UPI'].map(m => (
+                          <button key={m} type="button" onClick={() => setPayMode(m)} className={`chip flex-1 justify-center ${payMode === m ? 'on' : ''}`}>{m}</button>
+                        ))}
+                      </div>
+                    )}
+                    {payType === 'paid' && payMode === 'नकद' && (
+                      <div className="pt-2 border-t border-slate-500/15">
+                        <label className="fld-lbl">छुट्टे कैलकुलेटर (ग्राहक ने दिए ₹)</label>
+                        <div className="flex gap-1.5">
+                          <input type="number" className="inp-3d !w-24 !py-1.5 text-xs" placeholder="₹" value={tendered} onChange={e => setTendered(e.target.value)} />
+                          {[100, 200, 500].map(n => (
+                            <button key={n} type="button" onClick={() => setTendered(String(n))} className="chip !py-1.5 !px-2.5">₹{n}</button>
+                          ))}
+                        </div>
+                        {(+tendered || 0) > 0 && (
+                          <div className="mt-2 text-xs font-extrabold" style={{ color: 'var(--pri)' }}>
+                            वापस लौटाएँ: {inr(Math.max(0, (+tendered || 0) - totals.total))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="card-3d space-y-3">
+                <h3 className="font-extrabold text-sm m-0">रिटर्न और एक्सचेंज (अलग क्रेडिट स्लिप)</h3>
+                <p className="text-[11px] opacity-70 m-0">पुराना बिल नंबर डालें — मूल बिल सुरक्षित रहेगा और अलग रिटर्न/एक्सचेंज स्लिप बनेगी।</p>
+                <div className="flex gap-2">
+                  <input type="number" className="inp-3d flex-1" placeholder="बिल नंबर (जैसे: 1)" value={retBillNoInput} onChange={e => setRetBillNoInput(e.target.value)} />
+                  <button type="button" onClick={handleFindReturnBill} className="btn-3d btn-pri px-4 text-xs">खोजें</button>
+                </div>
+
+                {retSourceBill && (
+                  <div className="pt-2 border-t border-slate-500/15 space-y-3">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span>मूल बिल #{retSourceBill.no} ({retSourceBill.name || 'ग्राहक'})</span>
+                      <span style={{ color: 'var(--pri)' }}>{inr(retSourceBill.total)}</span>
+                    </div>
+
+                    {retSourceBill.lines.map((l, idx) => (
+                      <div key={idx} className="flex items-center justify-between py-1.5 border-t border-slate-500/10 text-xs">
+                        <div>
+                          <div className="font-bold">{l.name} ({inr(l.price)})</div>
+                          <div className="text-[11px] opacity-65">बिका: {l.qty}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button type="button" onClick={() => setRetQtys(p => ({ ...p, [idx]: Math.max(0, (+p[idx] || 0) - 1) }))} className="btn-3d !w-7 !h-7 !p-0">−</button>
+                          <span className="w-5 text-center font-extrabold">{+retQtys[idx] || 0}</span>
+                          <button type="button" onClick={() => setRetQtys(p => ({ ...p, [idx]: Math.min(l.qty, (+p[idx] || 0) + 1) }))} className="btn-3d !w-7 !h-7 !p-0">+</button>
+                        </div>
+                      </div>
+                    ))}
+
+                    <div>
+                      <label className="fld-lbl">वापसी का कारण</label>
+                      <select className="sel-theme" value={retReason} onChange={e => setRetReason(e.target.value)}>
+                        <option value="साइज / पैक बदलना">साइज / पैक बदलना</option>
+                        <option value="पसंद नहीं आया">पसंद नहीं आया</option>
+                        <option value="डैमेज / एक्सपायरी">डैमेज / एक्सपायरी</option>
+                        <option value="अन्य कारण">अन्य कारण</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="fld-lbl">एक्सचेंज में नया आइटम (वैकल्पिक)</label>
+                      <div className="flex gap-2">
+                        <select className="sel-theme flex-1" value={retExItemId} onChange={e => setRetExItemId(e.target.value)}>
+                          {store.items.map(it => <option key={it.id} value={it.id}>{it.name} — {inr(it.price)}</option>)}
+                        </select>
+                        <button type="button" onClick={() => {
+                          const it = store.items.find(x => x.id === (retExItemId || store.items[0]?.id));
+                          if (it) setRetExCart(p => [...p, { id: it.id, name: it.name, qty: 1, price: it.price, cost: it.cost || 0 }]);
+                        }} className="btn-3d btn-pri !px-3 text-xs">+</button>
+                      </div>
+                      {retExCart.map((ex, i) => (
+                        <div key={i} className="flex justify-between text-xs mt-1.5 px-2 py-1 rounded border border-slate-500/15">
+                          <span>{ex.name} × {ex.qty}</span>
+                          <span>{inr(ex.qty * ex.price)}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-500/15 text-xs space-y-1">
+                      <div className="flex justify-between"><span>रिटर्न क्रेडिट</span><span className="font-bold text-emerald-600">{inr(retSummary.retCredit)}</span></div>
+                      <div className="flex justify-between"><span>एक्सचेंज राशि</span><span className="font-bold">{inr(retSummary.exTotal)}</span></div>
+                      <div className="flex justify-between text-sm font-extrabold pt-1">
+                        <span>{retSummary.netDiff < 0 ? 'ग्राहक को वापस दें (Refund)' : (retSummary.netDiff > 0 ? 'ग्राहक से अतिरिक्त लें' : 'हिसाब बराबर')}</span>
+                        <span>{inr(Math.abs(retSummary.netDiff))}</span>
+                      </div>
+                    </div>
+
+                    <button type="button" onClick={handleIssueReturnSlip} className="btn-3d btn-pri w-full py-2.5 text-xs">रिटर्न / एक्सचेंज स्लिप बनाएँ</button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
-        {tab === 'summary' && currentPermissions.canViewSummary && (
-          <div className="card-3d">
-            <div className="section-hd">
-              <span className="section-hd-left">
-                <span className="icon-badge"><BarChart3 size={17} /></span>
-                <span>Store Summary ({activeShop.shopName})</span>
-              </span>
+        {/* ================= TAB 2: STOCK ================= */}
+        {tab === 'stock' && (
+          <div>
+            <div className="card-3d space-y-2.5">
+              <input className="inp-3d" placeholder="नाम या बारकोड से स्टॉक खोजें..." value={stockQ} onChange={e => setStockQ(e.target.value)} />
+              <div className="flex gap-1.5">
+                {[['all', 'सभी'], ['low', 'कम स्टॉक'], ['out', 'स्टॉक खत्म']].map(([k, lbl]) => (
+                  <button key={k} type="button" onClick={() => setStockFilter(k)} className={`chip ${stockFilter === k ? 'on' : ''}`}>{lbl}</button>
+                ))}
+              </div>
             </div>
-            <div className="kpi-grid">
-              <div className="kpi-box">
-                <span className="muted">Total Sales</span>
-                <b>{inr(totalSales)}</b>
-              </div>
-              <div className="kpi-box">
-                <span className="muted">Bills Created</span>
-                <b>{(activeShopData.bills || []).length}</b>
-              </div>
-              <div className="kpi-box">
-                <span className="muted">Total Items</span>
-                <b>{(activeShopData.items || []).length}</b>
-              </div>
-              <div className="kpi-box">
-                <span className="muted">Active Shop</span>
-                <b style={{ fontSize: 14 }}>{activeShop.shopName}</b>
-              </div>
+
+            {can('editStock') && (
+              <form onSubmit={handleAddStockItem} className="card-3d space-y-2.5">
+                <h3 className="font-extrabold text-sm m-0">नया आइटम जोड़ें</h3>
+                <input className="inp-3d" placeholder="आइटम का नाम *" value={newItemForm.name} onChange={e => setNewItemForm({ ...newItemForm, name: e.target.value })} />
+                <div className="grid grid-cols-3 gap-2">
+                  <input type="number" className="inp-3d" placeholder="कीमत ₹" value={newItemForm.price} onChange={e => setNewItemForm({ ...newItemForm, price: e.target.value })} />
+                  <input type="number" className="inp-3d" placeholder="लागत ₹" value={newItemForm.cost} onChange={e => setNewItemForm({ ...newItemForm, cost: e.target.value })} />
+                  <input type="number" className="inp-3d" placeholder="स्टॉक" value={newItemForm.stock} onChange={e => setNewItemForm({ ...newItemForm, stock: e.target.value })} />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input className="inp-3d" placeholder="पैक (जैसे 1kg)" value={newItemForm.varLabel} onChange={e => setNewItemForm({ ...newItemForm, varLabel: e.target.value })} />
+                  <input type="number" className="inp-3d" placeholder="पैक रेट ₹" value={newItemForm.varPrice} onChange={e => setNewItemForm({ ...newItemForm, varPrice: e.target.value })} />
+                  <input type="number" className="inp-3d" placeholder="पैक स्टॉक" value={newItemForm.varStock} onChange={e => setNewItemForm({ ...newItemForm, varStock: e.target.value })} />
+                </div>
+                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">स्टॉक में सेव करें</button>
+              </form>
+            )}
+
+            <div className="card-3d divide-y divide-slate-500/15">
+              {filteredStock.map(it => {
+                const tot = it.variants?.length ? it.variants.reduce((a, v) => a + (+v.stock || 0), 0) : (+it.stock || 0);
+                return (
+                  <div key={it.id} className="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-sm">{it.name}</div>
+                      <div className="text-[11px] opacity-70">Stock: {tot} {it.variants?.length ? `· ${it.variants.map(v => v.label).join(', ')}` : ''}</div>
+                    </div>
+                    <span className="font-extrabold text-sm" style={{ color: 'var(--pri)' }}>{inr(it.variants?.[0]?.price ?? it.price)}{it.variants?.length ? '+' : ''}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {tab === 'settings' && (
-          <>
-            <div className="card-3d">
-              <div className="section-hd">
-                <span className="section-hd-left">
-                  <span className="icon-badge"><Settings size={17} /></span>
-                  <span>Shop &amp; App Settings ({activeShop.shopName})</span>
-                </span>
+        {/* ================= TAB 3: PURCHASE & SUPPLIER ================= */}
+        {tab === 'buy' && (
+          <div>
+            <form onSubmit={handleSavePurchase} className="card-3d space-y-2.5">
+              <h3 className="font-extrabold text-sm m-0">नई खरीद दर्ज करें</h3>
+              <select className="sel-theme" value={buyForm.itemId || store.items[0]?.id || ''} onChange={e => setBuyForm({ ...buyForm, itemId: e.target.value })}>
+                {store.items.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="number" className="inp-3d" placeholder="मात्रा (Qty) *" value={buyForm.qty} onChange={e => setBuyForm({ ...buyForm, qty: e.target.value })} />
+                <input type="number" className="inp-3d" placeholder="खरीद रेट ₹" value={buyForm.cost} onChange={e => setBuyForm({ ...buyForm, cost: e.target.value })} />
               </div>
-              <div className="list-row">
-                <div>
-                  <b>Dark Mode Theme</b>
-                  <div className="muted">मोबाइल स्क्रीन के लिए लाइट या डार्क थीम चुनें</div>
-                </div>
-                <button className="btn btn-sm" onClick={() => setDarkMode((d) => !d)}>
-                  {darkMode ? 'Light Mode' : 'Dark Mode'}
-                </button>
+              <input className="inp-3d" placeholder="एजेंसी / सप्लायर का नाम" value={buyForm.sup} onChange={e => setBuyForm({ ...buyForm, sup: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2">
+                <input className="inp-3d" placeholder="संपर्क व्यक्ति" value={buyForm.contactName} onChange={e => setBuyForm({ ...buyForm, contactName: e.target.value })} />
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="संपर्क मोबाइल" value={buyForm.contactPhone} onChange={e => setBuyForm({ ...buyForm, contactPhone: e.target.value })} />
               </div>
-              <div className="list-row">
-                <div>
-                  <b>Daily Auto-Logout</b>
-                  <div className="muted">हर दिन रात 12:00 AM बजे ऑटो-लॉगआउट सक्रिय है</div>
-                </div>
-                <span className="ok-text">Active</span>
-              </div>
-              <div className="list-row">
-                <div>
-                  <b>Current Session</b>
-                  <div className="muted">
-                    {session.role === 'owner' ? 'Owner' : `Staff: ${session.userName}`} ({session.phone})
+              <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">खरीद सेव करें</button>
+            </form>
+
+            <div className="card-3d divide-y divide-slate-500/15">
+              <h3 className="font-extrabold text-sm mb-2">खरीद हिस्ट्री</h3>
+              {store.buys.map(b => (
+                <div key={b.id} onClick={() => setSelectedBuy(b)} className="py-2.5 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div className="font-bold text-sm">{b.name}</div>
+                    <div className="text-[11px] opacity-70">{fmtDate(b.date)}{b.sup ? ` · ${b.sup}` : ''}{b.contactName ? ` · ${b.contactName}` : ''}</div>
                   </div>
+                  <span className="font-extrabold text-sm" style={{ color: 'var(--pri)' }}>{inr(b.qty * b.cost)}</span>
                 </div>
-                <button className="btn btn-sm" onClick={handleLogout}>
-                  Logout
-                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 4: KHATA ================= */}
+        {tab === 'khata' && (
+          <div>
+            <div className="card-3d space-y-2.5">
+              <div className="text-xs opacity-70 font-bold">कुल बाज़ार में उधारी बाकी</div>
+              <div className="text-2xl font-extrabold" style={{ color: 'var(--pri)' }}>
+                {inr(ledger.reduce((a, c) => a + c.due, 0))}
+              </div>
+              <input className="inp-3d" placeholder="ग्राहक का नाम या नंबर खोजें..." value={khataQ} onChange={e => setKhataQ(e.target.value)} />
+            </div>
+
+            <div className="card-3d divide-y divide-slate-500/15">
+              {ledger.filter(c => !khataQ.trim() || (c.name || '').toLowerCase().includes(khataQ.toLowerCase()) || (c.phone || '').includes(khataQ.trim())).map(c => (
+                <div key={c.key} onClick={() => setSelectedKhata(c)} className="py-2.5 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div className="font-bold text-sm">{c.name || c.phone}</div>
+                    <div className="text-[11px] opacity-70">{c.phone}</div>
+                  </div>
+                  <span className={`font-extrabold text-sm ${c.due > 0.5 ? 'text-rose-500' : 'text-emerald-600'}`}>
+                    {c.due > 0.5 ? inr(c.due) : 'चुकता ✓'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 5: REPORTS & DAILY CLOSING ================= */}
+        {tab === 'rep' && (
+          <div>
+            <div ref={reportRef} className="card-3d space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-sm m-0">आज का गल्ला क्लोजिंग</h3>
+                <button type="button" onClick={handleDownloadReportPdf} className="btn-3d btn-pri !py-1.5 !px-3 text-xs">PDF डाउनलोड</button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-65">आज नकद मिला</div><div className="font-extrabold text-sm mt-0.5">{inr(cashIn)}</div></div>
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-65">आज UPI मिला</div><div className="font-extrabold text-sm mt-0.5" style={{ color: 'var(--pri)' }}>{inr(upiIn)}</div></div>
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-65">आज नया उधार</div><div className="font-extrabold text-sm mt-0.5 text-amber-600">{inr(udharOut)}</div></div>
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-65">आज रिटर्न रिफंड</div><div className="font-extrabold text-sm mt-0.5 text-rose-500">− {inr(refundToday)}</div></div>
+              </div>
+              <div className="p-3 rounded-2xl flex justify-between items-center bg-emerald-500/10">
+                <span className="text-xs font-extrabold text-emerald-700">गल्ले में शुद्ध नकद</span>
+                <span className="text-base font-extrabold text-emerald-700">{inr(netCashDrawer)}</span>
               </div>
             </div>
 
-            {currentPermissions.canManageStaff && (
-              <>
-                <div className="card-3d">
-                  <div className="section-hd">
-                    <span className="section-hd-left">
-                      <span className="icon-badge"><Link2 size={17} /></span>
-                      <span>Staff Invite Link &amp; Rights</span>
-                    </span>
+            <div className="card-3d divide-y divide-slate-500/15">
+              <h3 className="font-extrabold text-sm mb-2">बिल व रिटर्न रसीदें</h3>
+              {store.returns.map(r => (
+                <div key={r.id} onClick={() => setActiveReturnModal(r)} className="py-2.5 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div className="font-bold text-sm" style={{ color: 'var(--pri)' }}>{r.no} (Ref #{r.origBillNo})</div>
+                    <div className="text-[11px] opacity-70">{fmtDate(r.date)} · {r.reason}</div>
                   </div>
-                  <form className="grid-gap" onSubmit={handleCreateStaffInvite}>
-                    <input
-                      className="input-field"
-                      placeholder="स्टाफ का नाम (Staff Name)"
-                      value={staffNameInput}
-                      onChange={(e) => setStaffNameInput(e.target.value)}
-                      required
-                    />
-                    <input
-                      className="input-field"
-                      type="tel"
-                      placeholder="स्टाफ मोबाइल नंबर (10 digits)"
-                      value={staffPhoneInput}
-                      onChange={(e) => setStaffPhoneInput(e.target.value)}
-                      required
-                    />
+                  <span className="font-extrabold text-xs text-rose-500">{r.netDiff < 0 ? `− ${inr(Math.abs(r.netDiff))}` : inr(r.netDiff)}</span>
+                </div>
+              ))}
+              {store.bills.map(b => (
+                <div key={b.id} onClick={() => setActiveBillModal(b)} className="py-2.5 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div className="font-bold text-sm">#{b.no} {b.name || 'ग्राहक'}</div>
+                    <div className="text-[11px] opacity-70">{fmtDate(b.date)} · {b.mode}</div>
+                  </div>
+                  <span className="font-extrabold text-sm" style={{ color: 'var(--pri)' }}>{inr(b.total)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-                    <div className="muted" style={{ marginTop: 4 }}>Staff Access / Rights Toggles:</div>
-                    <label className="toggle-row">
-                      <span>Billing Access (बिल बनाना)</span>
-                      <input
-                        type="checkbox"
-                        checked={staffPerms.canBill}
-                        onChange={(e) => setStaffPerms((p) => ({ ...p, canBill: e.target.checked }))}
-                      />
+        {/* ================= TAB 6: SETTINGS & STAFF INVITE ================= */}
+        {tab === 'set' && (
+          <div>
+            {activeUser.role === 'owner' && (
+              <form onSubmit={handleCreateInvite} className="card-3d space-y-2.5">
+                <h3 className="font-extrabold text-sm m-0">नया स्टाफ इनवाइट लिंक बनाएँ</h3>
+                <input className="inp-3d" placeholder="स्टाफ का नाम *" value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="स्टाफ का 10-अंक मोबाइल *" value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })} />
+                <div className="grid grid-cols-2 gap-1.5 text-xs">
+                  {PERM_LIST.map(([k, lbl]) => (
+                    <label key={k} className="flex items-center gap-1.5 font-semibold">
+                      <input type="checkbox" checked={!!inviteForm.perm[k]} onChange={e => setInviteForm({ ...inviteForm, perm: { ...inviteForm.perm, [k]: e.target.checked } })} />
+                      <span className="truncate">{lbl.split('/')[0]}</span>
                     </label>
-                    <label className="toggle-row">
-                      <span>View Items &amp; Stock (आइटम देखना)</span>
-                      <input
-                        type="checkbox"
-                        checked={staffPerms.canViewItems}
-                        onChange={(e) => setStaffPerms((p) => ({ ...p, canViewItems: e.target.checked }))}
-                      />
-                    </label>
-                    <label className="toggle-row">
-                      <span>Add / Manage Items (नया आइटम जोड़ना)</span>
-                      <input
-                        type="checkbox"
-                        checked={staffPerms.canManageItems}
-                        onChange={(e) => setStaffPerms((p) => ({ ...p, canManageItems: e.target.checked }))}
-                      />
-                    </label>
-                    <label className="toggle-row">
-                      <span>View Summary &amp; Sales (सेल्स समरी देखना)</span>
-                      <input
-                        type="checkbox"
-                        checked={staffPerms.canViewSummary}
-                        onChange={(e) => setStaffPerms((p) => ({ ...p, canViewSummary: e.target.checked }))}
-                      />
-                    </label>
-                    <label className="toggle-row">
-                      <span>Manage Staff &amp; Invite Link</span>
-                      <input
-                        type="checkbox"
-                        checked={staffPerms.canManageStaff}
-                        onChange={(e) => setStaffPerms((p) => ({ ...p, canManageStaff: e.target.checked }))}
-                      />
-                    </label>
-
-                    <button className="btn btn-pri" type="submit">
-                      Generate Staff Invite Link
-                    </button>
-                  </form>
-
-                  {lastCreatedInviteLink && (
-                    <div className="invite-box">
-                      <div className="muted">Share this Staff Invite Link:</div>
-                      <div style={{ marginTop: 4 }}><b>{lastCreatedInviteLink}</b></div>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-pri"
-                        style={{ marginTop: 8 }}
-                        onClick={() => {
-                          navigator.clipboard?.writeText(lastCreatedInviteLink);
-                          notify('Staff Invite Link कॉपी हो गई');
-                        }}
-                      >
-                        <Copy size={14} />
-                        <span>Copy Staff Invite Link</span>
-                      </button>
+                  ))}
+                </div>
+                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">इनवाइट लिंक बनाएँ</button>
+                {inviteShareUrl && (
+                  <div className="p-2.5 rounded-xl border border-slate-500/20 text-xs space-y-1.5">
+                    <div className="font-bold break-all">{inviteShareUrl}</div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast('लिंक कॉपी हो गया'); }} className="btn-3d !py-1 !px-2.5 text-xs">कॉपी</button>
+                      <a href={`https://wa.me/${normPhone(inviteForm.phone) ? '91' + normPhone(inviteForm.phone) : ''}?text=${encodeURIComponent('मेरी दुकान स्टाफ इनवाइट लिंक: ' + inviteShareUrl)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa !py-1 !px-2.5 text-xs">WhatsApp</a>
                     </div>
-                  )}
-                </div>
-
-                <div className="card-3d">
-                  <div className="section-hd">
-                    <span className="section-hd-left">
-                      <span className="icon-badge"><ShieldCheck size={17} /></span>
-                      <span>Staff Members ({activeShop.shopName})</span>
-                    </span>
                   </div>
-                  {(activeShopData.staff || []).length === 0 ? (
-                    <div className="muted">अभी कोई स्टाफ नहीं जुड़ा है।</div>
-                  ) : (
-                    activeShopData.staff.map((st) => (
-                      <div key={st.id} className="list-row">
-                        <div>
-                          <b>{st.name} ({st.phone})</b>
-                          <div className="muted">
-                            Bill: {st.permissions?.canBill ? 'Yes' : 'No'} • Items: {st.permissions?.canViewItems ? 'Yes' : 'No'} • Add Item: {st.permissions?.canManageItems ? 'Yes' : 'No'} • Summary: {st.permissions?.canViewSummary ? 'Yes' : 'No'}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => toggleStaffActive(st.id)}
-                        >
-                          {st.active === false ? 'Disabled' : 'Active'}
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </>
+                )}
+              </form>
             )}
-          </>
+
+            <div className="card-3d space-y-2">
+              <h3 className="font-extrabold text-sm m-0">बैकअप और डेमो डेटा</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => {
+                  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'meri-dukaan-backup.json';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  showToast('बैकअप डाउनलोड हो गया');
+                }} className="btn-3d text-xs py-2.5">बैकअप डाउनलोड</button>
+                <button type="button" onClick={() => { setStore(makeSeedData()); showToast('डेमो डेटा लोड हो गया'); }} className="btn-3d text-xs py-2.5">डेमो डेटा भरें</button>
+              </div>
+            </div>
+          </div>
         )}
       </main>
 
-      <nav className="bottom-nav">
-        {currentPermissions.canBill && (
-          <button className={tab === 'bill' ? 'on' : ''} onClick={() => setTab('bill')}>
-            <Receipt size={20} />
-            <span>Bill</span>
-          </button>
-        )}
-        {currentPermissions.canViewItems && (
-          <button className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
-            <Package size={20} />
-            <span>Items</span>
-          </button>
-        )}
-        {currentPermissions.canViewSummary && (
-          <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>
-            <BarChart3 size={20} />
-            <span>Summary</span>
-          </button>
-        )}
-        <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>
-          <Settings size={20} />
-          <span>Settings</span>
-        </button>
-      </nav>
-
-      {toast && (
-        <div className="toast-banner">
-          <CheckCircle2 size={16} />
-          <span>{toast}</span>
+      {tab === 'bill' && billMode === 'sale' && cart.length > 0 && (
+        <div id="checkout-bar">
+          <div>
+            <div className="text-[11px] opacity-70 font-bold">{cart.length} आइटम</div>
+            <div className="text-lg font-extrabold" style={{ color: 'var(--pri)' }}>{inr(totals.total)}</div>
+          </div>
+          <button type="button" onClick={handleCreateBill} className="btn-3d btn-pri !py-3 !px-5 text-sm">बिल बनाएँ</button>
         </div>
       )}
-    </>
+
+      <div id="nav-wrap">
+        <nav id="nav">
+          {[
+            ['bill', 'receipt', 'बिल'],
+            ['stock', 'package', 'स्टॉक'],
+            ['buy', 'truck', 'खरीद'],
+            ['khata', 'book', 'उधारी'],
+            ['rep', 'chart', 'रिपोर्ट'],
+            ['set', 'settings', 'सेटिंग']
+          ].map(([k, , lbl]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} className={`nav-btn ${tab === k ? 'on' : ''}`}>
+              <span>{lbl}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* Variant Picker Drawer */}
+      {variantItem && (
+        <div className="drawer-backdrop" onClick={() => setVariantItem(null)}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+            <div className="drawer-handle" />
+            <h3 className="font-extrabold text-base mb-3">{variantItem.name} — पैक चुनें</h3>
+            <div className="space-y-2">
+              {variantItem.variants.map(vr => (
+                <button key={vr.id} type="button" onClick={() => { addToCart(variantItem, vr); setVariantItem(null); }} className="w-full p-3 rounded-2xl border border-slate-500/20 flex justify-between items-center">
+                  <span className="font-bold text-sm">{vr.label} (Stock: {vr.stock})</span>
+                  <span className="font-extrabold text-sm" style={{ color: 'var(--pri)' }}>{inr(vr.price)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bill Receipt Drawer */}
+      {activeBillModal && (
+        <div className="drawer-backdrop" onClick={() => setActiveBillModal(null)}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+            <div className="drawer-handle" />
+            <div className="receipt-paper">
+              <div className="text-center font-extrabold text-base">{activeUser.shopName || 'मेरी दुकान'}</div>
+              <div className="text-center text-xs text-slate-500">Bill #{activeBillModal.no} · {fmtDate(activeBillModal.date)}</div>
+              <hr />
+              {activeBillModal.lines.map((l, i) => (
+                <div key={i} className="flex justify-between text-xs py-0.5">
+                  <span>{l.name} {l.varLabel && `(${l.varLabel})`} × {l.qty}</span>
+                  <b>{inr(l.qty * l.price)}</b>
+                </div>
+              ))}
+              <hr />
+              <div className="flex justify-between text-sm font-extrabold">
+                <span>कुल देय</span>
+                <span>{inr(activeBillModal.total)}</span>
+              </div>
+              {activeBillModal.total - activeBillModal.paid > 0.005 && (
+                <div className="flex justify-between text-xs font-bold text-rose-600 mt-1">
+                  <span>उधार बाकी</span>
+                  <span>{inr(activeBillModal.total - activeBillModal.paid)}</span>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              {activeBillModal.phone && (
+                <a href={`https://wa.me/91${activeBillModal.phone}?text=${encodeURIComponent(`${activeUser.shopName} Bill #${activeBillModal.no} Total: ${inr(activeBillModal.total)}`)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa text-xs py-2.5">WhatsApp</a>
+              )}
+              <button type="button" onClick={() => setActiveBillModal(null)} className="btn-3d btn-pri text-xs py-2.5">बंद करें</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Return Slip Drawer */}
+      {activeReturnModal && (
+        <div className="drawer-backdrop" onClick={() => setActiveReturnModal(null)}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+            <div className="drawer-handle" />
+            <div className="receipt-paper">
+              <div className="text-center font-extrabold text-base">{activeReturnModal.no} (Ref #{activeReturnModal.origBillNo})</div>
+              <div className="text-center text-xs text-slate-500">{fmtDate(activeReturnModal.date)} · {activeReturnModal.reason}</div>
+              <hr />
+              <div className="flex justify-between text-xs"><span>रिटर्न क्रेडिट</span><b>{inr(activeReturnModal.retCredit)}</b></div>
+              <div className="flex justify-between text-xs"><span>एक्सचेंज राशि</span><b>{inr(activeReturnModal.exTotal)}</b></div>
+              <hr />
+              <div className="flex justify-between text-sm font-extrabold">
+                <span>{activeReturnModal.netDiff < 0 ? 'ग्राहक को वापस दें' : (activeReturnModal.netDiff > 0 ? 'ग्राहक से अतिरिक्त लें' : 'हिसाब बराबर')}</span>
+                <span>{inr(Math.abs(activeReturnModal.netDiff))}</span>
+              </div>
+            </div>
+            <button type="button" onClick={() => setActiveReturnModal(null)} className="btn-3d btn-pri w-full mt-3 text-xs py-2.5">बंद करें</button>
+          </div>
+        </div>
+      )}
+
+      {/* Purchase Detail Drawer */}
+      {selectedBuy && (
+        <div className="drawer-backdrop" onClick={() => setSelectedBuy(null)}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+            <div className="drawer-handle" />
+            <h3 className="font-extrabold text-base mb-2">खरीद और सप्लायर विवरण</h3>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between"><span className="opacity-65">आइटम</span><b>{selectedBuy.name}</b></div>
+              <div className="flex justify-between"><span className="opacity-65">मात्रा × रेट</span><b>{selectedBuy.qty} × {inr(selectedBuy.cost)} = {inr(selectedBuy.qty * selectedBuy.cost)}</b></div>
+              <div className="flex justify-between"><span className="opacity-65">एजेंसी</span><b>{selectedBuy.sup || '—'}</b></div>
+              <div className="flex justify-between"><span className="opacity-65">संपर्क व्यक्ति</span><b>{selectedBuy.contactName || '—'}</b></div>
+              <div className="flex justify-between items-center">
+                <span className="opacity-65">मोबाइल</span>
+                <div className="flex items-center gap-2">
+                  <b>{selectedBuy.contactPhone || '—'}</b>
+                  {selectedBuy.contactPhone && <a href={`tel:${selectedBuy.contactPhone}`} className="btn-3d btn-call !py-1 !px-2.5 text-xs">कॉल</a>}
+                </div>
+              </div>
+            </div>
+            <button type="button" onClick={() => setSelectedBuy(null)} className="btn-3d btn-pri w-full mt-3 text-xs py-2.5">OK</button>
+          </div>
+        </div>
+      )}
+
+      {/* Khata Party Drawer */}
+      {selectedKhata && (
+        <div className="drawer-backdrop" onClick={() => setSelectedKhata(null)}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+            <div className="drawer-handle" />
+            <div className="flex justify-between items-center mb-2">
+              <div>
+                <h3 className="font-extrabold text-base m-0">{selectedKhata.name || selectedKhata.phone}</h3>
+                <div className="text-xs opacity-70">{selectedKhata.phone}</div>
+              </div>
+              {selectedKhata.phone && <a href={`tel:${selectedKhata.phone}`} className="btn-3d btn-call !py-1.5 !px-3 text-xs">कॉल</a>}
+            </div>
+            <div className="p-3 rounded-2xl mb-3 flex justify-between items-center" style={{ background: 'var(--pri-soft)' }}>
+              <span className="text-xs font-bold">कुल बाकी उधार</span>
+              <span className="text-lg font-extrabold" style={{ color: 'var(--pri)' }}>{inr(selectedKhata.due)}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {selectedKhata.phone && (
+                <a href={`https://wa.me/91${selectedKhata.phone}?text=${encodeURIComponent(`नमस्ते ${selectedKhata.name || ''}, ${activeUser.shopName} पर आपकी उधारी ${inr(selectedKhata.due)} बाकी है।`)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa text-xs py-2.5">WhatsApp</a>
+              )}
+              {selectedKhata.due > 0.5 && (
+                <button type="button" onClick={() => handleSettleParty(selectedKhata)} className="btn-3d btn-pri text-xs py-2.5">चुकता करें</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toastMsg && <div id="toast">{toastMsg}</div>}
+    </div>
   );
 }
