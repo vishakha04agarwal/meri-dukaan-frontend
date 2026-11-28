@@ -946,6 +946,45 @@ export default function App() {
     }
   };
 
+  const dateRangeBounds = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+
+    if (dateFilter === 'yesterday') {
+      const yStart = startOfToday - 86400000;
+      const yEnd = startOfToday - 1;
+      return { start: yStart, end: yEnd };
+    }
+    if (dateFilter === '7d') {
+      return { start: startOfToday - 6 * 86400000, end: endOfToday };
+    }
+    if (dateFilter === 'month') {
+      const mStart = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate(), 0, 0, 0, 0).getTime();
+      return { start: mStart, end: endOfToday };
+    }
+    if (dateFilter === 'custom') {
+      const fMs = customDates.from ? new Date(customDates.from + 'T00:00:00').getTime() : 0;
+      const tMs = customDates.to ? new Date(customDates.to + 'T23:59:59.999').getTime() : Number.MAX_SAFE_INTEGER;
+      return { start: Math.min(fMs, tMs), end: Math.max(fMs, tMs) };
+    }
+    return { start: startOfToday, end: endOfToday };
+  }, [dateFilter, customDates]);
+
+  const filteredBills = useMemo(() => {
+    return store.bills.filter(b => {
+      const ts = +b.date || 0;
+      return ts >= dateRangeBounds.start && ts <= dateRangeBounds.end;
+    });
+  }, [store.bills, dateRangeBounds]);
+
+  const filteredReturns = useMemo(() => {
+    return store.returns.filter(r => {
+      const ts = +r.date || 0;
+      return ts >= dateRangeBounds.start && ts <= dateRangeBounds.end;
+    });
+  }, [store.returns, dateRangeBounds]);
+
   if (!token || !session) {
     return (
       <div id="app-shell" className="p-4 justify-center">
@@ -1282,44 +1321,7 @@ export default function App() {
   const billQrUrl = activeBillModal && activeUser.upiId ? buildQrDataUrl(activeUser.upiId, activeUser.shopName, activeBillModal.total, `Bill #${activeBillModal.no}`) : '';
   const khataQrUrl = selectedKhata && activeUser.upiId && selectedKhata.due > 0 ? buildQrDataUrl(activeUser.upiId, activeUser.shopName, selectedKhata.due, `Khata ${selectedKhata.name || selectedKhata.phone}`) : '';
 
-  const dateRangeBounds = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
-    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
 
-    if (dateFilter === 'yesterday') {
-      const yStart = startOfToday - 86400000;
-      const yEnd = startOfToday - 1;
-      return { start: yStart, end: yEnd };
-    }
-    if (dateFilter === '7d') {
-      return { start: startOfToday - 6 * 86400000, end: endOfToday };
-    }
-    if (dateFilter === 'month') {
-      const mStart = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate(), 0, 0, 0, 0).getTime();
-      return { start: mStart, end: endOfToday };
-    }
-    if (dateFilter === 'custom') {
-      const fMs = customDates.from ? new Date(customDates.from + 'T00:00:00').getTime() : 0;
-      const tMs = customDates.to ? new Date(customDates.to + 'T23:59:59.999').getTime() : Number.MAX_SAFE_INTEGER;
-      return { start: Math.min(fMs, tMs), end: Math.max(fMs, tMs) };
-    }
-    return { start: startOfToday, end: endOfToday };
-  }, [dateFilter, customDates]);
-
-  const filteredBills = useMemo(() => {
-    return store.bills.filter(b => {
-      const ts = +b.date || 0;
-      return ts >= dateRangeBounds.start && ts <= dateRangeBounds.end;
-    });
-  }, [store.bills, dateRangeBounds]);
-
-  const filteredReturns = useMemo(() => {
-    return store.returns.filter(r => {
-      const ts = +r.date || 0;
-      return ts >= dateRangeBounds.start && ts <= dateRangeBounds.end;
-    });
-  }, [store.returns, dateRangeBounds]);
 
   const handleExportFilteredCsv = () => {
     const rows = [];
