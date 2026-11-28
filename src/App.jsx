@@ -60,6 +60,127 @@ function buildQrDataUrl(upiId, payeeName, amount, note) {
   }
 }
 
+
+function playScanBeep() {
+  try {
+    if (typeof window !== 'undefined' && localStorage.getItem('meridukaan_sound_muted') === '1') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1480, ctx.currentTime);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+    setTimeout(() => ctx.close().catch(() => {}), 220);
+  } catch {}
+}
+
+async function ensureZxingReader() {
+  if (typeof window === 'undefined') return null;
+  if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+    return new window.ZXing.BrowserMultiFormatReader();
+  }
+  await new Promise((resolve) => {
+    const existing = document.querySelector('script[data-zxing-loader="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => resolve(), { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+    s.async = true;
+    s.dataset.zxingLoader = '1';
+    s.onload = () => resolve();
+    s.onerror = () => resolve();
+    document.head.appendChild(s);
+  });
+  if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+    return new window.ZXing.BrowserMultiFormatReader();
+  }
+  return null;
+}
+
+async function decodeBarcodeFromSource(sourceElOrUrl) {
+  const cleanCode = (val) => String(val || '').replace(/[^0-9A-Za-z-]/g, '').trim();
+  try {
+    if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+      const det = new window.BarcodeDetector({
+        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
+      });
+      const codes = await det.detect(sourceElOrUrl);
+      if (codes && codes.length > 0 && cleanCode(codes[0].rawValue)) {
+        return cleanCode(codes[0].rawValue);
+      }
+    }
+  } catch {}
+
+  try {
+    const reader = await ensureZxingReader();
+    if (reader) {
+      if (typeof sourceElOrUrl === 'string') {
+        const res = await reader.decodeFromImageUrl(sourceElOrUrl);
+        if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+      } else if (sourceElOrUrl && sourceElOrUrl.tagName === 'VIDEO') {
+        const res = await reader.decodeOnceFromVideoElement(sourceElOrUrl);
+        if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+      } else if (sourceElOrUrl && sourceElOrUrl.tagName === 'IMG') {
+        const res = await reader.decodeFromImageElement(sourceElOrUrl);
+        if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+      }
+    }
+  } catch {}
+  return '';
+}
+
+async function lookupBarcodeProduct(code, apiBase) {
+  const clean = String(code || '').trim();
+  if (!clean) return null;
+  try {
+    const r = await fetch(`${apiBase}/api/barcode/${encodeURIComponent(clean)}`);
+    if (r.ok) {
+      const d = await r.json();
+      if (d && (d.name || d.product?.name)) {
+        const p = d.product || d;
+        return {
+          name: String(p.name || '').trim(),
+          brand: String(p.brand || '').trim(),
+          quantity: String(p.quantity || '').trim(),
+          fssai: String(p.fssai || '').trim(),
+          price: Number(p.price || 0) || ''
+        };
+      }
+    }
+  } catch {}
+
+  try {
+    const offRes = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json`);
+    if (offRes.ok) {
+      const offJson = await offRes.json();
+      const prod = offJson?.product;
+      if (prod && (prod.product_name || prod.product_name_en)) {
+        const baseName = String(prod.product_name || prod.product_name_en || '').trim();
+        const qtyStr = String(prod.quantity || '').trim();
+        const fssaiVal = Array.isArray(prod.emb_codes_tags) ? prod.emb_codes_tags.join(', ') : '';
+        return {
+          name: qtyStr && !baseName.includes(qtyStr) ? `${baseName} ${qtyStr}`.trim() : baseName,
+          brand: String(prod.brands || '').trim(),
+          quantity: qtyStr,
+          fssai: fssaiVal,
+          price: ''
+        };
+      }
+    }
+  } catch {}
+  return null;
+}
+
 function makeSeedData() {
   const vPack = (label, price, cost, stock, barcode) => ({ id: uid(), label, price, cost, stock, barcode });
   const items = [
@@ -160,6 +281,8 @@ export default function App() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerTarget, setScannerTarget] = useState('bill');
   const [manualBarcode, setManualBarcode] = useState('');
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanHint, setScanHint] = useState('');
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
@@ -174,7 +297,10 @@ export default function App() {
   const [stockFilter, setStockFilter] = useState('all');
   const [agencyShortlist, setAgencyShortlist] = useState('all');
   const [productShortlist, setProductShortlist] = useState('all');
-  const [newItemForm, setNewItemForm] = useState({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
+  const [newItemForm, setNewItemForm] = useState({
+    name: '', barcode: '', price: '', cost: '', stock: '', low: '5', expiryDate: '',
+    varLabel: '', varPrice: '', varStock: ''
+  });
   const [buyForm, setBuyForm] = useState({ itemId: '', qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
   const [selectedBuy, setSelectedBuy] = useState(null);
   const [selectedStockItem, setSelectedStockItem] = useState(null);
@@ -258,21 +384,38 @@ export default function App() {
     }
   };
 
-  const applyScannedBarcode = (code) => {
+  const applyScannedBarcode = async (code) => {
     const clean = String(code || '').trim();
     if (!clean) return;
+    playScanBeep();
     setScannerOpen(false);
     stopCamera();
+
     if (scannerTarget === 'stock') {
       setStockQ(clean);
-      showToast(`Barcode: ${clean}`);
+      setNewItemForm(p => ({ ...p, barcode: clean }));
+      const foundExisting = store.items.find(it => (it.barcode || '') === clean || (it.variants || []).some(vr => (vr.barcode || '') === clean));
+      if (foundExisting) {
+        showToast(`स्टॉक मिला: ${foundExisting.name} (${clean})`);
+        return;
+      }
+      setScanBusy(true);
+      const info = await lookupBarcodeProduct(clean, API_BASE);
+      setScanBusy(false);
+      if (info?.name) {
+        setNewItemForm(p => ({
+          ...p,
+          barcode: clean,
+          name: p.name || info.name,
+          price: p.price || info.price || ''
+        }));
+        showToast(`प्रोडक्ट मिला: ${info.name}`);
+      } else {
+        showToast(`बारकोड ${clean} — विवरण भरें`);
+      }
       return;
     }
-    if (scannerTarget === 'quick') {
-      setQuickAddForm(p => ({ ...p, barcode: clean }));
-      showToast(`Barcode: ${clean}`);
-      return;
-    }
+
     const foundItem = store.items.find(it =>
       (it.barcode || '') === clean || (it.variants || []).some(vr => (vr.barcode || '') === clean)
     );
@@ -282,13 +425,28 @@ export default function App() {
       else addToCart(foundItem, foundVar);
       return;
     }
-    setQuickAddForm(p => ({ ...p, barcode: clean }));
-    showToast(`New Barcode: ${clean}`);
+
+    setScanBusy(true);
+    const info = await lookupBarcodeProduct(clean, API_BASE);
+    setScanBusy(false);
+    if (info?.name) {
+      setQuickAddForm(p => ({
+        ...p,
+        barcode: clean,
+        name: info.name,
+        price: info.price ? String(info.price) : p.price
+      }));
+      showToast(`प्रोडक्ट मिला: ${info.name}`);
+    } else {
+      setQuickAddForm(p => ({ ...p, barcode: clean }));
+      showToast(`नया बारकोड: ${clean}`);
+    }
   };
 
   useEffect(() => {
     if (!scannerOpen) {
       stopCamera();
+      setScanHint('');
       return;
     }
     let intervalId = null;
@@ -296,8 +454,14 @@ export default function App() {
 
     (async () => {
       try {
-        if (!navigator.mediaDevices?.getUserMedia || !('BarcodeDetector' in window)) return;
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setScanHint('कैमरा उपलब्ध नहीं — फ़ोटो चुनें या कोड लिखें');
+          return;
+        }
+        setScanHint('कैमरा चालू हो रहा है...');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
         if (!active) {
           stream.getTracks().forEach(t => t.stop());
           return;
@@ -307,18 +471,20 @@ export default function App() {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
-        const detector = new window.BarcodeDetector();
+        setScanHint('बारकोड को फ्रेम में रखें या फ़ोटो लें');
+
         intervalId = setInterval(async () => {
-          try {
-            if (!videoRef.current || videoRef.current.readyState < 2) return;
-            const hits = await detector.detect(videoRef.current);
-            if (hits && hits.length > 0 && hits[0].rawValue) {
-              clearInterval(intervalId);
-              applyScannedBarcode(hits[0].rawValue);
-            }
-          } catch {}
-        }, 350);
-      } catch {}
+          if (!active || !videoRef.current || videoRef.current.readyState < 2) return;
+          const code = await decodeBarcodeFromSource(videoRef.current);
+          if (code && active) {
+            clearInterval(intervalId);
+            active = false;
+            applyScannedBarcode(code);
+          }
+        }, 450);
+      } catch {
+        setScanHint('कैमरा अनुमति नहीं मिली — फ़ोटो चुनें या कोड डालें');
+      }
     })();
 
     return () => {
@@ -826,6 +992,7 @@ export default function App() {
       cost: +newItemForm.cost || 0,
       stock: +newItemForm.stock || 0,
       low: +newItemForm.low || 5,
+      expiryDate: newItemForm.expiryDate || '',
       variants
     };
     setStore(prev => ({ ...prev, items: [itemObj, ...prev.items] }));
@@ -836,7 +1003,7 @@ export default function App() {
         body: JSON.stringify(itemObj)
       }).catch(() => {});
     }
-    setNewItemForm({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
+    setNewItemForm({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', expiryDate: '', varLabel: '', varPrice: '', varStock: '' });
     showToast('Saved');
   };
 
@@ -1313,6 +1480,12 @@ export default function App() {
     const st = it.variants?.length ? it.variants.reduce((a, v) => a + (+v.stock || 0), 0) : (+it.stock || 0);
     if (stockFilter === 'low' && !(st > 0 && st <= (it.low || 5))) return false;
     if (stockFilter === 'out' && st > 0) return false;
+    if (stockFilter === 'expiring') {
+      if (!it.expiryDate) return false;
+      const expTs = new Date(it.expiryDate + 'T23:59:59').getTime();
+      const daysLeft = (expTs - Date.now()) / 86400000;
+      if (daysLeft > 30) return false;
+    }
     if (!stockQ.trim()) return true;
     return it.name.toLowerCase().includes(stockQ.toLowerCase()) || (it.barcode || '').includes(stockQ.trim());
   });
@@ -1709,7 +1882,20 @@ export default function App() {
                   <input type="number" className="inp-3d" placeholder={'\u092a\u0948\u0915 \u0930\u0947\u091f \u20b9'} value={newItemForm.varPrice} onChange={e => setNewItemForm({ ...newItemForm, varPrice: e.target.value })} />
                   <input type="number" className="inp-3d" placeholder={'\u092a\u0948\u0915 \u0938\u094d\u091f\u0949\u0915'} value={newItemForm.varStock} onChange={e => setNewItemForm({ ...newItemForm, varStock: e.target.value })} />
                 </div>
-                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{'\u0938\u094d\u091f\u0949\u0915 \u092e\u0947\u0902 \u0938\u0947\u0935 \u0915\u0930\u0947\u0902'}</button>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <label className="fld-lbl">बारकोड</label>
+                    <div className="flex gap-1.5">
+                      <input className="inp-3d flex-1" placeholder="890..." value={newItemForm.barcode} onChange={e => setNewItemForm({ ...newItemForm, barcode: e.target.value })} />
+                      <button type="button" onClick={() => { setScannerTarget('stock'); setManualBarcode(''); setScannerOpen(true); }} className="btn-3d !px-2.5 text-xs">स्कैन</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="fld-lbl">एक्सपायरी तारीख (Expiry)</label>
+                    <input type="date" className="inp-3d" value={newItemForm.expiryDate} onChange={e => setNewItemForm({ ...newItemForm, expiryDate: e.target.value })} />
+                  </div>
+                </div>
+                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">स्टॉक में सेव करें</button>
               </form>
             )}
 
@@ -1732,7 +1918,7 @@ export default function App() {
                   >
                     <div>
                       <div className="font-bold text-sm">{it.name}</div>
-                      <div className="text-[11px] opacity-70">Stock: {tot} {it.variants?.length ? `· ${it.variants.map(v => v.label).join(', ')}` : ''}</div>
+                      <div className="text-[11px] opacity-70">Stock: {tot} {it.variants?.length ? `· ${it.variants.map(v => v.label).join(', ')}` : ''}{it.expiryDate ? ` · Exp: ${it.expiryDate}` : ''}</div>
                     </div>
                     <span className="font-extrabold text-sm shrink-0" style={{ color: 'var(--pri)' }}>{inr(it.variants?.[0]?.price ?? it.price)}{it.variants?.length ? '+' : ''}</span>
                   </div>
@@ -2086,13 +2272,50 @@ export default function App() {
           <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
             <div className="drawer-handle" />
             <div className="kv-row">
-              <h3 className="font-extrabold text-base m-0">Barcode</h3>
-              <button type="button" onClick={() => setScannerOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs">Close</button>
+              <div>
+                <h3 className="font-extrabold text-base m-0">बारकोड स्कैनर</h3>
+                <div className="text-[11px] opacity-70">{scanBusy ? 'प्रोडक्ट विवरण खोजा जा रहा है...' : (scanHint || 'कैमरा या फ़ोटो से स्कैन करें')}</div>
+              </div>
+              <button type="button" onClick={() => setScannerOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs">बंद करें</button>
             </div>
             <video ref={videoRef} playsInline muted className="w-full h-44 rounded-2xl bg-black object-cover" />
+            <div>
+              <label className="fld-lbl">या प्रोडक्ट बारकोड की फ़ोटो लें / चुनें</label>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="inp-3d !py-1.5 text-xs"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setScanBusy(true);
+                  const reader = new FileReader();
+                  reader.onload = async () => {
+                    const dataUrl = String(reader.result || '');
+                    const img = new Image();
+                    img.onload = async () => {
+                      const code = await decodeBarcodeFromSource(img) || await decodeBarcodeFromSource(dataUrl);
+                      setScanBusy(false);
+                      if (code) {
+                        applyScannedBarcode(code);
+                      } else {
+                        showToast('फ़ोटो से बारकोड स्पष्ट नहीं दिखा — नंबर नीचे लिखें');
+                      }
+                    };
+                    img.onerror = () => {
+                      setScanBusy(false);
+                      showToast('फ़ोटो लोड नहीं हो सकी');
+                    };
+                    img.src = dataUrl;
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </div>
             <div className="flex gap-2">
-              <input className="inp-3d flex-1" placeholder="8900000000011" value={manualBarcode} onChange={e => setManualBarcode(e.target.value)} />
-              <button type="button" onClick={() => applyScannedBarcode(manualBarcode)} className="btn-3d btn-pri px-4 text-xs">Go</button>
+              <input className="inp-3d flex-1" placeholder="बारकोड नंबर (जैसे 890...)" value={manualBarcode} onChange={e => setManualBarcode(e.target.value)} />
+              <button type="button" onClick={() => applyScannedBarcode(manualBarcode)} className="btn-3d btn-pri px-4 text-xs">खोजें</button>
             </div>
           </div>
         </div>
