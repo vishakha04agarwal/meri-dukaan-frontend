@@ -31,6 +31,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
@@ -87,8 +88,8 @@ a[href*="app.netlify.com/?utm_source=badge"] {
 }
 
 .hdr-icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.18);
@@ -100,9 +101,54 @@ a[href*="app.netlify.com/?utm_source=badge"] {
 }
 
 .main-wrap {
-  max-width: 720px;
+  max-width: 520px;
   margin: 0 auto;
-  padding: 14px 12px 160px;
+  padding: 14px 12px 165px;
+}
+
+.auth-hero-banner {
+  background: linear-gradient(145deg, var(--card), var(--pri-soft));
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  padding: 18px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-3d);
+  text-align: center;
+}
+
+.auth-role-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.auth-role-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--mut);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.auth-role-btn.active {
+  background: linear-gradient(135deg, var(--pri), var(--pri2));
+  color: var(--onpri);
+  box-shadow: var(--shadow-btn);
 }
 
 .center-featured-wrap {
@@ -152,8 +198,8 @@ a[href*="app.netlify.com/?utm_source=badge"] {
 .card-3d {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 20px;
+  padding: 18px 16px;
   margin-bottom: 16px;
   box-shadow: var(--shadow-3d);
 }
@@ -175,9 +221,9 @@ a[href*="app.netlify.com/?utm_source=badge"] {
 }
 
 .icon-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   background: var(--pri-soft);
   color: var(--pri);
   display: inline-flex;
@@ -193,24 +239,38 @@ a[href*="app.netlify.com/?utm_source=badge"] {
 
 .err-text {
   color: var(--bad);
+  background: rgba(198, 40, 40, 0.08);
+  border: 1px solid rgba(198, 40, 40, 0.25);
+  border-radius: 12px;
+  padding: 10px 12px;
   font-size: 13px;
   font-weight: 600;
 }
 
 .ok-text {
   color: var(--ok);
+  background: rgba(22, 156, 75, 0.09);
+  border: 1px solid rgba(22, 156, 75, 0.25);
+  border-radius: 12px;
+  padding: 10px 12px;
   font-size: 13px;
   font-weight: 600;
 }
 
 .input-field {
   width: 100%;
+  min-height: 46px;
   font: inherit;
   color: var(--ink);
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 11px;
-  padding: 10px 12px;
+  border-radius: 13px;
+  padding: 11px 13px;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--pri);
 }
 
 .grid-2 {
@@ -221,29 +281,31 @@ a[href*="app.netlify.com/?utm_source=badge"] {
 
 .grid-gap {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin-top: 8px;
 }
 
 .btn {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   border: 1.5px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 10px 14px;
   cursor: pointer;
 }
 
 .btn-sm {
-  padding: 6px 10px;
+  min-height: 38px;
+  padding: 7px 11px;
   font-size: 13px;
-  border-radius: 10px;
+  border-radius: 11px;
 }
 
 .btn-pri {
@@ -253,11 +315,21 @@ a[href*="app.netlify.com/?utm_source=badge"] {
   box-shadow: var(--shadow-btn);
 }
 
-.pill-row {
-  display: flex;
-  flex-wrap: wrap;
+.btn-link-subtle {
+  width: 100%;
+  background: var(--pri-soft);
+  border: 1.5px dashed var(--pri);
+  color: var(--pri);
+  border-radius: 13px;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  margin-bottom: 10px;
+  cursor: pointer;
 }
 
 .list-row {

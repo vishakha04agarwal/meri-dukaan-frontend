@@ -16,7 +16,12 @@ import {
   Link2,
   Copy,
   KeyRound,
-  ShieldCheck
+  ShieldCheck,
+  UserCheck,
+  Briefcase,
+  UserPlus,
+  ArrowLeft,
+  Clock
 } from 'lucide-react';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
@@ -107,15 +112,11 @@ export default function App() {
     return saved;
   });
 
-  const [authScreen, setAuthScreen] = useState(() => {
+  const [authMode, setAuthMode] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('invite')) return 'staff_invite_reg';
-    return 'owner_login';
+    return 'login';
   });
-
-  const [regShopName, setRegShopName] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regPassword, setRegPassword] = useState('');
 
   const [loginRoleTab, setLoginRoleTab] = useState('owner');
   const [loginPhone, setLoginPhone] = useState('');
@@ -123,6 +124,10 @@ export default function App() {
   const [loginPassword, setLoginPassword] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');
   const [enteredOtp, setEnteredOtp] = useState('');
+
+  const [regShopName, setRegShopName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPassword, setRegPassword] = useState('');
 
   const [inviteCodeInput, setInviteCodeInput] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -190,7 +195,8 @@ export default function App() {
       if (session.loginDateKey !== getTodayDateKey()) {
         setSession(null);
         setCart([]);
-        setAuthInfo('रात 12:00 बजे दैनिक ऑटो-लॉगआउट लागू हो गया है। कृपया दोबारा लॉगिन करें।');
+        setAuthMode('login');
+        setAuthInfo('रात 12:00 बजे दैनिक ऑटो-लॉगआउट लागू हो गया है। कृपया मोबाइल नंबर से दोबारा लॉगिन करें।');
         notify('रात 12:00 AM ऑटो-लॉगआउट: कृपया दोबारा लॉगिन करें');
       }
     }, 15000);
@@ -283,14 +289,14 @@ export default function App() {
 
     const phoneExists = shops.some((s) => normalizePhone(s.ownerPhone) === cleanPhone);
     if (phoneExists) {
-      return setAuthError('यह मोबाइल नंबर पहले से रजिस्टर्ड है। कृपया लॉगिन करें।');
+      return setAuthError('यह मोबाइल नंबर पहले से रजिस्टर्ड है। कृपया Owner Login करें।');
     }
 
     const shopExists = shops.some(
       (s) => s.shopName.trim().toLowerCase() === cleanShopName.toLowerCase()
     );
     if (shopExists) {
-      return setAuthError('यह दुकान का नाम पहले से रजिस्टर्ड है। कृपया दूसरा नाम डालें या लॉगिन करें।');
+      return setAuthError('यह दुकान का नाम पहले से रजिस्टर्ड है। कृपया दूसरा नाम डालें।');
     }
 
     let createdShopId = `shop-${Date.now()}`;
@@ -330,11 +336,11 @@ export default function App() {
     setRegShopName('');
     setRegPhone('');
     setRegPassword('');
-    setAuthScreen('owner_login');
+    setAuthMode('login');
     setLoginRoleTab('owner');
     setLoginPhone(cleanPhone);
-    setAuthInfo(`"${cleanShopName}" रजिस्टर हो गई है। अब मोबाइल नंबर से लॉगिन करें।`);
-    notify('दुकान सफलतापूर्वक रजिस्टर हो गई');
+    setAuthInfo(`"${cleanShopName}" सफलतापूर्वक रजिस्टर हो गई है। अब Owner Login से साइन-इन करें।`);
+    notify('दुकान रजिस्टर हो गई');
   }
 
   async function handleSendOtp() {
@@ -357,10 +363,10 @@ export default function App() {
       const otp = String(apiRes.otp || '');
       setGeneratedOtp(otp);
       setEnteredOtp(otp);
-      setAuthInfo(`OTP जनरेट हो गया है (OTP: ${otp})। लॉगिन दबाएँ।`);
+      setAuthInfo(`OTP जनरेट हो गया है (${otp})। अब Login दबाएँ।`);
       return;
     } catch {
-      // Fallback to local registered shops/staff if backend was restarted
+      // Fallback to local records
     }
 
     if (loginRoleTab === 'owner') {
@@ -385,7 +391,7 @@ export default function App() {
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     setGeneratedOtp(otp);
     setEnteredOtp(otp);
-    setAuthInfo(`OTP जनरेट हो गया है (OTP: ${otp})। लॉगिन दबाएँ।`);
+    setAuthInfo(`OTP जनरेट हो गया है (${otp})। अब Login दबाएँ।`);
   }
 
   async function handleLoginSubmit(e) {
@@ -434,7 +440,7 @@ export default function App() {
         setLoginPassword('');
         setGeneratedOtp('');
         setEnteredOtp('');
-        notify(`${sessWithToken.shopName} में लॉगिन सफल (आज रात 12:00 AM तक सत्र वैध)`);
+        notify(`${sessWithToken.shopName} में लॉगिन सफल (आज रात 12:00 AM तक वैध)`);
         return;
       }
     } catch (apiErr) {
@@ -446,12 +452,12 @@ export default function App() {
     if (loginRoleTab === 'owner') {
       const foundShop = shops.find((s) => normalizePhone(s.ownerPhone) === cleanPhone);
       if (!foundShop) {
-        return setAuthError('यह मोबाइल नंबर रजिस्टर्ड नहीं है। कृपया पहले रजिस्ट्रेशन करें।');
+        return setAuthError('यह मोबाइल नंबर रजिस्टर्ड नहीं है। Owner Login के नीचे Register New Shop से रजिस्टर करें।');
       }
 
       if (loginMethod === 'password') {
         if (foundShop.ownerPassword !== loginPassword) {
-          return setAuthError('गलत पासवर्ड। कृपया सही पासवर्ड डालें या OTP चुनें।');
+          return setAuthError('गलत पासवर्ड। सही पासवर्ड डालें या OTP Login चुनें।');
         }
       } else {
         if (!generatedOtp || enteredOtp.trim() !== generatedOtp) {
@@ -479,7 +485,7 @@ export default function App() {
       setLoginPassword('');
       setGeneratedOtp('');
       setEnteredOtp('');
-      notify(`${foundShop.shopName} में लॉगिन सफल (आज रात 12:00 AM तक सत्र वैध)`);
+      notify(`${foundShop.shopName} में लॉगिन सफल`);
       return;
     }
 
@@ -503,7 +509,7 @@ export default function App() {
     }
 
     if (!foundStaff.password) {
-      return setAuthError('इस स्टाफ नंबर का पासवर्ड अभी सेट नहीं हुआ है। इन्वाइट लिंक से पासवर्ड बनाएँ।');
+      return setAuthError('इस स्टाफ नंबर का पासवर्ड अभी सेट नहीं हुआ है।');
     }
 
     if (loginMethod === 'password') {
@@ -575,7 +581,7 @@ export default function App() {
         });
         if (apiRes?.inviteCode) code = apiRes.inviteCode;
       } catch {
-        // Keep local invite code fallback
+        // Fallback to local code
       }
     }
 
@@ -636,11 +642,11 @@ export default function App() {
         setInviteCodeInput('');
         setStaffRegPassword('');
         setStaffRegConfirmPassword('');
-        setAuthScreen('owner_login');
+        setAuthMode('login');
         setLoginRoleTab('staff');
         setLoginPhone(apiRes.staff.phone || '');
         setAuthInfo(
-          `${apiRes.staff.name}, आपका स्टाफ पासवर्ड सेट हो गया है। अब मोबाइल नंबर व पासवर्ड से लॉगिन करें।`
+          `${apiRes.staff.name}, आपका स्टाफ पासवर्ड सेट हो गया है। अब Staff Login में मोबाइल नंबर व पासवर्ड डालें।`
         );
         notify('स्टाफ रजिस्ट्रेशन पूरा हुआ');
         return;
@@ -669,7 +675,7 @@ export default function App() {
     }
 
     if (matchedInvite.used) {
-      return setAuthError('यह इन्वाइट लिंक पहले ही उपयोग हो चुकी है। कृपया स्टाफ लॉगिन करें।');
+      return setAuthError('यह इन्वाइट लिंक पहले ही उपयोग हो चुकी है। कृपया Staff Login करें।');
     }
 
     const newStaffMember = {
@@ -693,11 +699,11 @@ export default function App() {
     setInviteCodeInput('');
     setStaffRegPassword('');
     setStaffRegConfirmPassword('');
-    setAuthScreen('owner_login');
+    setAuthMode('login');
     setLoginRoleTab('staff');
     setLoginPhone(matchedInvite.staffPhone);
     setAuthInfo(
-      `${matchedInvite.staffName}, "${matchedShop.shopName}" के लिए आपका पासवर्ड सेट हो गया है। अब मोबाइल नंबर व पासवर्ड से लॉगिन करें।`
+      `${matchedInvite.staffName}, "${matchedShop.shopName}" के लिए आपका पासवर्ड सेट हो गया है। अब Staff Login करें।`
     );
     notify('स्टाफ रजिस्ट्रेशन पूरा हुआ');
   }
@@ -705,6 +711,7 @@ export default function App() {
   function handleLogout() {
     setSession(null);
     setCart([]);
+    setAuthMode('login');
     notify('लॉगआउट हो गया');
   }
 
@@ -793,7 +800,7 @@ export default function App() {
         });
         if (apiRes?.item?.id) itemId = apiRes.item.id;
       } catch {
-        // Fallback to local update
+        // Fallback
       }
     }
 
@@ -854,7 +861,7 @@ export default function App() {
           })
         });
       } catch {
-        // Keep local bill save
+        // Fallback
       }
     }
 
@@ -898,7 +905,7 @@ export default function App() {
           <Store size={22} />
           <div className="header-title-wrap">
             <b>Meri Dukaan</b>
-            <small>Multi-Shop Login &amp; Registration • Daily 12 AM Auto-Logout</small>
+            <small>{apiConnected ? 'Connected' : 'Ready'} • Daily 12:00 AM Auto-Logout</small>
           </div>
           <button className="hdr-icon-btn" onClick={() => setDarkMode((d) => !d)} title="Theme">
             {darkMode ? <Sun size={16} /> : <Moon size={16} />}
@@ -906,213 +913,269 @@ export default function App() {
         </header>
 
         <main className="main-wrap">
-          <div className="center-featured-wrap">
-            <div className="center-item-card">
-              <span className="center-item-badge">
-                <Gem size={28} />
-              </span>
-              <div className="center-item-title">{necklaceItem.name}</div>
-              <div className="muted">Featured Store Item • Stock: {necklaceItem.stock}</div>
-              <div className="center-item-price">{inr(necklaceItem.price ?? necklaceItem.selling_price)}</div>
-              <div className="muted">लॉगिन करने के बाद अपनी दुकान के बिल व स्टॉक मैनेज करें</div>
+          <div className="auth-hero-banner">
+            <span className="center-item-badge" style={{ margin: '0 auto 8px' }}>
+              <Store size={26} />
+            </span>
+            <b style={{ fontSize: 19, display: 'block' }}>Meri Dukaan</b>
+            <div className="muted" style={{ marginTop: 4 }}>
+              हर दुकान के लिए अलग खाता, स्टाफ एक्सेस और रात 12:00 AM ऑटो-लॉगआउट
             </div>
           </div>
 
           <div className="card-3d">
-            <div className="pill-row">
-              <button
-                className={`btn btn-sm ${authScreen === 'owner_login' ? 'btn-pri' : ''}`}
-                onClick={() => {
-                  setAuthScreen('owner_login');
-                  setAuthError('');
-                  setAuthInfo('');
-                }}
-              >
-                Login (Owner / Staff)
-              </button>
-              <button
-                className={`btn btn-sm ${authScreen === 'owner_register' ? 'btn-pri' : ''}`}
-                onClick={() => {
-                  setAuthScreen('owner_register');
-                  setAuthError('');
-                  setAuthInfo('');
-                }}
-              >
-                New Shop Registration
-              </button>
-              <button
-                className={`btn btn-sm ${authScreen === 'staff_invite_reg' ? 'btn-pri' : ''}`}
-                onClick={() => {
-                  setAuthScreen('staff_invite_reg');
-                  setAuthError('');
-                  setAuthInfo('');
-                }}
-              >
-                Staff Invite Register
-              </button>
-            </div>
-
-            {authError && <div className="err-text" style={{ marginBottom: 8 }}>{authError}</div>}
-            {authInfo && <div className="ok-text" style={{ marginBottom: 8 }}>{authInfo}</div>}
-
-            {authScreen === 'owner_register' && (
-              <form className="grid-gap" onSubmit={handleOwnerRegister}>
-                <div className="section-hd-left" style={{ marginBottom: 4 }}>
-                  <span className="icon-badge"><Store size={17} /></span>
-                  <span>दुकान रजिस्ट्रेशन (Unique Shop &amp; Mobile)</span>
-                </div>
-                <input
-                  className="input-field"
-                  type="text"
-                  placeholder="दुकान का नाम (Shop Name)"
-                  value={regShopName}
-                  onChange={(e) => setRegShopName(e.target.value)}
-                  required
-                />
-                <input
-                  className="input-field"
-                  type="tel"
-                  placeholder="मोबाइल नंबर (10 digit Mobile Number)"
-                  value={regPhone}
-                  onChange={(e) => setRegPhone(e.target.value)}
-                  required
-                />
-                <input
-                  className="input-field"
-                  type="password"
-                  placeholder="पासवर्ड बनाएँ (Password)"
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  required
-                />
-                <button className="btn btn-pri" type="submit">
-                  Register Shop
-                </button>
-              </form>
-            )}
-
-            {authScreen === 'owner_login' && (
-              <form className="grid-gap" onSubmit={handleLoginSubmit}>
-                <div className="grid-2">
+            {authMode === 'login' && (
+              <>
+                <div className="auth-role-switch" role="tablist" aria-label="Account Type Toggle">
                   <button
                     type="button"
-                    className={`btn btn-sm ${loginRoleTab === 'owner' ? 'btn-pri' : ''}`}
+                    role="tab"
+                    aria-selected={loginRoleTab === 'owner'}
+                    className={`auth-role-btn ${loginRoleTab === 'owner' ? 'active' : ''}`}
                     onClick={() => {
                       setLoginRoleTab('owner');
                       setAuthError('');
+                      setAuthInfo('');
                       setGeneratedOtp('');
                     }}
                   >
-                    Owner Login
+                    <UserCheck size={16} />
+                    <span>Owner Login</span>
                   </button>
+
                   <button
                     type="button"
-                    className={`btn btn-sm ${loginRoleTab === 'staff' ? 'btn-pri' : ''}`}
+                    role="tab"
+                    aria-selected={loginRoleTab === 'staff'}
+                    className={`auth-role-btn ${loginRoleTab === 'staff' ? 'active' : ''}`}
                     onClick={() => {
                       setLoginRoleTab('staff');
                       setAuthError('');
+                      setAuthInfo('');
                       setGeneratedOtp('');
                     }}
                   >
-                    Staff Login
+                    <Briefcase size={16} />
+                    <span>Staff Login</span>
                   </button>
                 </div>
 
-                <input
-                  className="input-field"
-                  type="tel"
-                  placeholder="मोबाइल नंबर (Mobile Number)"
-                  value={loginPhone}
-                  onChange={(e) => setLoginPhone(e.target.value)}
-                  required
-                />
+                {authError && <div className="err-text" style={{ marginBottom: 10 }}>{authError}</div>}
+                {authInfo && <div className="ok-text" style={{ marginBottom: 10 }}>{authInfo}</div>}
 
-                <div className="grid-2">
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${loginMethod === 'password' ? 'btn-pri' : ''}`}
-                    onClick={() => setLoginMethod('password')}
-                  >
-                    Password Login
+                <form className="grid-gap" onSubmit={handleLoginSubmit}>
+                  <input
+                    className="input-field"
+                    type="tel"
+                    placeholder={
+                      loginRoleTab === 'owner'
+                        ? 'दुकान मालिक का मोबाइल नंबर (10 अंक)'
+                        : 'स्टाफ का मोबाइल नंबर (10 अंक)'
+                    }
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value)}
+                    required
+                  />
+
+                  <div className="grid-2">
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${loginMethod === 'password' ? 'btn-pri' : ''}`}
+                      onClick={() => setLoginMethod('password')}
+                    >
+                      Password Login
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${loginMethod === 'otp' ? 'btn-pri' : ''}`}
+                      onClick={() => setLoginMethod('otp')}
+                    >
+                      OTP Login
+                    </button>
+                  </div>
+
+                  {loginMethod === 'password' ? (
+                    <input
+                      className="input-field"
+                      type="password"
+                      placeholder="पासवर्ड डालें (Password)"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      required
+                    />
+                  ) : (
+                    <>
+                      <button type="button" className="btn" onClick={handleSendOtp}>
+                        <KeyRound size={15} />
+                        <span>Send OTP to Mobile</span>
+                      </button>
+                      <input
+                        className="input-field"
+                        type="text"
+                        placeholder="6-digit OTP डालें"
+                        value={enteredOtp}
+                        onChange={(e) => setEnteredOtp(e.target.value)}
+                        required
+                      />
+                    </>
+                  )}
+
+                  <button className="btn btn-pri" type="submit">
+                    {loginRoleTab === 'owner' ? 'Login as Owner' : 'Login as Staff'}
                   </button>
+                </form>
+
+                {loginRoleTab === 'owner' && (
+                  <div style={{ marginTop: 12 }}>
+                    <button
+                      type="button"
+                      className="btn-link-subtle"
+                      onClick={() => {
+                        setAuthMode('owner_register');
+                        setAuthError('');
+                        setAuthInfo('');
+                      }}
+                    >
+                      <UserPlus size={16} />
+                      <span>नया दुकानदार हैं? Register New Shop</span>
+                    </button>
+                  </div>
+                )}
+
+                {loginRoleTab === 'staff' && (
+                  <div style={{ marginTop: 12 }}>
+                    <button
+                      type="button"
+                      className="btn-link-subtle"
+                      onClick={() => {
+                        setAuthMode('staff_invite_reg');
+                        setAuthError('');
+                        setAuthInfo('');
+                      }}
+                    >
+                      <Link2 size={16} />
+                      <span>Invite Link से Staff Password सेट करें</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="muted" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Clock size={14} />
+                  <span>रोज़ रात 12:00 AM बजे सत्र अपने-आप लॉगआउट हो जाता है।</span>
+                </div>
+              </>
+            )}
+
+            {authMode === 'owner_register' && (
+              <>
+                <div className="section-hd">
+                  <span className="section-hd-left">
+                    <span className="icon-badge"><UserPlus size={17} /></span>
+                    <span>New Shop Registration</span>
+                  </span>
                   <button
                     type="button"
-                    className={`btn btn-sm ${loginMethod === 'otp' ? 'btn-pri' : ''}`}
-                    onClick={() => setLoginMethod('otp')}
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setAuthMode('login');
+                      setLoginRoleTab('owner');
+                      setAuthError('');
+                    }}
                   >
-                    OTP Login
+                    <ArrowLeft size={14} />
+                    <span>Owner Login</span>
                   </button>
                 </div>
 
-                {loginMethod === 'password' ? (
+                {authError && <div className="err-text" style={{ marginBottom: 10 }}>{authError}</div>}
+                {authInfo && <div className="ok-text" style={{ marginBottom: 10 }}>{authInfo}</div>}
+
+                <form className="grid-gap" onSubmit={handleOwnerRegister}>
+                  <input
+                    className="input-field"
+                    type="text"
+                    placeholder="दुकान का नाम (Unique Shop Name)"
+                    value={regShopName}
+                    onChange={(e) => setRegShopName(e.target.value)}
+                    required
+                  />
+                  <input
+                    className="input-field"
+                    type="tel"
+                    placeholder="मोबाइल नंबर (Unique 10-digit Mobile)"
+                    value={regPhone}
+                    onChange={(e) => setRegPhone(e.target.value)}
+                    required
+                  />
                   <input
                     className="input-field"
                     type="password"
-                    placeholder="पासवर्ड डालें (Password)"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="पासवर्ड बनाएँ (Password)"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
                     required
                   />
-                ) : (
-                  <>
-                    <button type="button" className="btn" onClick={handleSendOtp}>
-                      <KeyRound size={15} />
-                      <span>Send OTP to Mobile</span>
-                    </button>
-                    <input
-                      className="input-field"
-                      type="text"
-                      placeholder="6-digit OTP डालें"
-                      value={enteredOtp}
-                      onChange={(e) => setEnteredOtp(e.target.value)}
-                      required
-                    />
-                  </>
-                )}
-
-                <button className="btn btn-pri" type="submit">
-                  Login ({loginRoleTab === 'owner' ? 'Owner' : 'Staff'})
-                </button>
-                <div className="muted">
-                  नोट: हर दिन रात 12:00 AM बजे ऑटो-लॉगआउट होता है।
-                </div>
-              </form>
+                  <button className="btn btn-pri" type="submit">
+                    Register Shop
+                  </button>
+                </form>
+              </>
             )}
 
-            {authScreen === 'staff_invite_reg' && (
-              <form className="grid-gap" onSubmit={handleStaffInviteRegister}>
-                <div className="section-hd-left" style={{ marginBottom: 4 }}>
-                  <span className="icon-badge"><Link2 size={17} /></span>
-                  <span>स्टाफ इन्वाइट रजिस्ट्रेशन (Set Password)</span>
+            {authMode === 'staff_invite_reg' && (
+              <>
+                <div className="section-hd">
+                  <span className="section-hd-left">
+                    <span className="icon-badge"><Link2 size={17} /></span>
+                    <span>Staff Invite Registration</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setAuthMode('login');
+                      setLoginRoleTab('staff');
+                      setAuthError('');
+                    }}
+                  >
+                    <ArrowLeft size={14} />
+                    <span>Staff Login</span>
+                  </button>
                 </div>
-                <input
-                  className="input-field"
-                  type="text"
-                  placeholder="Invite Code (INV-... या लिंक से अपने आप भर जाएगा)"
-                  value={inviteCodeInput}
-                  onChange={(e) => setInviteCodeInput(e.target.value)}
-                  required
-                />
-                <input
-                  className="input-field"
-                  type="password"
-                  placeholder="अपना नया पासवर्ड बनाएँ (Password)"
-                  value={staffRegPassword}
-                  onChange={(e) => setStaffRegPassword(e.target.value)}
-                  required
-                />
-                <input
-                  className="input-field"
-                  type="password"
-                  placeholder="पासवर्ड दोबारा डालें (Confirm Password)"
-                  value={staffRegConfirmPassword}
-                  onChange={(e) => setStaffRegConfirmPassword(e.target.value)}
-                  required
-                />
-                <button className="btn btn-pri" type="submit">
-                  Complete Staff Registration
-                </button>
-              </form>
+
+                {authError && <div className="err-text" style={{ marginBottom: 10 }}>{authError}</div>}
+                {authInfo && <div className="ok-text" style={{ marginBottom: 10 }}>{authInfo}</div>}
+
+                <form className="grid-gap" onSubmit={handleStaffInviteRegister}>
+                  <input
+                    className="input-field"
+                    type="text"
+                    placeholder="Invite Code (INV-...)"
+                    value={inviteCodeInput}
+                    onChange={(e) => setInviteCodeInput(e.target.value)}
+                    required
+                  />
+                  <input
+                    className="input-field"
+                    type="password"
+                    placeholder="अपना नया पासवर्ड बनाएँ (Password)"
+                    value={staffRegPassword}
+                    onChange={(e) => setStaffRegPassword(e.target.value)}
+                    required
+                  />
+                  <input
+                    className="input-field"
+                    type="password"
+                    placeholder="पासवर्ड दोबारा डालें (Confirm Password)"
+                    value={staffRegConfirmPassword}
+                    onChange={(e) => setStaffRegConfirmPassword(e.target.value)}
+                    required
+                  />
+                  <button className="btn btn-pri" type="submit">
+                    Complete Staff Registration
+                  </button>
+                </form>
+              </>
             )}
           </div>
         </main>
