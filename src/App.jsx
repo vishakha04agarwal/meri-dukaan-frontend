@@ -1208,14 +1208,14 @@ export default function App() {
           <div className="text-[11px] opacity-90 truncate">12:00 AM Auto-Logout · {activeUser.userName}</div>
         </div>
         <div className="flex items-center gap-1.5">
-          <button type="button" className="hd-btn" title="Sync" onClick={() => syncFromServer(false)}>{'\u21bb'}</button>
-          <button type="button" className="hd-btn" title="Lang" onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')}>{lang === 'hi' ? 'EN' : '\u0939\u093f\u0902'}</button>
-          <button type="button" className="hd-btn" title="Theme" onClick={() => setDark(d => !d)}>{dark ? 'Sun' : 'Moon'}</button>
-          <button type="button" className="hd-btn" title="Color" onClick={() => {
+          <button type="button" className="hd-btn" title={tr('सिंक', 'Sync')} onClick={() => syncFromServer(false)}><RefreshCw size={12} /></button>
+          <button type="button" className="hd-btn" title={tr('भाषा', 'Language')} onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')}><Globe size={12} /><span>{lang === 'hi' ? 'EN' : 'हिं'}</span></button>
+          <button type="button" className="hd-btn" title={tr('थीम', 'Theme')} onClick={() => setDark(d => !d)}>{dark ? <Sun size={12} /> : <Moon size={12} />}</button>
+          <button type="button" className="hd-btn" title={tr('रंग', 'Color')} onClick={() => {
             const idx = PALS.findIndex(x => x[0] === palName);
             setPalName(PALS[(idx + 1) % PALS.length][0]);
-          }}>{'\u0930\u0902\u0917'}</button>
-          <button type="button" className="hd-btn" title="Logout" onClick={handleLogout}>Logout</button>
+          }}><Palette size={12} /><span>{tr('रंग', 'Color')}</span></button>
+          <button type="button" className="hd-btn" title={tr('लॉगआउट', 'Logout')} onClick={handleLogout}><LogOut size={12} /><span>{tr('बाहर', 'Out')}</span></button>
         </div>
       </header>
 
@@ -1633,6 +1633,157 @@ export default function App() {
                   <span className="font-extrabold text-sm shrink-0" style={{ color: 'var(--pri)' }}>{inr(b.total)}</span>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'set' && (
+          <div className="space-y-3">
+            <div className="card-3d space-y-2 text-xs">
+              <div className="kv-row pt-0">
+                <div>
+                  <div className="font-extrabold text-sm">{activeUser.shopName || 'मेरी दुकान'}</div>
+                  <div className="opacity-70">{tr('भूमिका', 'Role')}: {activeUser.role === 'owner' ? tr('मालिक (Owner)', 'Owner') : tr('स्टाफ (Staff)', 'Staff')} · {activeUser.userName}</div>
+                </div>
+                <button type="button" onClick={handleLogout} className="btn-3d btn-danger !py-1.5 !px-3 text-xs">{tr('लॉगआउट', 'Logout')}</button>
+              </div>
+
+              <div className="kv-row border-t border-slate-500/15">
+                <span className="font-bold">{tr('साउंड फ़ीडबैक', 'Sound Feedback')}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const muted = localStorage.getItem('meridukaan_sound_muted') === '1';
+                    const nextMuted = !muted;
+                    localStorage.setItem('meridukaan_sound_muted', nextMuted ? '1' : '0');
+                    if (!nextMuted && typeof window.playDukaanSound === 'function') {
+                      window.playDukaanSound('add');
+                    }
+                    showToast(nextMuted ? tr('साउंड बंद', 'Sound Muted') : tr('साउंड चालू', 'Sound On'));
+                    setShopSettingsForm(p => ({ ...p }));
+                  }}
+                  className={`chip !py-1 !px-3 ${localStorage.getItem('meridukaan_sound_muted') !== '1' ? 'on' : ''}`}
+                >
+                  {localStorage.getItem('meridukaan_sound_muted') !== '1' ? tr('चालू (On)', 'On') : tr('बंद (Muted)', 'Muted')}
+                </button>
+              </div>
+            </div>
+
+            {activeUser.role === 'owner' && (
+              <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5">
+                <h3 className="font-extrabold text-sm m-0">{tr('दुकान और UPI सेटिंग्स', 'Shop & UPI Settings')}</h3>
+                <div>
+                  <label className="fld-lbl">{tr('दुकान का नाम', 'Shop Name')}</label>
+                  <input className="inp-3d" placeholder={tr('दुकान का नाम', 'Shop Name')} value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
+                </div>
+                <div>
+                  <label className="fld-lbl">UPI ID</label>
+                  <input className="inp-3d" placeholder="shopname@upi" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm({ ...shopSettingsForm, upiId: e.target.value })} />
+                </div>
+                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('सेटिंग सेव करें', 'Save Settings')}</button>
+              </form>
+            )}
+
+            {activeUser.role === 'owner' && (
+              <div className="card-3d space-y-3">
+                <form onSubmit={handleCreateInvite} className="space-y-2.5">
+                  <div className="kv-row pt-0">
+                    <h3 className="font-extrabold text-sm m-0">{tr('स्टाफ इनवाइट लिंक', 'Staff Invite Link')}</h3>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setInviteForm(p => ({ ...p, perm: { ...DEFAULT_PERM } }))}
+                        className="chip !py-1 !px-2 text-[11px]"
+                      >
+                        {tr('डिफ़ॉल्ट', 'Default')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const allOn = {};
+                          PERM_LIST.forEach(([k]) => { allOn[k] = true; });
+                          setInviteForm(p => ({ ...p, perm: allOn }));
+                        }}
+                        className="chip !py-1 !px-2 text-[11px]"
+                      >
+                        {tr('सभी', 'All')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <input className="inp-3d" placeholder={tr('स्टाफ का नाम *', 'Staff Name *')} value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
+                  <input type="tel" maxLength={10} className="inp-3d" placeholder={tr('स्टाफ का 10-अंक मोबाइल *', 'Staff 10-Digit Mobile *')} value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })} />
+
+                  <div className="perm-grid">
+                    {PERM_LIST.map(([k, lbl]) => (
+                      <label key={k} className="perm-item">
+                        <input type="checkbox" checked={!!inviteForm.perm[k]} onChange={e => setInviteForm({ ...inviteForm, perm: { ...inviteForm.perm, [k]: e.target.checked } })} />
+                        <span className="truncate">{lbl}</span>
+                      </label>
+                    ))}
+                  </div>
+
+                  <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('इनवाइट लिंक बनाएँ', 'Create Invite Link')}</button>
+                </form>
+
+                {inviteShareUrl && (
+                  <div className="p-3 rounded-2xl border border-slate-500/20 text-xs space-y-2" style={{ background: 'var(--pri-soft)' }}>
+                    <div className="font-extrabold">{tr('तैयार इनवाइट लिंक', 'Generated Invite Link')}</div>
+                    <div className="font-semibold break-all p-2 rounded-xl bg-white/80 text-slate-900">{inviteShareUrl}</div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast(tr('लिंक कॉपी हो गया', 'Link copied')); }} className="btn-3d flex-1 !py-1.5 text-xs">Copy Link</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ph = normPhone(inviteForm.phone);
+                          const msg = encodeURIComponent('मेरी दुकान स्टाफ इनवाइट लिंक: ' + inviteShareUrl);
+                          window.open('https://wa.me/' + (ph ? '91' + ph : '') + '?text=' + msg, '_blank', 'noopener,noreferrer');
+                        }}
+                        className="btn-3d btn-wa flex-1 !py-1.5 text-xs"
+                      >
+                        WhatsApp
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {store.staff.length > 0 && (
+                  <div className="pt-2 border-t border-slate-500/15 space-y-2">
+                    <div className="text-xs font-extrabold">{tr('जुड़े हुए स्टाफ', 'Staff Members')} ({store.staff.length})</div>
+                    {store.staff.map(st => {
+                      const permCount = st.permissions ? Object.values(st.permissions).filter(Boolean).length : Object.values(DEFAULT_PERM).filter(Boolean).length;
+                      return (
+                        <div key={st.id} className="kv-row text-xs border-t border-slate-500/10">
+                          <div>
+                            <div className="font-bold">{st.name}</div>
+                            <div className="text-[11px] opacity-65">{st.phone} · {permCount}/{PERM_LIST.length} {tr('अधिकार', 'Perms')}</div>
+                          </div>
+                          <button type="button" onClick={() => handleToggleStaffActive(st)} className={`chip !py-1 !px-2.5 ${st.active !== false ? 'on' : ''}`}>
+                            {st.active !== false ? 'Active' : 'Inactive'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="card-3d space-y-2">
+              <h3 className="font-extrabold text-sm m-0">{tr('बैकअप और डेमो डेटा', 'Backup & Demo Data')}</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => {
+                  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'meri-dukaan-backup.json';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  showToast(tr('बैकअप डाउनलोड हुआ', 'Backup downloaded'));
+                }} className="btn-3d text-xs py-2.5">{tr('बैकअप डाउनलोड', 'Download Backup')}</button>
+                <button type="button" onClick={() => { setStore(makeSeedData()); showToast(tr('डेमो डेटा लोड हुआ', 'Demo data loaded')); }} className="btn-3d text-xs py-2.5">{tr('डेमो डेटा भरें', 'Load Demo Data')}</button>
+              </div>
             </div>
           </div>
         )}
