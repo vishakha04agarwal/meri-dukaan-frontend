@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Store,
-  Gem,
   Plus,
   ShoppingCart,
   Package,
@@ -40,13 +39,6 @@ const DEFAULT_PERMISSIONS = {
   canManageStaff: false
 };
 
-const DEFAULT_ITEMS = [
-  { id: 'item-necklace', name: 'Necklace', price: 1499, stock: 18 },
-  { id: 'item-bangles', name: 'Designer Bangles', price: 799, stock: 24 },
-  { id: 'item-earrings', name: 'Jhumka Earrings', price: 549, stock: 30 },
-  { id: 'item-giftbox', name: 'Bridal Gift Box', price: 999, stock: 12 }
-];
-
 const inr = (n) => '₹' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN');
 
 function normalizePhone(raw) {
@@ -64,7 +56,7 @@ function getTodayDateKey() {
 function createInitialStoreData(shopId) {
   return {
     [shopId]: {
-      items: DEFAULT_ITEMS,
+      items: [],
       bills: [],
       staff: [],
       invites: []
@@ -214,15 +206,37 @@ export default function App() {
 
   const activeShopData = useMemo(() => {
     if (!activeShop) {
-      return { items: DEFAULT_ITEMS, bills: [], staff: [], invites: [] };
+      return { items: [], bills: [], staff: [], invites: [] };
     }
     return storeData[activeShop.id] || {
-      items: DEFAULT_ITEMS,
+      items: [],
       bills: [],
       staff: [],
       invites: []
     };
   }, [activeShop, storeData]);
+
+  useEffect(() => {
+    if (!session?.token || !activeShop?.id) return;
+    callBackend('/api/items', {
+      headers: { Authorization: `Bearer ${session.token}` }
+    })
+      .then((res) => {
+        if (Array.isArray(res?.items)) {
+          const normalized = res.items.map((row) => ({
+            id: row.id,
+            name: row.name,
+            price: Number(row.selling_price ?? row.price ?? 0),
+            stock: Number(row.stock ?? 0)
+          }));
+          updateShopBucket(activeShop.id, (bucket) => ({
+            ...bucket,
+            items: normalized
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [session?.token, activeShop?.id]);
 
   const currentPermissions = useMemo(() => {
     if (!session) return DEFAULT_PERMISSIONS;
@@ -254,7 +268,7 @@ export default function App() {
   function updateShopBucket(shopId, updater) {
     setStoreData((prev) => {
       const current = prev[shopId] || {
-        items: DEFAULT_ITEMS,
+        items: [],
         bills: [],
         staff: [],
         invites: []
@@ -364,7 +378,7 @@ export default function App() {
       setAuthInfo(`OTP जनरेट हो गया है (${otp})। अब Login दबाएँ।`);
       return;
     } catch {
-      // Fallback to local records
+      // Fallback
     }
 
     if (loginRoleTab === 'owner') {
@@ -579,7 +593,7 @@ export default function App() {
         });
         if (apiRes?.inviteCode) code = apiRes.inviteCode;
       } catch {
-        // Fallback to local code
+        // Fallback
       }
     }
 
@@ -712,11 +726,6 @@ export default function App() {
     setAuthMode('login');
     notify('लॉगआउट हो गया');
   }
-
-  const necklaceItem = useMemo(() => {
-    const list = activeShopData.items || DEFAULT_ITEMS;
-    return list.find((i) => i.name.toLowerCase() === 'necklace') || list[0] || DEFAULT_ITEMS[0];
-  }, [activeShopData.items]);
 
   const filteredItems = useMemo(() => {
     const list = activeShopData.items || [];
@@ -1207,23 +1216,6 @@ export default function App() {
       </header>
 
       <main className="main-wrap">
-        <div className="center-featured-wrap">
-          <div className="center-item-card">
-            <span className="center-item-badge">
-              <Gem size={28} />
-            </span>
-            <div className="center-item-title">{necklaceItem.name}</div>
-            <div className="muted">Available Stock: {necklaceItem.stock}</div>
-            <div className="center-item-price">{inr(necklaceItem.price ?? necklaceItem.selling_price)}</div>
-            {currentPermissions.canBill && (
-              <button className="btn btn-pri" style={{ width: '100%' }} onClick={() => addToCart(necklaceItem)}>
-                <Plus size={16} />
-                <span>Add Necklace to Bill</span>
-              </button>
-            )}
-          </div>
-        </div>
-
         {tab === 'bill' && currentPermissions.canBill && (
           <>
             <div className="card-3d">
@@ -1236,7 +1228,7 @@ export default function App() {
               </div>
 
               {cart.length === 0 ? (
-                <div className="muted">ऊपर दिए गए Necklace कार्ड या Items टैब से आइटम बिल में जोड़ें।</div>
+                <div className="muted">Items टैब से अपनी दुकान के आइटम बिल में जोड़ें।</div>
               ) : (
                 <>
                   {cart.map((line) => (
@@ -1350,7 +1342,7 @@ export default function App() {
                 <form className="grid-gap" onSubmit={handleAddItem}>
                   <input
                     className="input-field"
-                    placeholder="Item Name (e.g. Ring, Payal)"
+                    placeholder="Item Name"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                   />
@@ -1392,19 +1384,23 @@ export default function App() {
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
-              {filteredItems.map((item) => (
-                <div key={item.id} className="list-row">
-                  <div>
-                    <b>{item.name}</b>
-                    <div className="muted">{inr(item.price ?? item.selling_price)} • Stock: {item.stock}</div>
+              {filteredItems.length === 0 ? (
+                <div className="muted">अभी कोई आइटम नहीं जोड़ा गया है। ऊपर Add New Item से आइटम जोड़ें।</div>
+              ) : (
+                filteredItems.map((item) => (
+                  <div key={item.id} className="list-row">
+                    <div>
+                      <b>{item.name}</b>
+                      <div className="muted">{inr(item.price ?? item.selling_price)} • Stock: {item.stock}</div>
+                    </div>
+                    {currentPermissions.canBill && (
+                      <button className="btn btn-sm btn-pri" onClick={() => addToCart(item)}>
+                        + Bill
+                      </button>
+                    )}
                   </div>
-                  {currentPermissions.canBill && (
-                    <button className="btn btn-sm btn-pri" onClick={() => addToCart(item)}>
-                      + Bill
-                    </button>
-                  )}
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </>
         )}
