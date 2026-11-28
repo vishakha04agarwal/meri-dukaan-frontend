@@ -174,6 +174,8 @@ export default function App() {
   const [newItemForm, setNewItemForm] = useState({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
   const [buyForm, setBuyForm] = useState({ itemId: '', qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
   const [selectedBuy, setSelectedBuy] = useState(null);
+  const [selectedStockItem, setSelectedStockItem] = useState(null);
+  const [stockSupplierForm, setStockSupplierForm] = useState({ agencyName: '', contactName: '', contactPhone: '' });
 
   const [khataQ, setKhataQ] = useState('');
   const [selectedKhata, setSelectedKhata] = useState(null);
@@ -966,7 +968,207 @@ export default function App() {
             </form>
           )}
         </div>
-        {toastMsg && <div id="toast">{toastMsg}</div>}
+              {selectedStockItem && (() => {
+        const totalStk = selectedStockItem.variants?.length
+          ? selectedStockItem.variants.reduce((a, v) => a + (+v.stock || 0), 0)
+          : (+selectedStockItem.stock || 0);
+        const relatedBuys = store.buys.filter(b => b.item === selectedStockItem.id || b.name === selectedStockItem.name);
+        const latestBuy = relatedBuys[0] || null;
+        const supAgency = selectedStockItem.supplierAgency ?? latestBuy?.sup ?? '';
+        const supPerson = selectedStockItem.supplierPerson ?? latestBuy?.contactName ?? '';
+        const supPhone = selectedStockItem.supplierPhone ?? latestBuy?.contactPhone ?? '';
+        const cleanSupPhone = normPhone(supPhone);
+
+        const openWithCurrent = () => {
+          setStockSupplierForm({
+            agencyName: supAgency,
+            contactName: supPerson,
+            contactPhone: supPhone
+          });
+        };
+
+        const handleSaveStockDetails = (e) => {
+          e.preventDefault();
+          const ag = stockSupplierForm.agencyName.trim();
+          const pn = stockSupplierForm.contactName.trim();
+          const ph = normPhone(stockSupplierForm.contactPhone);
+
+          const updatedItem = {
+            ...selectedStockItem,
+            supplierAgency: ag,
+            supplierPerson: pn,
+            supplierPhone: ph
+          };
+
+          setStore(prev => {
+            const nextItems = prev.items.map(it => it.id === selectedStockItem.id ? updatedItem : it);
+            let nextBuys = prev.buys;
+            if (ag || pn || ph) {
+              if (relatedBuys.length > 0) {
+                nextBuys = prev.buys.map(b =>
+                  b.id === relatedBuys[0].id
+                    ? { ...b, sup: ag || b.sup, contactName: pn || b.contactName, contactPhone: ph || b.contactPhone }
+                    : b
+                );
+              } else {
+                nextBuys = [{
+                  id: `buy-${Date.now()}`,
+                  item: selectedStockItem.id,
+                  name: selectedStockItem.name,
+                  varLabel: selectedStockItem.variants?.[0]?.label || '',
+                  qty: 0,
+                  cost: +selectedStockItem.cost || 0,
+                  sup: ag,
+                  contactName: pn,
+                  contactPhone: ph,
+                  date: Date.now()
+                }, ...prev.buys];
+              }
+            }
+            return { ...prev, items: nextItems, buys: nextBuys };
+          });
+
+          if (token) {
+            fetch(`/api/items/`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ supplierAgency: ag, supplierPerson: pn, supplierPhone: ph })
+            }).catch(() => {});
+          }
+
+          setSelectedStockItem(updatedItem);
+          showToast('आइटम व सप्लायर विवरण सेव हो गया');
+        };
+
+        return (
+          <div className="drawer-backdrop" onClick={() => setSelectedStockItem(null)}>
+            <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
+              <div className="drawer-handle" />
+              <div className="kv-row pt-0">
+                <div>
+                  <h3 className="font-extrabold text-base m-0">{selectedStockItem.name}</h3>
+                  <div className="text-[11px] opacity-70">
+                    {selectedStockItem.barcode ? `बारकोड: ${selectedStockItem.barcode} · ` : ''}कुल स्टॉक: <b>{totalStk}</b> · अलर्ट: {selectedStockItem.low || 5}
+                  </div>
+                </div>
+                <button type="button" onClick={() => setSelectedStockItem(null)} className="btn-3d !py-1 !px-2.5 text-xs">बंद करें</button>
+              </div>
+
+              <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5 text-xs" style={{ background: 'var(--pri-soft)' }}>
+                <div className="kv-row !py-0.5">
+                  <span className="opacity-75">बिक्री दर (Price)</span>
+                  <b style={{ color: 'var(--pri)' }}>{inr(selectedStockItem.variants?.[0]?.price ?? selectedStockItem.price)}{selectedStockItem.variants?.length ? '+' : ''}</b>
+                </div>
+                <div className="kv-row !py-0.5">
+                  <span className="opacity-75">लागत दर (Cost)</span>
+                  <b>{inr(selectedStockItem.variants?.[0]?.cost ?? selectedStockItem.cost)}</b>
+                </div>
+                <div className="kv-row !py-0.5">
+                  <span className="opacity-75">कुल उपलब्ध स्टॉक</span>
+                  <b>{totalStk}</b>
+                </div>
+              </div>
+
+              {selectedStockItem.variants && selectedStockItem.variants.length > 0 && (
+                <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5">
+                  <div className="text-xs font-extrabold">पैक / वेरिएंट विवरण</div>
+                  {selectedStockItem.variants.map(vr => (
+                    <div key={vr.id} className="kv-row !py-1 border-t border-slate-500/10 text-xs">
+                      <div>
+                        <span className="font-bold">{vr.label}</span>
+                        <span className="opacity-65 ml-2">(Stock: {vr.stock})</span>
+                      </div>
+                      <span className="font-extrabold" style={{ color: 'var(--pri)' }}>{inr(vr.price)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="p-3 rounded-2xl border border-slate-500/15 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold">खरीद / सप्लायर जानकारी (वैकल्पिक)</span>
+                  {(cleanSupPhone || stockSupplierForm.contactPhone) && (
+                    <a href={`tel:${cleanSupPhone || normPhone(stockSupplierForm.contactPhone)}`} className="btn-3d btn-call !py-1 !px-2.5 text-[11px]">कॉल करें</a>
+                  )}
+                </div>
+
+                <form onSubmit={handleSaveStockDetails} className="space-y-2">
+                  <div>
+                    <label className="fld-lbl">एजेंसी / सप्लायर का नाम (वैकल्पिक)</label>
+                    <input
+                      className="inp-3d"
+                      placeholder="एजेंसी या होलसेलर का नाम"
+                      value={stockSupplierForm.agencyName}
+                      onFocus={() => {
+                        if (!stockSupplierForm.agencyName && !stockSupplierForm.contactName && !stockSupplierForm.contactPhone && (supAgency || supPerson || supPhone)) {
+                          openWithCurrent();
+                        }
+                      }}
+                      onChange={e => setStockSupplierForm(p => ({ ...p, agencyName: e.target.value }))}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="fld-lbl">पर्सन का नाम (वैकल्पिक)</label>
+                      <input
+                        className="inp-3d"
+                        placeholder="संपर्क व्यक्ति का नाम"
+                        value={stockSupplierForm.contactName}
+                        onChange={e => setStockSupplierForm(p => ({ ...p, contactName: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="fld-lbl">मोबाइल नंबर (वैकल्पिक)</label>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        className="inp-3d"
+                        placeholder="98XXXXXXXX"
+                        value={stockSupplierForm.contactPhone}
+                        onChange={e => setStockSupplierForm(p => ({ ...p, contactPhone: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <button type="submit" className="btn-3d btn-pri flex-1 py-2 text-xs">विवरण सेव करें</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addToCart(selectedStockItem, selectedStockItem.variants?.[0] || null);
+                        setSelectedStockItem(null);
+                        setTab('bill');
+                        setBillMode('sale');
+                      }}
+                      className="btn-3d py-2 px-3 text-xs"
+                    >
+                      बिल में जोड़ें
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {relatedBuys.length > 0 && (
+                <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5 text-xs">
+                  <div className="font-extrabold">पिछली खरीद एंट्रीज़ ({relatedBuys.length})</div>
+                  {relatedBuys.slice(0, 4).map(b => (
+                    <div key={b.id} className="kv-row !py-1 border-t border-slate-500/10">
+                      <div>
+                        <div className="font-bold">{fmtDate(b.date)} · Qty: {b.qty}</div>
+                        <div className="text-[11px] opacity-70">
+                          {b.sup || 'एजेंसी दर्ज नहीं'} {b.contactName ? `· ${b.contactName}` : ''} {b.contactPhone ? `· ${b.contactPhone}` : ''}
+                        </div>
+                      </div>
+                      <span className="font-extrabold" style={{ color: 'var(--pri)' }}>{inr(b.qty * b.cost)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {toastMsg && <div id="toast">{toastMsg}</div>}
       </div>
     );
   }
@@ -1680,6 +1882,206 @@ export default function App() {
           </div>
         </div>
       )}
+
+            {selectedStockItem && (() => {
+        const totalStk = selectedStockItem.variants?.length
+          ? selectedStockItem.variants.reduce((a, v) => a + (+v.stock || 0), 0)
+          : (+selectedStockItem.stock || 0);
+        const relatedBuys = store.buys.filter(b => b.item === selectedStockItem.id || b.name === selectedStockItem.name);
+        const latestBuy = relatedBuys[0] || null;
+        const supAgency = selectedStockItem.supplierAgency ?? latestBuy?.sup ?? '';
+        const supPerson = selectedStockItem.supplierPerson ?? latestBuy?.contactName ?? '';
+        const supPhone = selectedStockItem.supplierPhone ?? latestBuy?.contactPhone ?? '';
+        const cleanSupPhone = normPhone(supPhone);
+
+        const openWithCurrent = () => {
+          setStockSupplierForm({
+            agencyName: supAgency,
+            contactName: supPerson,
+            contactPhone: supPhone
+          });
+        };
+
+        const handleSaveStockDetails = (e) => {
+          e.preventDefault();
+          const ag = stockSupplierForm.agencyName.trim();
+          const pn = stockSupplierForm.contactName.trim();
+          const ph = normPhone(stockSupplierForm.contactPhone);
+
+          const updatedItem = {
+            ...selectedStockItem,
+            supplierAgency: ag,
+            supplierPerson: pn,
+            supplierPhone: ph
+          };
+
+          setStore(prev => {
+            const nextItems = prev.items.map(it => it.id === selectedStockItem.id ? updatedItem : it);
+            let nextBuys = prev.buys;
+            if (ag || pn || ph) {
+              if (relatedBuys.length > 0) {
+                nextBuys = prev.buys.map(b =>
+                  b.id === relatedBuys[0].id
+                    ? { ...b, sup: ag || b.sup, contactName: pn || b.contactName, contactPhone: ph || b.contactPhone }
+                    : b
+                );
+              } else {
+                nextBuys = [{
+                  id: `buy-${Date.now()}`,
+                  item: selectedStockItem.id,
+                  name: selectedStockItem.name,
+                  varLabel: selectedStockItem.variants?.[0]?.label || '',
+                  qty: 0,
+                  cost: +selectedStockItem.cost || 0,
+                  sup: ag,
+                  contactName: pn,
+                  contactPhone: ph,
+                  date: Date.now()
+                }, ...prev.buys];
+              }
+            }
+            return { ...prev, items: nextItems, buys: nextBuys };
+          });
+
+          if (token) {
+            fetch(`/api/items/`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ supplierAgency: ag, supplierPerson: pn, supplierPhone: ph })
+            }).catch(() => {});
+          }
+
+          setSelectedStockItem(updatedItem);
+          showToast('आइटम व सप्लायर विवरण सेव हो गया');
+        };
+
+        return (
+          <div className="drawer-backdrop" onClick={() => setSelectedStockItem(null)}>
+            <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
+              <div className="drawer-handle" />
+              <div className="kv-row pt-0">
+                <div>
+                  <h3 className="font-extrabold text-base m-0">{selectedStockItem.name}</h3>
+                  <div className="text-[11px] opacity-70">
+                    {selectedStockItem.barcode ? `बारकोड: ${selectedStockItem.barcode} · ` : ''}कुल स्टॉक: <b>{totalStk}</b> · अलर्ट: {selectedStockItem.low || 5}
+                  </div>
+                </div>
+                <button type="button" onClick={() => setSelectedStockItem(null)} className="btn-3d !py-1 !px-2.5 text-xs">बंद करें</button>
+              </div>
+
+              <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5 text-xs" style={{ background: 'var(--pri-soft)' }}>
+                <div className="kv-row !py-0.5">
+                  <span className="opacity-75">बिक्री दर (Price)</span>
+                  <b style={{ color: 'var(--pri)' }}>{inr(selectedStockItem.variants?.[0]?.price ?? selectedStockItem.price)}{selectedStockItem.variants?.length ? '+' : ''}</b>
+                </div>
+                <div className="kv-row !py-0.5">
+                  <span className="opacity-75">लागत दर (Cost)</span>
+                  <b>{inr(selectedStockItem.variants?.[0]?.cost ?? selectedStockItem.cost)}</b>
+                </div>
+                <div className="kv-row !py-0.5">
+                  <span className="opacity-75">कुल उपलब्ध स्टॉक</span>
+                  <b>{totalStk}</b>
+                </div>
+              </div>
+
+              {selectedStockItem.variants && selectedStockItem.variants.length > 0 && (
+                <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5">
+                  <div className="text-xs font-extrabold">पैक / वेरिएंट विवरण</div>
+                  {selectedStockItem.variants.map(vr => (
+                    <div key={vr.id} className="kv-row !py-1 border-t border-slate-500/10 text-xs">
+                      <div>
+                        <span className="font-bold">{vr.label}</span>
+                        <span className="opacity-65 ml-2">(Stock: {vr.stock})</span>
+                      </div>
+                      <span className="font-extrabold" style={{ color: 'var(--pri)' }}>{inr(vr.price)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="p-3 rounded-2xl border border-slate-500/15 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold">खरीद / सप्लायर जानकारी (वैकल्पिक)</span>
+                  {(cleanSupPhone || stockSupplierForm.contactPhone) && (
+                    <a href={`tel:${cleanSupPhone || normPhone(stockSupplierForm.contactPhone)}`} className="btn-3d btn-call !py-1 !px-2.5 text-[11px]">कॉल करें</a>
+                  )}
+                </div>
+
+                <form onSubmit={handleSaveStockDetails} className="space-y-2">
+                  <div>
+                    <label className="fld-lbl">एजेंसी / सप्लायर का नाम (वैकल्पिक)</label>
+                    <input
+                      className="inp-3d"
+                      placeholder="एजेंसी या होलसेलर का नाम"
+                      value={stockSupplierForm.agencyName}
+                      onFocus={() => {
+                        if (!stockSupplierForm.agencyName && !stockSupplierForm.contactName && !stockSupplierForm.contactPhone && (supAgency || supPerson || supPhone)) {
+                          openWithCurrent();
+                        }
+                      }}
+                      onChange={e => setStockSupplierForm(p => ({ ...p, agencyName: e.target.value }))}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="fld-lbl">पर्सन का नाम (वैकल्पिक)</label>
+                      <input
+                        className="inp-3d"
+                        placeholder="संपर्क व्यक्ति का नाम"
+                        value={stockSupplierForm.contactName}
+                        onChange={e => setStockSupplierForm(p => ({ ...p, contactName: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="fld-lbl">मोबाइल नंबर (वैकल्पिक)</label>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        className="inp-3d"
+                        placeholder="98XXXXXXXX"
+                        value={stockSupplierForm.contactPhone}
+                        onChange={e => setStockSupplierForm(p => ({ ...p, contactPhone: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <button type="submit" className="btn-3d btn-pri flex-1 py-2 text-xs">विवरण सेव करें</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addToCart(selectedStockItem, selectedStockItem.variants?.[0] || null);
+                        setSelectedStockItem(null);
+                        setTab('bill');
+                        setBillMode('sale');
+                      }}
+                      className="btn-3d py-2 px-3 text-xs"
+                    >
+                      बिल में जोड़ें
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {relatedBuys.length > 0 && (
+                <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5 text-xs">
+                  <div className="font-extrabold">पिछली खरीद एंट्रीज़ ({relatedBuys.length})</div>
+                  {relatedBuys.slice(0, 4).map(b => (
+                    <div key={b.id} className="kv-row !py-1 border-t border-slate-500/10">
+                      <div>
+                        <div className="font-bold">{fmtDate(b.date)} · Qty: {b.qty}</div>
+                        <div className="text-[11px] opacity-70">
+                          {b.sup || 'एजेंसी दर्ज नहीं'} {b.contactName ? `· ${b.contactName}` : ''} {b.contactPhone ? `· ${b.contactPhone}` : ''}
+                        </div>
+                      </div>
+                      <span className="font-extrabold" style={{ color: 'var(--pri)' }}>{inr(b.qty * b.cost)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {toastMsg && <div id="toast">{toastMsg}</div>}
     </div>
