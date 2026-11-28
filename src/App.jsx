@@ -1165,7 +1165,7 @@ export default function App() {
                     )}
                     {payType !== 'udhar' && (
                       <div className="flex gap-2">
-                        [['\u0928\u0915\u0926', '\u0928\u0915\u0926'], ['UPI', 'UPI']].map(([m, lbl]) => (
+                        {[['\u0928\u0915\u0926', '\u0928\u0915\u0926'], ['UPI', 'UPI']].map(([m, lbl]) => (
                           <button key={m} type="button" onClick={() => setPayMode(m)} className={`chip flex-1 justify-center ${payMode === m ? 'on' : ''}`}>{lbl}</button>
                         ))}
                       </div>
