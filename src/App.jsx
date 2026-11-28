@@ -1470,6 +1470,22 @@ export default function App() {
     ? store.items.filter(it => it.name.toLowerCase().includes(searchQ.toLowerCase()) || (it.barcode || '').includes(searchQ.trim())).slice(0, 6)
     : [];
 
+  
+  const agencyOptions = useMemo(() => {
+    const set = new Set();
+    (store?.buys || []).forEach(b => { if ((b?.sup || '').trim()) set.add(b.sup.trim()); });
+    (store?.items || []).forEach(it => { if ((it?.supplierAgency || '').trim()) set.add(it.supplierAgency.trim()); });
+    return Array.from(set);
+  }, [store?.buys, store?.items]);
+
+  const shortlistedBuys = useMemo(() => {
+    return (store?.buys || []).filter(b => {
+      if (agencyShortlist !== 'all' && (b?.sup || '').trim() !== agencyShortlist) return false;
+      if (productShortlist !== 'all' && b?.item !== productShortlist && b?.name !== (store?.items || []).find(x => x.id === productShortlist)?.name) return false;
+      return true;
+    });
+  }, [store?.buys, agencyShortlist, productShortlist, store?.items]);
+
   const filteredStock = store.items.filter(it => {
     if (productShortlist !== 'all' && it.id !== productShortlist) return false;
     if (agencyShortlist !== 'all') {
