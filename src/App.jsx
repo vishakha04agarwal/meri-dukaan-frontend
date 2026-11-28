@@ -998,7 +998,7 @@ export default function App() {
       <header id="hd">
         <div className="min-w-0">
           <div className="font-extrabold text-base truncate">{activeUser.shopName || '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928'}</div>
-          <div className="text-[11px] opacity-90 truncate">12:00 AM Auto-Logout · {activeUser.userName}</div>
+          <div className="text-[11px] opacity-90 truncate">12:00 AM Auto-Logout Â· {activeUser.userName}</div>
         </div>
         <div className="flex items-center gap-1.5">
           <button type="button" className="hd-btn" title="Sync" onClick={() => syncFromServer(false)}>{'\u21bb'}</button>
@@ -1111,7 +1111,7 @@ export default function App() {
                     <div key={l.key} className="flex items-center justify-between py-2 border-t border-slate-500/15 gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="font-bold text-xs truncate">{l.name} {l.varLabel && `(${l.varLabel})`}</div>
-                        <div className="text-[11px] opacity-70">{inr(l.price)} × {l.qty} = <b>{inr(l.qty * l.price)}</b></div>
+                        <div className="text-[11px] opacity-70">{inr(l.price)} Ã— {l.qty} = <b>{inr(l.qty * l.price)}</b></div>
                       </div>
                       <div className="flex items-center gap-1">
                         <button type="button" onClick={() => setCart(p => p.map((x, i) => i === idx ? { ...x, qty: Math.max(1, x.qty - 1) } : x))} className="btn-3d !w-7 !h-7 !p-0">-</button>
@@ -1231,7 +1231,7 @@ export default function App() {
                       <label className="fld-lbl">{'\u090f\u0915\u094d\u0938\u091a\u0947\u0902\u091c \u0906\u0907\u091f\u092e'}</label>
                       <div className="flex gap-2">
                         <select className="sel-theme flex-1" value={retExItemId} onChange={e => setRetExItemId(e.target.value)}>
-                          {store.items.map(it => <option key={it.id} value={it.id}>{it.name} — {inr(it.variants?.[0]?.price ?? it.price)}</option>)}
+                          {store.items.map(it => <option key={it.id} value={it.id}>{it.name} â€” {inr(it.variants?.[0]?.price ?? it.price)}</option>)}
                         </select>
                         <button type="button" onClick={() => {
                           const it = store.items.find(x => x.id === (retExItemId || store.items[0]?.id));
@@ -1243,7 +1243,7 @@ export default function App() {
                       </div>
                       {retExCart.map((ex, i) => (
                         <div key={i} className="kv-row text-xs mt-1.5 px-2 py-1 rounded border border-slate-500/15">
-                          <span>{ex.name} × {ex.qty}</span>
+                          <span>{ex.name} Ã— {ex.qty}</span>
                           <span>{inr(ex.qty * ex.price)}</span>
                         </div>
                       ))}
@@ -1305,7 +1305,7 @@ export default function App() {
                   <div key={it.id} className="kv-row">
                     <div>
                       <div className="font-bold text-sm">{it.name}</div>
-                      <div className="text-[11px] opacity-70">Stock: {tot} {it.variants?.length ? `· ${it.variants.map(v => v.label).join(', ')}` : ''}</div>
+                      <div className="text-[11px] opacity-70">Stock: {tot} {it.variants?.length ? `Â· ${it.variants.map(v => v.label).join(', ')}` : ''}</div>
                     </div>
                     <span className="font-extrabold text-sm shrink-0" style={{ color: 'var(--pri)' }}>{inr(it.variants?.[0]?.price ?? it.price)}{it.variants?.length ? '+' : ''}</span>
                   </div>
@@ -1340,7 +1340,7 @@ export default function App() {
                 <div key={b.id} onClick={() => setSelectedBuy(b)} className="kv-row cursor-pointer">
                   <div>
                     <div className="font-bold text-sm">{b.name}</div>
-                    <div className="text-[11px] opacity-70">{fmtDate(b.date)}{b.sup ? ` · ${b.sup}` : ''}{b.contactName ? ` · ${b.contactName}` : ''}</div>
+                    <div className="text-[11px] opacity-70">{fmtDate(b.date)}{b.sup ? ` Â· ${b.sup}` : ''}{b.contactName ? ` Â· ${b.contactName}` : ''}</div>
                   </div>
                   <span className="font-extrabold text-sm shrink-0" style={{ color: 'var(--pri)' }}>{inr(b.qty * b.cost)}</span>
                 </div>
@@ -1400,7 +1400,7 @@ export default function App() {
                 <div key={r.id} onClick={() => setActiveReturnModal(r)} className="kv-row cursor-pointer">
                   <div>
                     <div className="font-bold text-sm" style={{ color: 'var(--pri)' }}>{r.no} (Ref #{r.origBillNo})</div>
-                    <div className="text-[11px] opacity-70">{fmtDate(r.date)} · {r.reason}</div>
+                    <div className="text-[11px] opacity-70">{fmtDate(r.date)} Â· {r.reason}</div>
                   </div>
                   <span className="font-extrabold text-xs text-rose-500 shrink-0">{r.netDiff < 0 ? `- ${inr(Math.abs(r.netDiff))}` : inr(r.netDiff)}</span>
                 </div>
@@ -1409,7 +1409,7 @@ export default function App() {
                 <div key={b.id} onClick={() => setActiveBillModal(b)} className="kv-row cursor-pointer">
                   <div>
                     <div className="font-bold text-sm">#{b.no} {b.name || ''}</div>
-                    <div className="text-[11px] opacity-70">{fmtDate(b.date)} · {b.mode}</div>
+                    <div className="text-[11px] opacity-70">{fmtDate(b.date)} Â· {b.mode}</div>
                   </div>
                   <span className="font-extrabold text-sm shrink-0" style={{ color: 'var(--pri)' }}>{inr(b.total)}</span>
                 </div>
@@ -1565,11 +1565,11 @@ export default function App() {
             <div className="drawer-handle" />
             <div className="receipt-paper">
               <div className="text-center font-extrabold text-base">{activeUser.shopName || '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928'}</div>
-              <div className="text-center text-xs text-slate-500">Bill #{activeBillModal.no} · {fmtDate(activeBillModal.date)}</div>
+              <div className="text-center text-xs text-slate-500">Bill #{activeBillModal.no} Â· {fmtDate(activeBillModal.date)}</div>
               <hr />
               {activeBillModal.lines.map((l, i) => (
                 <div key={i} className="kv-row text-xs">
-                  <span>{l.name} {l.varLabel && `(${l.varLabel})`} × {l.qty}</span>
+                  <span>{l.name} {l.varLabel && `(${l.varLabel})`} Ã— {l.qty}</span>
                   <b>{inr(l.qty * l.price)}</b>
                 </div>
               ))}
@@ -1607,7 +1607,7 @@ export default function App() {
             <div className="drawer-handle" />
             <div className="receipt-paper">
               <div className="text-center font-extrabold text-base">{activeReturnModal.no} (Ref #{activeReturnModal.origBillNo})</div>
-              <div className="text-center text-xs text-slate-500">{fmtDate(activeReturnModal.date)} · {activeReturnModal.reason}</div>
+              <div className="text-center text-xs text-slate-500">{fmtDate(activeReturnModal.date)} Â· {activeReturnModal.reason}</div>
               <hr />
               <div className="kv-row text-xs"><span>Credit</span><b>{inr(activeReturnModal.retCredit)}</b></div>
               <div className="kv-row text-xs"><span>Exchange</span><b>{inr(activeReturnModal.exTotal)}</b></div>
@@ -1629,13 +1629,13 @@ export default function App() {
             <h3 className="font-extrabold text-base mb-2">{'\u0916\u0930\u0940\u0926 \u0914\u0930 \u0938\u092a\u094d\u0932\u093e\u092f\u0930 \u0935\u093f\u0935\u0930\u0923'}</h3>
             <div className="space-y-1 text-xs">
               <div className="kv-row"><span className="opacity-70">{'\u0906\u0907\u091f\u092e'}</span><b className="text-right">{selectedBuy.name}</b></div>
-              <div className="kv-row"><span className="opacity-70">{'\u092e\u093e\u0924\u094d\u0930\u093e × \u0930\u0947\u091f'}</span><b className="text-right">{selectedBuy.qty} × {inr(selectedBuy.cost)} = {inr(selectedBuy.qty * selectedBuy.cost)}</b></div>
-              <div className="kv-row"><span className="opacity-70">{'\u090f\u091c\u0947\u0902\u0938\u0940'}</span><b className="text-right">{selectedBuy.sup || '—'}</b></div>
-              <div className="kv-row"><span className="opacity-70">{'\u0938\u0902\u092a\u0930\u094d\u0915 \u0935\u094d\u092f\u0915\u094d\u0924\u093f'}</span><b className="text-right">{selectedBuy.contactName || '—'}</b></div>
+              <div className="kv-row"><span className="opacity-70">{'\u092e\u093e\u0924\u094d\u0930\u093e Ã— \u0930\u0947\u091f'}</span><b className="text-right">{selectedBuy.qty} Ã— {inr(selectedBuy.cost)} = {inr(selectedBuy.qty * selectedBuy.cost)}</b></div>
+              <div className="kv-row"><span className="opacity-70">{'\u090f\u091c\u0947\u0902\u0938\u0940'}</span><b className="text-right">{selectedBuy.sup || 'â€”'}</b></div>
+              <div className="kv-row"><span className="opacity-70">{'\u0938\u0902\u092a\u0930\u094d\u0915 \u0935\u094d\u092f\u0915\u094d\u0924\u093f'}</span><b className="text-right">{selectedBuy.contactName || 'â€”'}</b></div>
               <div className="kv-row">
                 <span className="opacity-70">{'\u092e\u094b\u092c\u093e\u0907\u0932'}</span>
                 <div className="flex items-center gap-2">
-                  <b>{selectedBuy.contactPhone || '—'}</b>
+                  <b>{selectedBuy.contactPhone || 'â€”'}</b>
                   {selectedBuy.contactPhone && <a href={`tel:${selectedBuy.contactPhone}`} className="btn-3d btn-call !py-1 !px-2.5 text-xs">{'\u0915\u0949\u0932'}</a>}
                 </div>
               </div>
