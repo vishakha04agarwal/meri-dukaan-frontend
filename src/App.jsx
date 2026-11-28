@@ -1,3 +1,6 @@
+// === MERI DUKAAN AUDIO POLISH START ===
+import "./lib/dukaanAudio.js";
+// === MERI DUKAAN AUDIO POLISH END ===
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
