@@ -1637,6 +1637,7 @@ export default function App() {
           </div>
         )}
 
+        
         {tab === 'set' && (
           <div className="space-y-3">
             <div className="card-3d space-y-2 text-xs">
@@ -1787,8 +1788,6 @@ export default function App() {
             </div>
           </div>
         )}
-
-        
       </main>
 
       {tab === 'bill' && billMode === 'sale' && cart.length > 0 && (
