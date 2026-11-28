@@ -1,7 +1,7 @@
 {
   "name": "Meri Dukaan",
   "short_name": "Meri Dukaan",
-  "description": "Meri Dukaan Billing, Stock & Storefront PWA",
+  "description": "Multi-Shop Billing, Staff Access, Daily 12 AM Auto-Logout & Stock PWA",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f5f9",

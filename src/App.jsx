@@ -7,63 +7,139 @@ import {
   Package,
   Receipt,
   BarChart3,
+  Users,
   Sun,
   Moon,
+  LogOut,
   CheckCircle2,
   Trash2,
-  Search
+  Link2,
+  Copy,
+  KeyRound,
+  ShieldCheck
 } from 'lucide-react';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
 
-const INITIAL_ITEMS = [
-  { id: 'item-necklace', name: 'Necklace', price: 1499, stock: 18, featured: true },
-  { id: 'item-bangles', name: 'Designer Bangles', price: 799, stock: 24, featured: false },
-  { id: 'item-earrings', name: 'Jhumka Earrings', price: 549, stock: 30, featured: false },
-  { id: 'item-giftbox', name: 'Bridal Gift Box', price: 999, stock: 12, featured: false }
+const STORAGE_KEYS = {
+  SHOPS: 'md_multi_shops_v2',
+  ACTIVE_SESSION: 'md_active_session_v2',
+  STORE_DATA: 'md_store_data_v2'
+};
+
+const DEFAULT_PERMISSIONS = {
+  canBill: true,
+  canViewItems: true,
+  canManageItems: false,
+  canViewSummary: false,
+  canManageStaff: false
+};
+
+const DEFAULT_ITEMS = [
+  { id: 'item-necklace', name: 'Necklace', price: 1499, stock: 18 },
+  { id: 'item-bangles', name: 'Designer Bangles', price: 799, stock: 24 },
+  { id: 'item-earrings', name: 'Jhumka Earrings', price: 549, stock: 30 },
+  { id: 'item-giftbox', name: 'Bridal Gift Box', price: 999, stock: 12 }
 ];
 
 const inr = (n) => '₹' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN');
 
+function normalizePhone(raw) {
+  return String(raw || '').replace(/\D/g, '').slice(-10);
+}
+
+function getTodayDateKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function createInitialStoreData(shopId) {
+  return {
+    [shopId]: {
+      items: DEFAULT_ITEMS,
+      bills: [],
+      staff: [],
+      invites: []
+    }
+  };
+}
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
 export default function App() {
-  const [tab, setTab] = useState('bill');
   const [darkMode, setDarkMode] = useState(false);
   const [apiConnected, setApiConnected] = useState(false);
 
-  const [items, setItems] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('md_items_v1') || 'null');
-      return Array.isArray(saved) && saved.length ? saved : INITIAL_ITEMS;
-    } catch {
-      return INITIAL_ITEMS;
+  const [shops, setShops] = useState(() => loadJson(STORAGE_KEYS.SHOPS, []));
+  const [storeData, setStoreData] = useState(() => loadJson(STORAGE_KEYS.STORE_DATA, {}));
+  const [session, setSession] = useState(() => {
+    const saved = loadJson(STORAGE_KEYS.ACTIVE_SESSION, null);
+    if (!saved) return null;
+    if (saved.loginDateKey !== getTodayDateKey()) {
+      return null;
     }
+    return saved;
   });
 
+  const [authScreen, setAuthScreen] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('invite')) return 'staff_invite_reg';
+    return 'owner_login';
+  });
+
+  const [regShopName, setRegShopName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+
+  const [loginRoleTab, setLoginRoleTab] = useState('owner');
+  const [loginPhone, setLoginPhone] = useState('');
+  const [loginMethod, setLoginMethod] = useState('password');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [enteredOtp, setEnteredOtp] = useState('');
+
+  const [inviteCodeInput, setInviteCodeInput] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('invite') || '';
+  });
+  const [staffRegPassword, setStaffRegPassword] = useState('');
+  const [staffRegConfirmPassword, setStaffRegConfirmPassword] = useState('');
+
+  const [staffNameInput, setStaffNameInput] = useState('');
+  const [staffPhoneInput, setStaffPhoneInput] = useState('');
+  const [staffPerms, setStaffPerms] = useState(DEFAULT_PERMISSIONS);
+  const [lastCreatedInviteLink, setLastCreatedInviteLink] = useState('');
+
+  const [tab, setTab] = useState('bill');
   const [cart, setCart] = useState([]);
-  const [bills, setBills] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('md_bills_v1') || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
-
   const [search, setSearch] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [discount, setDiscount] = useState(0);
   const [paymentMode, setPaymentMode] = useState('Cash');
-
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
   const [newStock, setNewStock] = useState('10');
+
+  const [authError, setAuthError] = useState('');
+  const [authInfo, setAuthInfo] = useState('');
   const [toast, setToast] = useState('');
 
   const notify = (msg) => {
     setToast(msg);
     window.clearTimeout(window.__mdToastTimer);
-    window.__mdToastTimer = window.setTimeout(() => setToast(''), 2600);
+    window.__mdToastTimer = window.setTimeout(() => setToast(''), 2800);
   };
 
   useEffect(() => {
@@ -71,12 +147,20 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
-    localStorage.setItem('md_items_v1', JSON.stringify(items));
-  }, [items]);
+    localStorage.setItem(STORAGE_KEYS.SHOPS, JSON.stringify(shops));
+  }, [shops]);
 
   useEffect(() => {
-    localStorage.setItem('md_bills_v1', JSON.stringify(bills));
-  }, [bills]);
+    localStorage.setItem(STORAGE_KEYS.STORE_DATA, JSON.stringify(storeData));
+  }, [storeData]);
+
+  useEffect(() => {
+    if (session) {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(session));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+    }
+  }, [session]);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/health`)
@@ -85,18 +169,413 @@ export default function App() {
       .catch(() => setApiConnected(false));
   }, []);
 
-  const necklaceItem = useMemo(
-    () => items.find((i) => i.name.toLowerCase() === 'necklace') || INITIAL_ITEMS[0],
-    [items]
-  );
+  useEffect(() => {
+    if (!session) return;
+    const timer = window.setInterval(() => {
+      if (session.loginDateKey !== getTodayDateKey()) {
+        setSession(null);
+        setCart([]);
+        setAuthInfo('रात 12:00 बजे दैनिक ऑटो-लॉगआउट लागू हो गया है। कृपया दोबारा लॉगिन करें।');
+        notify('रात 12:00 AM ऑटो-लॉगआउट: कृपया दोबारा लॉगिन करें');
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [session]);
+
+  const activeShop = useMemo(() => {
+    if (!session) return null;
+    return shops.find((s) => s.id === session.shopId) || null;
+  }, [session, shops]);
+
+  const activeShopData = useMemo(() => {
+    if (!activeShop) {
+      return { items: DEFAULT_ITEMS, bills: [], staff: [], invites: [] };
+    }
+    return storeData[activeShop.id] || {
+      items: DEFAULT_ITEMS,
+      bills: [],
+      staff: [],
+      invites: []
+    };
+  }, [activeShop, storeData]);
+
+  const currentPermissions = useMemo(() => {
+    if (!session) return DEFAULT_PERMISSIONS;
+    if (session.role === 'owner') {
+      return {
+        canBill: true,
+        canViewItems: true,
+        canManageItems: true,
+        canViewSummary: true,
+        canManageStaff: true
+      };
+    }
+    return { ...DEFAULT_PERMISSIONS, ...(session.permissions || {}) };
+  }, [session]);
+
+  useEffect(() => {
+    if (!session) return;
+    if (tab === 'bill' && !currentPermissions.canBill) {
+      if (currentPermissions.canViewItems) setTab('items');
+      else if (currentPermissions.canViewSummary) setTab('summary');
+      else if (currentPermissions.canManageStaff) setTab('staff');
+    } else if (tab === 'items' && !currentPermissions.canViewItems) {
+      setTab(currentPermissions.canBill ? 'bill' : 'summary');
+    } else if (tab === 'summary' && !currentPermissions.canViewSummary) {
+      setTab(currentPermissions.canBill ? 'bill' : 'items');
+    } else if (tab === 'staff' && !currentPermissions.canManageStaff) {
+      setTab(currentPermissions.canBill ? 'bill' : 'items');
+    }
+  }, [session, tab, currentPermissions]);
+
+  function updateShopBucket(shopId, updater) {
+    setStoreData((prev) => {
+      const current = prev[shopId] || {
+        items: DEFAULT_ITEMS,
+        bills: [],
+        staff: [],
+        invites: []
+      };
+      return {
+        ...prev,
+        [shopId]: updater(current)
+      };
+    });
+  }
+
+  function handleOwnerRegister(e) {
+    e.preventDefault();
+    setAuthError('');
+    setAuthInfo('');
+
+    const cleanShopName = regShopName.trim();
+    const cleanPhone = normalizePhone(regPhone);
+    const cleanPassword = regPassword.trim();
+
+    if (!cleanShopName) {
+      return setAuthError('कृपया दुकान का नाम डालें।');
+    }
+    if (cleanPhone.length !== 10) {
+      return setAuthError('कृपया 10 अंकों का वैध मोबाइल नंबर डालें।');
+    }
+    if (cleanPassword.length < 4) {
+      return setAuthError('पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।');
+    }
+
+    const phoneExists = shops.some((s) => normalizePhone(s.ownerPhone) === cleanPhone);
+    if (phoneExists) {
+      return setAuthError('यह मोबाइल नंबर पहले से रजिस्टर्ड है। कृपया लॉगिन करें।');
+    }
+
+    const shopExists = shops.some(
+      (s) => s.shopName.trim().toLowerCase() === cleanShopName.toLowerCase()
+    );
+    if (shopExists) {
+      return setAuthError('यह दुकान का नाम पहले से रजिस्टर्ड है। कृपया दूसरा नाम डालें या लॉगिन करें।');
+    }
+
+    const newShop = {
+      id: `shop-${Date.now()}`,
+      shopName: cleanShopName,
+      ownerPhone: cleanPhone,
+      ownerPassword: cleanPassword,
+      createdAt: new Date().toLocaleString('en-IN')
+    };
+
+    setShops((prev) => [...prev, newShop]);
+    setStoreData((prev) => ({
+      ...prev,
+      ...createInitialStoreData(newShop.id)
+    }));
+
+    setRegShopName('');
+    setRegPhone('');
+    setRegPassword('');
+    setAuthScreen('owner_login');
+    setLoginRoleTab('owner');
+    setLoginPhone(cleanPhone);
+    setAuthInfo(`"${cleanShopName}" रजिस्टर हो गई है। अब मोबाइल नंबर से लॉगिन करें।`);
+    notify('दुकान सफलतापूर्वक रजिस्टर हो गई');
+  }
+
+  function handleSendOtp() {
+    setAuthError('');
+    setAuthInfo('');
+    const cleanPhone = normalizePhone(loginPhone);
+    if (cleanPhone.length !== 10) {
+      return setAuthError('OTP भेजने के लिए 10 अंकों का मोबाइल नंबर डालें।');
+    }
+
+    if (loginRoleTab === 'owner') {
+      const foundShop = shops.find((s) => normalizePhone(s.ownerPhone) === cleanPhone);
+      if (!foundShop) {
+        return setAuthError('यह मोबाइल नंबर किसी रजिस्टर्ड दुकान के मालिक से मेल नहीं खाता।');
+      }
+    } else {
+      let matched = false;
+      for (const s of shops) {
+        const bucket = storeData[s.id];
+        if (bucket?.staff?.some((st) => normalizePhone(st.phone) === cleanPhone && st.active !== false)) {
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        return setAuthError('यह मोबाइल नंबर किसी सक्रिय स्टाफ अकाउंट से मेल नहीं खाता।');
+      }
+    }
+
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    setGeneratedOtp(otp);
+    setEnteredOtp(otp);
+    setAuthInfo(`OTP जनरेट हो गया है (Demo OTP: ${otp})। लॉगिन दबाएँ।`);
+  }
+
+  function handleLoginSubmit(e) {
+    e.preventDefault();
+    setAuthError('');
+    setAuthInfo('');
+
+    const cleanPhone = normalizePhone(loginPhone);
+    if (cleanPhone.length !== 10) {
+      return setAuthError('कृपया 10 अंकों का मोबाइल नंबर डालें।');
+    }
+
+    if (loginRoleTab === 'owner') {
+      const foundShop = shops.find((s) => normalizePhone(s.ownerPhone) === cleanPhone);
+      if (!foundShop) {
+        return setAuthError('यह मोबाइल नंबर रजिस्टर्ड नहीं है। कृपया पहले रजिस्ट्रेशन करें।');
+      }
+
+      if (loginMethod === 'password') {
+        if (foundShop.ownerPassword !== loginPassword) {
+          return setAuthError('गलत पासवर्ड। कृपया सही पासवर्ड डालें या OTP चुनें।');
+        }
+      } else {
+        if (!generatedOtp || enteredOtp.trim() !== generatedOtp) {
+          return setAuthError('कृपया सही OTP डालें (पहले Send OTP दबाएँ)।');
+        }
+      }
+
+      setSession({
+        role: 'owner',
+        shopId: foundShop.id,
+        shopName: foundShop.shopName,
+        phone: foundShop.ownerPhone,
+        userName: 'Owner',
+        permissions: {
+          canBill: true,
+          canViewItems: true,
+          canManageItems: true,
+          canViewSummary: true,
+          canManageStaff: true
+        },
+        loginDateKey: getTodayDateKey(),
+        loginAt: new Date().toLocaleString('en-IN')
+      });
+      setTab('bill');
+      setLoginPassword('');
+      setGeneratedOtp('');
+      setEnteredOtp('');
+      notify(`${foundShop.shopName} में लॉगिन सफल (आज रात 12:00 AM तक सत्र वैध)`);
+      return;
+    }
+
+    let foundShop = null;
+    let foundStaff = null;
+
+    for (const s of shops) {
+      const bucket = storeData[s.id];
+      const staffMember = bucket?.staff?.find(
+        (st) => normalizePhone(st.phone) === cleanPhone && st.active !== false
+      );
+      if (staffMember) {
+        foundShop = s;
+        foundStaff = staffMember;
+        break;
+      }
+    }
+
+    if (!foundShop || !foundStaff) {
+      return setAuthError('स्टाफ मोबाइल नंबर नहीं मिला। मालिक से इन्वाइट लिंक लेकर पासवर्ड सेट करें।');
+    }
+
+    if (!foundStaff.password) {
+      return setAuthError('इस स्टाफ नंबर का पासवर्ड अभी सेट नहीं हुआ है। इन्वाइट लिंक से पासवर्ड बनाएँ।');
+    }
+
+    if (loginMethod === 'password') {
+      if (foundStaff.password !== loginPassword) {
+        return setAuthError('गलत स्टाफ पासवर्ड।');
+      }
+    } else {
+      if (!generatedOtp || enteredOtp.trim() !== generatedOtp) {
+        return setAuthError('कृपया सही OTP डालें (पहले Send OTP दबाएँ)।');
+      }
+    }
+
+    setSession({
+      role: 'staff',
+      shopId: foundShop.id,
+      shopName: foundShop.shopName,
+      phone: foundStaff.phone,
+      userName: foundStaff.name,
+      permissions: { ...DEFAULT_PERMISSIONS, ...(foundStaff.permissions || {}) },
+      loginDateKey: getTodayDateKey(),
+      loginAt: new Date().toLocaleString('en-IN')
+    });
+    setTab('bill');
+    setLoginPassword('');
+    setGeneratedOtp('');
+    setEnteredOtp('');
+    notify(`${foundStaff.name} (${foundShop.shopName}) लॉगिन सफल`);
+  }
+
+  function handleCreateStaffInvite(e) {
+    e.preventDefault();
+    if (!activeShop) return;
+    if (!currentPermissions.canManageStaff) {
+      return notify('आपको स्टाफ मैनेज करने का अधिकार नहीं है');
+    }
+
+    const cleanName = staffNameInput.trim();
+    const cleanPhone = normalizePhone(staffPhoneInput);
+
+    if (!cleanName) {
+      return notify('कृपया स्टाफ का नाम डालें');
+    }
+    if (cleanPhone.length !== 10) {
+      return notify('कृपया स्टाफ का 10 अंकों का मोबाइल नंबर डालें');
+    }
+    if (normalizePhone(activeShop.ownerPhone) === cleanPhone) {
+      return notify('यह नंबर दुकान मालिक का है, किसी अलग स्टाफ नंबर का उपयोग करें');
+    }
+
+    const alreadyStaff = (activeShopData.staff || []).some(
+      (st) => normalizePhone(st.phone) === cleanPhone
+    );
+    if (alreadyStaff) {
+      return notify('यह स्टाफ मोबाइल नंबर इस दुकान में पहले से जुड़ा है');
+    }
+
+    const code = `INV-${activeShop.id.slice(-5).toUpperCase()}-${cleanPhone}-${Math.floor(100 + Math.random() * 900)}`;
+    const inviteObj = {
+      code,
+      shopId: activeShop.id,
+      shopName: activeShop.shopName,
+      staffName: cleanName,
+      staffPhone: cleanPhone,
+      permissions: { ...staffPerms },
+      used: false,
+      createdAt: new Date().toLocaleString('en-IN')
+    };
+
+    updateShopBucket(activeShop.id, (bucket) => ({
+      ...bucket,
+      invites: [inviteObj, ...(bucket.invites || [])]
+    }));
+
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareLink = `${baseUrl}?invite=${encodeURIComponent(code)}`;
+    setLastCreatedInviteLink(shareLink);
+    setStaffNameInput('');
+    setStaffPhoneInput('');
+    setStaffPerms(DEFAULT_PERMISSIONS);
+    notify('स्टाफ इन्वाइट लिंक तैयार हो गई है');
+  }
+
+  function handleStaffInviteRegister(e) {
+    e.preventDefault();
+    setAuthError('');
+    setAuthInfo('');
+
+    const cleanCode = inviteCodeInput.trim();
+    const pass = staffRegPassword.trim();
+    const confirm = staffRegConfirmPassword.trim();
+
+    if (!cleanCode) {
+      return setAuthError('कृपया इन्वाइट कोड या लिंक डालें।');
+    }
+    if (pass.length < 4) {
+      return setAuthError('पासवर्ड कम से कम 4 अक्षरों का रखें।');
+    }
+    if (pass !== confirm) {
+      return setAuthError('दोनों पासवर्ड एक जैसे होने चाहिए।');
+    }
+
+    let matchedShop = null;
+    let matchedInvite = null;
+
+    for (const s of shops) {
+      const bucket = storeData[s.id];
+      const inv = bucket?.invites?.find((item) => item.code === cleanCode);
+      if (inv) {
+        matchedShop = s;
+        matchedInvite = inv;
+        break;
+      }
+    }
+
+    if (!matchedShop || !matchedInvite) {
+      return setAuthError('अमान्य इन्वाइट कोड। मालिक से सही इन्वाइट लिंक लें।');
+    }
+
+    if (matchedInvite.used) {
+      return setAuthError('यह इन्वाइट लिंक पहले ही उपयोग हो चुकी है। कृपया स्टाफ लॉगिन करें।');
+    }
+
+    const newStaffMember = {
+      id: `staff-${Date.now()}`,
+      name: matchedInvite.staffName,
+      phone: matchedInvite.staffPhone,
+      password: pass,
+      permissions: { ...DEFAULT_PERMISSIONS, ...(matchedInvite.permissions || {}) },
+      active: true,
+      joinedAt: new Date().toLocaleString('en-IN')
+    };
+
+    updateShopBucket(matchedShop.id, (bucket) => ({
+      ...bucket,
+      staff: [newStaffMember, ...(bucket.staff || [])],
+      invites: (bucket.invites || []).map((inv) =>
+        inv.code === cleanCode ? { ...inv, used: true } : inv
+      )
+    }));
+
+    setInviteCodeInput('');
+    setStaffRegPassword('');
+    setStaffRegConfirmPassword('');
+    setAuthScreen('owner_login');
+    setLoginRoleTab('staff');
+    setLoginPhone(matchedInvite.staffPhone);
+    setAuthInfo(
+      `${matchedInvite.staffName}, "${matchedShop.shopName}" के लिए आपका पासवर्ड सेट हो गया है। अब मोबाइल नंबर व पासवर्ड से लॉगिन करें।`
+    );
+    notify('स्टाफ रजिस्ट्रेशन पूरा हुआ');
+  }
+
+  function handleLogout() {
+    setSession(null);
+    setCart([]);
+    notify('लॉगआउट हो गया');
+  }
+
+  const necklaceItem = useMemo(() => {
+    const list = activeShopData.items || DEFAULT_ITEMS;
+    return list.find((i) => i.name.toLowerCase() === 'necklace') || list[0] || DEFAULT_ITEMS[0];
+  }, [activeShopData.items]);
 
   const filteredItems = useMemo(() => {
+    const list = activeShopData.items || [];
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((i) => i.name.toLowerCase().includes(q));
-  }, [items, search]);
+    if (!q) return list;
+    return list.filter((i) => i.name.toLowerCase().includes(q));
+  }, [activeShopData.items, search]);
 
   function addToCart(item) {
+    if (!currentPermissions.canBill) {
+      return notify('बिल बनाने का एक्सेस उपलब्ध नहीं है');
+    }
     setCart((prev) => {
       const idx = prev.findIndex((x) => x.itemId === item.id);
       if (idx >= 0) {
@@ -141,6 +620,10 @@ export default function App() {
 
   function handleAddItem(e) {
     e.preventDefault();
+    if (!activeShop) return;
+    if (!currentPermissions.canManageItems) {
+      return notify('नया आइटम जोड़ने का एक्सेस नहीं है');
+    }
     const trimmed = newName.trim();
     const priceNum = Number(newPrice);
     const stockNum = Number(newStock) || 0;
@@ -151,26 +634,35 @@ export default function App() {
       id: `item-${Date.now()}`,
       name: trimmed,
       price: priceNum,
-      stock: stockNum,
-      featured: false
+      stock: stockNum
     };
-    setItems((prev) => [created, ...prev]);
+    updateShopBucket(activeShop.id, (bucket) => ({
+      ...bucket,
+      items: [created, ...(bucket.items || [])]
+    }));
     setNewName('');
     setNewPrice('');
     setNewStock('10');
-    notify(`${created.name} सूची में जोड़ा गया`);
+    notify(`${created.name} ${activeShop.shopName} में जोड़ा गया`);
   }
 
   function handleSaveBill() {
+    if (!activeShop) return;
+    if (!currentPermissions.canBill) {
+      return notify('बिल सेव करने का एक्सेस नहीं है');
+    }
     if (!cart.length) {
       return notify('पहले बिल में कम से कम एक आइटम जोड़ें');
     }
+
+    const existingBills = activeShopData.bills || [];
     const bill = {
       id: `bill-${Date.now()}`,
-      billNo: bills.length + 1,
+      billNo: existingBills.length + 1,
       customerName: customerName.trim() || 'Walk-in Customer',
       customerPhone: customerPhone.trim(),
       paymentMode,
+      createdBy: `${session.userName} (${session.role === 'owner' ? 'Owner' : 'Staff'})`,
       lines: cart,
       subTotal,
       discount: Number(discount) || 0,
@@ -178,37 +670,290 @@ export default function App() {
       createdAt: new Date().toLocaleString('en-IN')
     };
 
-    setItems((prev) =>
-      prev.map((item) => {
+    updateShopBucket(activeShop.id, (bucket) => ({
+      ...bucket,
+      items: (bucket.items || []).map((item) => {
         const bought = cart.find((c) => c.itemId === item.id);
         if (!bought) return item;
         return { ...item, stock: Math.max(0, Number(item.stock) - Number(bought.qty)) };
-      })
-    );
+      }),
+      bills: [bill, ...(bucket.bills || [])]
+    }));
 
-    setBills((prev) => [bill, ...prev]);
     setCart([]);
     setCustomerName('');
     setCustomerPhone('');
     setDiscount(0);
-    notify(`Bill #${bill.billNo} सेव हो गया`);
+    notify(`Bill #${bill.billNo} (${activeShop.shopName}) सेव हो गया`);
+  }
+
+  function toggleStaffActive(staffId) {
+    if (!activeShop || !currentPermissions.canManageStaff) return;
+    updateShopBucket(activeShop.id, (bucket) => ({
+      ...bucket,
+      staff: (bucket.staff || []).map((st) =>
+        st.id === staffId ? { ...st, active: st.active === false ? true : false } : st
+      )
+    }));
+    notify('स्टाफ स्टेटस अपडेट हुआ');
   }
 
   const totalSales = useMemo(
-    () => bills.reduce((sum, b) => sum + Number(b.total || 0), 0),
-    [bills]
+    () => (activeShopData.bills || []).reduce((sum, b) => sum + Number(b.total || 0), 0),
+    [activeShopData.bills]
   );
+
+  if (!session || !activeShop) {
+    return (
+      <>
+        <header className="app-header">
+          <Store size={22} />
+          <div className="header-title-wrap">
+            <b>Meri Dukaan</b>
+            <small>Multi-Shop Login &amp; Registration • Daily 12 AM Auto-Logout</small>
+          </div>
+          <button className="hdr-icon-btn" onClick={() => setDarkMode((d) => !d)} title="Theme">
+            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+        </header>
+
+        <main className="main-wrap">
+          <div className="center-featured-wrap">
+            <div className="center-item-card">
+              <span className="center-item-badge">
+                <Gem size={28} />
+              </span>
+              <div className="center-item-title">{necklaceItem.name}</div>
+              <div className="muted">Featured Store Item • Stock: {necklaceItem.stock}</div>
+              <div className="center-item-price">{inr(necklaceItem.price)}</div>
+              <div className="muted">लॉगिन करने के बाद अपनी दुकान के बिल व स्टॉक मैनेज करें</div>
+            </div>
+          </div>
+
+          <div className="card-3d">
+            <div className="pill-row">
+              <button
+                className={`btn btn-sm ${authScreen === 'owner_login' ? 'btn-pri' : ''}`}
+                onClick={() => {
+                  setAuthScreen('owner_login');
+                  setAuthError('');
+                  setAuthInfo('');
+                }}
+              >
+                Login (Owner / Staff)
+              </button>
+              <button
+                className={`btn btn-sm ${authScreen === 'owner_register' ? 'btn-pri' : ''}`}
+                onClick={() => {
+                  setAuthScreen('owner_register');
+                  setAuthError('');
+                  setAuthInfo('');
+                }}
+              >
+                New Shop Registration
+              </button>
+              <button
+                className={`btn btn-sm ${authScreen === 'staff_invite_reg' ? 'btn-pri' : ''}`}
+                onClick={() => {
+                  setAuthScreen('staff_invite_reg');
+                  setAuthError('');
+                  setAuthInfo('');
+                }}
+              >
+                Staff Invite Register
+              </button>
+            </div>
+
+            {authError && <div className="err-text" style={{ marginBottom: 8 }}>{authError}</div>}
+            {authInfo && <div className="ok-text" style={{ marginBottom: 8 }}>{authInfo}</div>}
+
+            {authScreen === 'owner_register' && (
+              <form className="grid-gap" onSubmit={handleOwnerRegister}>
+                <div className="section-hd-left" style={{ marginBottom: 4 }}>
+                  <span className="icon-badge"><Store size={17} /></span>
+                  <span>दुकान रजिस्ट्रेशन (Unique Shop &amp; Mobile)</span>
+                </div>
+                <input
+                  className="input-field"
+                  type="text"
+                  placeholder="दुकान का नाम (Shop Name)"
+                  value={regShopName}
+                  onChange={(e) => setRegShopName(e.target.value)}
+                  required
+                />
+                <input
+                  className="input-field"
+                  type="tel"
+                  placeholder="मोबाइल नंबर (10 digit Mobile Number)"
+                  value={regPhone}
+                  onChange={(e) => setRegPhone(e.target.value)}
+                  required
+                />
+                <input
+                  className="input-field"
+                  type="password"
+                  placeholder="पासवर्ड बनाएँ (Password)"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  required
+                />
+                <button className="btn btn-pri" type="submit">
+                  Register Shop
+                </button>
+              </form>
+            )}
+
+            {authScreen === 'owner_login' && (
+              <form className="grid-gap" onSubmit={handleLoginSubmit}>
+                <div className="grid-2">
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${loginRoleTab === 'owner' ? 'btn-pri' : ''}`}
+                    onClick={() => {
+                      setLoginRoleTab('owner');
+                      setAuthError('');
+                      setGeneratedOtp('');
+                    }}
+                  >
+                    Owner Login
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${loginRoleTab === 'staff' ? 'btn-pri' : ''}`}
+                    onClick={() => {
+                      setLoginRoleTab('staff');
+                      setAuthError('');
+                      setGeneratedOtp('');
+                    }}
+                  >
+                    Staff Login
+                  </button>
+                </div>
+
+                <input
+                  className="input-field"
+                  type="tel"
+                  placeholder="मोबाइल नंबर (Mobile Number)"
+                  value={loginPhone}
+                  onChange={(e) => setLoginPhone(e.target.value)}
+                  required
+                />
+
+                <div className="grid-2">
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${loginMethod === 'password' ? 'btn-pri' : ''}`}
+                    onClick={() => setLoginMethod('password')}
+                  >
+                    Password Login
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${loginMethod === 'otp' ? 'btn-pri' : ''}`}
+                    onClick={() => setLoginMethod('otp')}
+                  >
+                    OTP Login
+                  </button>
+                </div>
+
+                {loginMethod === 'password' ? (
+                  <input
+                    className="input-field"
+                    type="password"
+                    placeholder="पासवर्ड डालें (Password)"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    required
+                  />
+                ) : (
+                  <>
+                    <button type="button" className="btn" onClick={handleSendOtp}>
+                      <KeyRound size={15} />
+                      <span>Send OTP to Mobile</span>
+                    </button>
+                    <input
+                      className="input-field"
+                      type="text"
+                      placeholder="6-digit OTP डालें"
+                      value={enteredOtp}
+                      onChange={(e) => setEnteredOtp(e.target.value)}
+                      required
+                    />
+                  </>
+                )}
+
+                <button className="btn btn-pri" type="submit">
+                  Login ({loginRoleTab === 'owner' ? 'Owner' : 'Staff'})
+                </button>
+                <div className="muted">
+                  नोट: हर दिन रात 12:00 AM बजे ऑटो-लॉगआउट होता है।
+                </div>
+              </form>
+            )}
+
+            {authScreen === 'staff_invite_reg' && (
+              <form className="grid-gap" onSubmit={handleStaffInviteRegister}>
+                <div className="section-hd-left" style={{ marginBottom: 4 }}>
+                  <span className="icon-badge"><Link2 size={17} /></span>
+                  <span>स्टाफ इन्वाइट रजिस्ट्रेशन (Set Password)</span>
+                </div>
+                <input
+                  className="input-field"
+                  type="text"
+                  placeholder="Invite Code (INV-... या लिंक से अपने आप भर जाएगा)"
+                  value={inviteCodeInput}
+                  onChange={(e) => setInviteCodeInput(e.target.value)}
+                  required
+                />
+                <input
+                  className="input-field"
+                  type="password"
+                  placeholder="अपना नया पासवर्ड बनाएँ (Password)"
+                  value={staffRegPassword}
+                  onChange={(e) => setStaffRegPassword(e.target.value)}
+                  required
+                />
+                <input
+                  className="input-field"
+                  type="password"
+                  placeholder="पासवर्ड दोबारा डालें (Confirm Password)"
+                  value={staffRegConfirmPassword}
+                  onChange={(e) => setStaffRegConfirmPassword(e.target.value)}
+                  required
+                />
+                <button className="btn btn-pri" type="submit">
+                  Complete Staff Registration
+                </button>
+              </form>
+            )}
+          </div>
+        </main>
+
+        {toast && (
+          <div className="toast-banner">
+            <CheckCircle2 size={16} />
+            <span>{toast}</span>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
       <header className="app-header">
         <Store size={22} />
         <div className="header-title-wrap">
-          <b>Meri Dukaan</b>
-          <small>{apiConnected ? 'Backend Connected' : 'Storefront Ready'} • {API_BASE}</small>
+          <b>{activeShop.shopName}</b>
+          <small>
+            {session.role === 'owner' ? 'Owner' : `Staff: ${session.userName}`} • {apiConnected ? 'API Live' : API_BASE}
+          </small>
         </div>
         <button className="hdr-icon-btn" onClick={() => setDarkMode((d) => !d)} title="Theme">
           {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
+        <button className="hdr-icon-btn" onClick={handleLogout} title="Logout">
+          <LogOut size={16} />
         </button>
       </header>
 
@@ -221,20 +966,22 @@ export default function App() {
             <div className="center-item-title">{necklaceItem.name}</div>
             <div className="muted">Available Stock: {necklaceItem.stock}</div>
             <div className="center-item-price">{inr(necklaceItem.price)}</div>
-            <button className="btn btn-pri" style={{ width: '100%' }} onClick={() => addToCart(necklaceItem)}>
-              <Plus size={16} />
-              <span>Add Necklace to Bill</span>
-            </button>
+            {currentPermissions.canBill && (
+              <button className="btn btn-pri" style={{ width: '100%' }} onClick={() => addToCart(necklaceItem)}>
+                <Plus size={16} />
+                <span>Add Necklace to Bill</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {tab === 'bill' && (
+        {tab === 'bill' && currentPermissions.canBill && (
           <>
             <div className="card-3d">
               <div className="section-hd">
                 <span className="section-hd-left">
                   <span className="icon-badge"><ShoppingCart size={17} /></span>
-                  <span>Current Bill</span>
+                  <span>Current Bill ({activeShop.shopName})</span>
                 </span>
                 <span className="muted">{cart.length} item(s)</span>
               </div>
@@ -318,20 +1065,20 @@ export default function App() {
               )}
             </div>
 
-            {bills.length > 0 && (
+            {(activeShopData.bills || []).length > 0 && (
               <div className="card-3d">
                 <div className="section-hd">
                   <span className="section-hd-left">
                     <span className="icon-badge"><Receipt size={17} /></span>
-                    <span>Recent Bills</span>
+                    <span>Recent Bills ({activeShop.shopName})</span>
                   </span>
-                  <span className="muted">{bills.length} saved</span>
+                  <span className="muted">{activeShopData.bills.length} saved</span>
                 </div>
-                {bills.slice(0, 5).map((b) => (
+                {activeShopData.bills.slice(0, 5).map((b) => (
                   <div key={b.id} className="list-row">
                     <div>
                       <b>Bill #{b.billNo} • {b.customerName}</b>
-                      <div className="muted">{b.createdAt} • {b.paymentMode}</div>
+                      <div className="muted">{b.createdAt} • {b.paymentMode} • {b.createdBy}</div>
                     </div>
                     <b>{inr(b.total)}</b>
                   </div>
@@ -341,52 +1088,54 @@ export default function App() {
           </>
         )}
 
-        {tab === 'items' && (
+        {tab === 'items' && currentPermissions.canViewItems && (
           <>
-            <div className="card-3d">
-              <div className="section-hd">
-                <span className="section-hd-left">
-                  <span className="icon-badge"><Plus size={17} /></span>
-                  <span>Add New Item</span>
-                </span>
-              </div>
-              <form className="grid-gap" onSubmit={handleAddItem}>
-                <input
-                  className="input-field"
-                  placeholder="Item Name (e.g. Ring, Payal)"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                />
-                <div className="grid-2">
-                  <input
-                    className="input-field"
-                    type="number"
-                    min="1"
-                    placeholder="Price (₹)"
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(e.target.value)}
-                  />
-                  <input
-                    className="input-field"
-                    type="number"
-                    min="0"
-                    placeholder="Stock"
-                    value={newStock}
-                    onChange={(e) => setNewStock(e.target.value)}
-                  />
+            {currentPermissions.canManageItems && (
+              <div className="card-3d">
+                <div className="section-hd">
+                  <span className="section-hd-left">
+                    <span className="icon-badge"><Plus size={17} /></span>
+                    <span>Add New Item ({activeShop.shopName})</span>
+                  </span>
                 </div>
-                <button className="btn btn-pri" type="submit">Add to Store</button>
-              </form>
-            </div>
+                <form className="grid-gap" onSubmit={handleAddItem}>
+                  <input
+                    className="input-field"
+                    placeholder="Item Name (e.g. Ring, Payal)"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                  />
+                  <div className="grid-2">
+                    <input
+                      className="input-field"
+                      type="number"
+                      min="1"
+                      placeholder="Price (₹)"
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value)}
+                    />
+                    <input
+                      className="input-field"
+                      type="number"
+                      min="0"
+                      placeholder="Stock"
+                      value={newStock}
+                      onChange={(e) => setNewStock(e.target.value)}
+                    />
+                  </div>
+                  <button className="btn btn-pri" type="submit">Add to {activeShop.shopName}</button>
+                </form>
+              </div>
+            )}
 
             <div className="card-3d">
               <div className="section-hd">
                 <span className="section-hd-left">
                   <span className="icon-badge"><Package size={17} /></span>
-                  <span>Store Items</span>
+                  <span>Store Items ({activeShop.shopName})</span>
                 </span>
               </div>
-              <div style={{ position: 'relative', marginBottom: 8 }}>
+              <div style={{ marginBottom: 8 }}>
                 <input
                   className="input-field"
                   placeholder="Search item..."
@@ -400,21 +1149,148 @@ export default function App() {
                     <b>{item.name}</b>
                     <div className="muted">{inr(item.price)} • Stock: {item.stock}</div>
                   </div>
-                  <button className="btn btn-sm btn-pri" onClick={() => addToCart(item)}>
-                    + Bill
-                  </button>
+                  {currentPermissions.canBill && (
+                    <button className="btn btn-sm btn-pri" onClick={() => addToCart(item)}>
+                      + Bill
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           </>
         )}
 
-        {tab === 'summary' && (
+        {tab === 'staff' && currentPermissions.canManageStaff && (
+          <>
+            <div className="card-3d">
+              <div className="section-hd">
+                <span className="section-hd-left">
+                  <span className="icon-badge"><Users size={17} /></span>
+                  <span>Add Staff &amp; Generate Invite Link</span>
+                </span>
+              </div>
+              <form className="grid-gap" onSubmit={handleCreateStaffInvite}>
+                <input
+                  className="input-field"
+                  placeholder="स्टाफ का नाम (Staff Name)"
+                  value={staffNameInput}
+                  onChange={(e) => setStaffNameInput(e.target.value)}
+                  required
+                />
+                <input
+                  className="input-field"
+                  type="tel"
+                  placeholder="स्टाफ मोबाइल नंबर (10 digits)"
+                  value={staffPhoneInput}
+                  onChange={(e) => setStaffPhoneInput(e.target.value)}
+                  required
+                />
+
+                <div className="muted" style={{ marginTop: 4 }}>Rights / Access Toggles:</div>
+                <label className="toggle-row">
+                  <span>Billing Access (बिल बनाना)</span>
+                  <input
+                    type="checkbox"
+                    checked={staffPerms.canBill}
+                    onChange={(e) => setStaffPerms((p) => ({ ...p, canBill: e.target.checked }))}
+                  />
+                </label>
+                <label className="toggle-row">
+                  <span>View Items &amp; Stock (आइटम देखना)</span>
+                  <input
+                    type="checkbox"
+                    checked={staffPerms.canViewItems}
+                    onChange={(e) => setStaffPerms((p) => ({ ...p, canViewItems: e.target.checked }))}
+                  />
+                </label>
+                <label className="toggle-row">
+                  <span>Add / Manage Items (नया आइटम जोड़ना)</span>
+                  <input
+                    type="checkbox"
+                    checked={staffPerms.canManageItems}
+                    onChange={(e) => setStaffPerms((p) => ({ ...p, canManageItems: e.target.checked }))}
+                  />
+                </label>
+                <label className="toggle-row">
+                  <span>View Summary &amp; Sales (सेल्स समरी देखना)</span>
+                  <input
+                    type="checkbox"
+                    checked={staffPerms.canViewSummary}
+                    onChange={(e) => setStaffPerms((p) => ({ ...p, canViewSummary: e.target.checked }))}
+                  />
+                </label>
+                <label className="toggle-row">
+                  <span>Manage Staff (स्टाफ मैनेज करना)</span>
+                  <input
+                    type="checkbox"
+                    checked={staffPerms.canManageStaff}
+                    onChange={(e) => setStaffPerms((p) => ({ ...p, canManageStaff: e.target.checked }))}
+                  />
+                </label>
+
+                <button className="btn btn-pri" type="submit">
+                  Generate Staff Invite Link
+                </button>
+              </form>
+
+              {lastCreatedInviteLink && (
+                <div className="invite-box">
+                  <div className="muted">Share this link with Staff to set password:</div>
+                  <div style={{ marginTop: 4 }}><b>{lastCreatedInviteLink}</b></div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-pri"
+                    style={{ marginTop: 8 }}
+                    onClick={() => {
+                      navigator.clipboard?.writeText(lastCreatedInviteLink);
+                      notify('Invite लिंक कॉपी हो गई');
+                    }}
+                  >
+                    <Copy size={14} />
+                    <span>Copy Invite Link</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="card-3d">
+              <div className="section-hd">
+                <span className="section-hd-left">
+                  <span className="icon-badge"><ShieldCheck size={17} /></span>
+                  <span>Staff Members ({activeShop.shopName})</span>
+                </span>
+              </div>
+              {(activeShopData.staff || []).length === 0 ? (
+                <div className="muted">अभी कोई स्टाफ नहीं जुड़ा है।</div>
+              ) : (
+                activeShopData.staff.map((st) => (
+                  <div key={st.id} className="list-row">
+                    <div>
+                      <b>{st.name} ({st.phone})</b>
+                      <div className="muted">
+                        Bill: {st.permissions?.canBill ? 'Yes' : 'No'} • Items: {st.permissions?.canViewItems ? 'Yes' : 'No'} • Add Item: {st.permissions?.canManageItems ? 'Yes' : 'No'} • Summary: {st.permissions?.canViewSummary ? 'Yes' : 'No'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => toggleStaffActive(st.id)}
+                    >
+                      {st.active === false ? 'Disabled' : 'Active'}
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
+
+        {tab === 'summary' && currentPermissions.canViewSummary && (
           <div className="card-3d">
             <div className="section-hd">
               <span className="section-hd-left">
                 <span className="icon-badge"><BarChart3 size={17} /></span>
-                <span>Store Summary</span>
+                <span>Store Summary ({activeShop.shopName})</span>
               </span>
             </div>
             <div className="kpi-grid">
@@ -424,15 +1300,15 @@ export default function App() {
               </div>
               <div className="kpi-box">
                 <span className="muted">Bills Created</span>
-                <b>{bills.length}</b>
+                <b>{(activeShopData.bills || []).length}</b>
               </div>
               <div className="kpi-box">
                 <span className="muted">Total Items</span>
-                <b>{items.length}</b>
+                <b>{(activeShopData.items || []).length}</b>
               </div>
               <div className="kpi-box">
-                <span className="muted">API Base URL</span>
-                <b style={{ fontSize: 13, wordBreak: 'break-all' }}>{API_BASE}</b>
+                <span className="muted">Active Shop</span>
+                <b style={{ fontSize: 14 }}>{activeShop.shopName}</b>
               </div>
             </div>
           </div>
@@ -440,18 +1316,30 @@ export default function App() {
       </main>
 
       <nav className="bottom-nav">
-        <button className={tab === 'bill' ? 'on' : ''} onClick={() => setTab('bill')}>
-          <Receipt size={20} />
-          <span>Bill</span>
-        </button>
-        <button className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
-          <Package size={20} />
-          <span>Items</span>
-        </button>
-        <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>
-          <BarChart3 size={20} />
-          <span>Summary</span>
-        </button>
+        {currentPermissions.canBill && (
+          <button className={tab === 'bill' ? 'on' : ''} onClick={() => setTab('bill')}>
+            <Receipt size={20} />
+            <span>Bill</span>
+          </button>
+        )}
+        {currentPermissions.canViewItems && (
+          <button className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
+            <Package size={20} />
+            <span>Items</span>
+          </button>
+        )}
+        {currentPermissions.canManageStaff && (
+          <button className={tab === 'staff' ? 'on' : ''} onClick={() => setTab('staff')}>
+            <Users size={20} />
+            <span>Staff</span>
+          </button>
+        )}
+        {currentPermissions.canViewSummary && (
+          <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>
+            <BarChart3 size={20} />
+            <span>Summary</span>
+          </button>
+        )}
       </nav>
 
       {toast && (
