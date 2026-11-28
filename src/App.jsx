@@ -172,6 +172,8 @@ export default function App() {
 
   const [stockQ, setStockQ] = useState('');
   const [stockFilter, setStockFilter] = useState('all');
+  const [agencyShortlist, setAgencyShortlist] = useState('all');
+  const [productShortlist, setProductShortlist] = useState('all');
   const [newItemForm, setNewItemForm] = useState({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', varLabel: '', varPrice: '', varStock: '' });
   const [buyForm, setBuyForm] = useState({ itemId: '', qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
   const [selectedBuy, setSelectedBuy] = useState(null);
@@ -188,7 +190,7 @@ export default function App() {
     shopWhatsapp: '',
     upiId: '',
     qrDataUrl: '',
-    iconKey: 'store'
+    shopIconDataUrl: ''
   });
   const [joinInviteForm, setJoinInviteForm] = useState({ code: '', password: '' });
 
@@ -220,14 +222,15 @@ export default function App() {
 
   useEffect(() => {
     if (session) {
+      const autoPhone = normPhone(session.shopPhone || session.phone || session.owner_phone || '');
       setShopSettingsForm(prev => ({
         ...prev,
-        shopName: session.shopName || '',
-        shopPhone: session.shopPhone || session.phone || '',
-        shopWhatsapp: session.shopWhatsapp || session.whatsapp || session.phone || '',
-        upiId: session.upiId || '',
-        qrDataUrl: session.qrDataUrl || localStorage.getItem('meridukaan_custom_qr') || '',
-        iconKey: session.iconKey || localStorage.getItem('meridukaan_shop_icon') || 'store'
+        shopName: session.shopName || session.shop_name || prev.shopName || '',
+        shopPhone: autoPhone || prev.shopPhone || '',
+        shopWhatsapp: normPhone(session.shopWhatsapp || session.whatsapp || '') || autoPhone || prev.shopWhatsapp || '',
+        upiId: session.upiId ?? session.upi_id ?? prev.upiId ?? '',
+        qrDataUrl: session.qrDataUrl ?? localStorage.getItem('meridukaan_custom_qr') ?? prev.qrDataUrl ?? '',
+        shopIconDataUrl: session.shopIconDataUrl ?? localStorage.getItem('meridukaan_shop_icon_img') ?? prev.shopIconDataUrl ?? ''
       }));
     }
   }, [session]);
@@ -518,19 +521,43 @@ export default function App() {
 
   const handleSaveShopSettings = async (e) => {
     e.preventDefault();
-    if (shopSettingsForm.shopName.trim().length < 2) return showToast('Enter shop name');
-    const updated = { ...session, shopName: shopSettingsForm.shopName.trim(), upiId: shopSettingsForm.upiId.trim() };
+    const nextName = (shopSettingsForm.shopName || activeUser.shopName || '').trim();
+    if (nextName.length < 2) return showToast(tr('दुकान का नाम डालें', 'Enter shop name'));
+    const cleanPhone = normPhone(shopSettingsForm.shopPhone || activeUser.phone || '');
+    const cleanWa = normPhone(shopSettingsForm.shopWhatsapp || cleanPhone);
+    const cleanUpi = (shopSettingsForm.upiId || '').trim();
+    const updated = {
+      ...session,
+      shopName: nextName,
+      phone: cleanPhone || session?.phone || '',
+      shopPhone: cleanPhone,
+      shopWhatsapp: cleanWa,
+      upiId: cleanUpi,
+      qrDataUrl: shopSettingsForm.qrDataUrl || '',
+      shopIconDataUrl: shopSettingsForm.shopIconDataUrl || ''
+    };
     setSession(updated);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch {}
+    try {
+      if (shopSettingsForm.qrDataUrl) localStorage.setItem('meridukaan_custom_qr', shopSettingsForm.qrDataUrl);
+      else localStorage.removeItem('meridukaan_custom_qr');
+      if (shopSettingsForm.shopIconDataUrl) localStorage.setItem('meridukaan_shop_icon_img', shopSettingsForm.shopIconDataUrl);
+      else localStorage.removeItem('meridukaan_shop_icon_img');
+    } catch {}
+
     if (token) {
-      const res = await fetch(`${API_BASE}/api/shop`, {
+      fetch(`${API_BASE}/api/shop`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ shopName: updated.shopName, upiId: updated.upiId })
-      }).catch(() => null);
-      if (res && !res.ok) return showToast('Save failed');
+        body: JSON.stringify({
+          shopName: nextName,
+          shopPhone: cleanPhone,
+          shopWhatsapp: cleanWa,
+          upiId: cleanUpi
+        })
+      }).catch(() => {});
     }
-    showToast('\u0938\u0947\u091f\u093f\u0902\u0917 \u0938\u0947\u0935 \u0939\u094b \u0917\u0908');
+    showToast(tr('दुकान जानकारी सेव हो गई', 'Shop settings saved'));
   };
 
 
@@ -1238,6 +1265,12 @@ export default function App() {
     : [];
 
   const filteredStock = store.items.filter(it => {
+    if (productShortlist !== 'all' && it.id !== productShortlist) return false;
+    if (agencyShortlist !== 'all') {
+      const itemAg = (it.supplierAgency || '').trim();
+      const hasBuyAg = store.buys.some(b => (b.item === it.id || b.name === it.name) && (b.sup || '').trim() === agencyShortlist);
+      if (itemAg !== agencyShortlist && !hasBuyAg) return false;
+    }
     const st = it.variants?.length ? it.variants.reduce((a, v) => a + (+v.stock || 0), 0) : (+it.stock || 0);
     if (stockFilter === 'low' && !(st > 0 && st <= (it.low || 5))) return false;
     if (stockFilter === 'out' && st > 0) return false;
@@ -1361,19 +1394,18 @@ export default function App() {
   return (
     <div id="app-shell">
       <header id="hd">
-        <div className="min-w-0">
-          <div className="font-extrabold text-base truncate">{activeUser.shopName || '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928'}</div>
-          <div className="text-[11px] opacity-90 truncate">12:00 AM Auto-Logout · {activeUser.userName}</div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {shopSettingsForm.shopIconDataUrl && (
+            <img src={shopSettingsForm.shopIconDataUrl} alt="Shop Icon" className="w-8 h-8 rounded-xl object-cover shrink-0 border border-white/30 bg-white" />
+          )}
+          <div className="min-w-0">
+            <div className="font-extrabold text-base truncate">{shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान'}</div>
+            <div className="text-[11px] opacity-95 truncate">{normPhone(shopSettingsForm.shopPhone || activeUser.phone || '') || 'मोबाइल नंबर उपलब्ध नहीं'}</div>
+          </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <button type="button" className="hd-btn" title={tr('सिंक', 'Sync')} onClick={() => syncFromServer(false)}><RefreshCw size={12} /></button>
-          <button type="button" className="hd-btn" title={tr('भाषा', 'Language')} onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')}><Globe size={12} /><span>{lang === 'hi' ? 'EN' : 'हिं'}</span></button>
-          <button type="button" className="hd-btn" title={tr('थीम', 'Theme')} onClick={() => setDark(d => !d)}>{dark ? <Sun size={12} /> : <Moon size={12} />}</button>
-          <button type="button" className="hd-btn" title={tr('रंग', 'Color')} onClick={() => {
-            const idx = PALS.findIndex(x => x[0] === palName);
-            setPalName(PALS[(idx + 1) % PALS.length][0]);
-          }}><Palette size={12} /><span>{tr('रंग', 'Color')}</span></button>
-          <button type="button" className="hd-btn" title={tr('लॉगआउट', 'Logout')} onClick={handleLogout}><LogOut size={12} /><span>{tr('बाहर', 'Out')}</span></button>
+          <button type="button" className="hd-btn" title="Sync" onClick={() => syncFromServer(false)}><RefreshCw size={12} /></button>
+          <button type="button" className="hd-btn" title="Logout" onClick={handleLogout}><LogOut size={12} /><span>बाहर</span></button>
         </div>
       </header>
 
@@ -1644,6 +1676,22 @@ export default function App() {
                 ))}
               </div>
             </div>
+              <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                <div>
+                  <label className="fld-lbl">एजेंसी शॉर्टलिस्ट</label>
+                  <select className="sel-theme" value={agencyShortlist} onChange={e => setAgencyShortlist(e.target.value)}>
+                    <option value="all">सभी एजेंसी</option>
+                    {agencyOptions.map(ag => <option key={ag} value={ag}>{ag}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="fld-lbl">प्रोडक्ट शॉर्टलिस्ट</label>
+                  <select className="sel-theme" value={productShortlist} onChange={e => setProductShortlist(e.target.value)}>
+                    <option value="all">सभी प्रोडक्ट</option>
+                    {store.items.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
+                  </select>
+                </div>
+              </div>
 
             {can('editStock') && (
               <form onSubmit={handleAddStockItem} className="card-3d space-y-2.5">
@@ -1712,8 +1760,20 @@ export default function App() {
             </form>
 
             <div className="card-3d divide-y divide-slate-500/15">
-              <h3 className="font-extrabold text-sm mb-2">{'\u0916\u0930\u0940\u0926 \u0939\u093f\u0938\u094d\u091f\u094d\u0930\u0940'}</h3>
-              {store.buys.map(b => (
+              <div className="space-y-2 mb-2">
+                <h3 className="font-extrabold text-sm m-0">खरीद हिस्ट्री (शॉर्टलिस्ट)</h3>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <select className="sel-theme" value={agencyShortlist} onChange={e => setAgencyShortlist(e.target.value)}>
+                    <option value="all">सभी एजेंसी</option>
+                    {agencyOptions.map(ag => <option key={ag} value={ag}>{ag}</option>)}
+                  </select>
+                  <select className="sel-theme" value={productShortlist} onChange={e => setProductShortlist(e.target.value)}>
+                    <option value="all">सभी प्रोडक्ट</option>
+                    {store.items.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              {shortlistedBuys.map(b => (
                 <div key={b.id} onClick={() => setSelectedBuy(b)} className="kv-row cursor-pointer">
                   <div>
                     <div className="font-bold text-sm">{b.name}</div>
@@ -1754,6 +1814,41 @@ export default function App() {
 
         {tab === 'rep' && (
           <div>
+            <div className="card-3d space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm m-0">तारीख फ़िल्टर व एक्सपोर्ट</h3>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={handleExportFilteredCsv} className="btn-3d !py-1 !px-2.5 text-xs" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>CSV</button>
+                  <button type="button" onClick={handleExportFilteredJson} className="btn-3d !py-1 !px-2.5 text-xs">JSON</button>
+                </div>
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                {[
+                  ['today', 'आज (Today)'],
+                  ['yesterday', 'कल (Yesterday)'],
+                  ['7d', 'पिछले 7 दिन'],
+                  ['month', 'पिछला महीना'],
+                  ['custom', 'कस्टम तारीख']
+                ].map(([k, lbl]) => (
+                  <button key={k} type="button" onClick={() => setDateFilter(k)} className={`chip shrink-0 ${dateFilter === k ? 'on' : ''}`}>{lbl}</button>
+                ))}
+              </div>
+              {dateFilter === 'custom' && (
+                <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                  <div>
+                    <label className="fld-lbl">शुरू तारीख</label>
+                    <input type="date" className="inp-3d" value={customDates.from} onChange={e => setCustomDates(p => ({ ...p, from: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="fld-lbl">आख़िरी तारीख</label>
+                    <input type="date" className="inp-3d" value={customDates.to} onChange={e => setCustomDates(p => ({ ...p, to: e.target.value }))} />
+                  </div>
+                </div>
+              )}
+              <div className="text-[11px] opacity-70 font-semibold">
+                फ़िल्टर रिकॉर्ड: {filteredBills.length} बिल · {filteredReturns.length} रिटर्न
+              </div>
+            </div>
             <div ref={reportRef} className="card-3d space-y-2.5">
               <div className="kv-row">
                 <h3 className="font-extrabold text-sm m-0">{'\u0906\u091c \u0915\u093e \u0917\u0932\u094d\u0932\u093e \u0915\u094d\u0932\u094b\u091c\u093f\u0902\u0917'}</h3>
@@ -1799,105 +1894,66 @@ export default function App() {
         
         {tab === 'set' && (
           <div className="space-y-3">
-            <div className="card-3d space-y-2.5 text-xs">
+            <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5 text-xs">
               <div className="kv-row pt-0">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 btn-pri">
-                    {shopSettingsForm.iconKey === 'bag' ? <ShoppingBag size={18} /> : shopSettingsForm.iconKey === 'boxes' ? <Boxes size={18} /> : <Receipt size={18} />}
-                  </div>
+                  {shopSettingsForm.shopIconDataUrl ? (
+                    <img src={shopSettingsForm.shopIconDataUrl} alt="Shop Icon" className="w-11 h-11 rounded-2xl object-cover shrink-0 border border-slate-500/20 bg-white" />
+                  ) : (
+                    <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 btn-pri">
+                      <Receipt size={18} />
+                    </div>
+                  )}
                   <div className="min-w-0">
-                    <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('मेरी दुकान', 'Meri Dukaan')}</div>
-                    <div className="opacity-70 truncate">{tr('मोबाइल', 'Mobile')}: {displayShopPhone || '—'} · WhatsApp: {displayShopWhatsapp || '—'}</div>
+                    <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान'}</div>
+                    <div className="opacity-70 truncate">फ़ोन: {normPhone(shopSettingsForm.shopPhone || activeUser.phone || '') || '—'}</div>
                   </div>
                 </div>
-                <button type="button" onClick={handleLogout} className="btn-3d btn-danger !py-1.5 !px-3 text-xs shrink-0">{tr('बाहर', 'Logout')}</button>
+                <button type="button" onClick={handleLogout} className="btn-3d btn-danger !py-1.5 !px-3 text-xs shrink-0">बाहर</button>
               </div>
 
-              <div className="kv-row border-t border-slate-500/15 pt-2.5">
-                <span className="font-bold flex items-center gap-1.5">{dark ? <Moon size={14} /> : <Sun size={14} />}{tr('डार्क / लाइट मोड', 'Dark / Light Mode')}</span>
-                <button type="button" onClick={() => setDark(d => !d)} className={`chip !py-1 !px-3 ${dark ? 'on' : ''}`}>
-                  {dark ? tr('डार्क मोड', 'Dark') : tr('लाइट मोड', 'Light')}
-                </button>
+              <div>
+                <label className="fld-lbl">दुकान का नाम</label>
+                <input className="inp-3d" placeholder="दुकान का नाम" value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
               </div>
 
-              <div className="pt-2 border-t border-slate-500/15 space-y-2">
-                <div className="font-bold flex items-center gap-1.5"><Palette size={14} />{tr('थीम रंग चुनें', 'Theme Color')}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {PALS.map(([pName, pHex]) => (
-                    <button
-                      key={pName}
-                      type="button"
-                      onClick={() => setPalName(pName)}
-                      className={`chip !py-1 !px-2.5 ${palName === pName ? 'on' : ''}`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: pHex }} />
-                      <span>{pName}</span>
-                    </button>
-                  ))}
-                </div>
+              <div>
+                <label className="fld-lbl">दुकान का मोबाइल नंबर</label>
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopPhone: e.target.value })} />
               </div>
 
-              <div className="kv-row border-t border-slate-500/15 pt-2.5">
-                <span className="font-bold">{tr('साउंड फ़ीडबैक', 'Sound Feedback')}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const muted = localStorage.getItem('meridukaan_sound_muted') === '1';
-                    const nextMuted = !muted;
-                    localStorage.setItem('meridukaan_sound_muted', nextMuted ? '1' : '0');
-                    if (!nextMuted && typeof window.playDukaanSound === 'function') {
-                      window.playDukaanSound('add');
-                    }
-                    showToast(nextMuted ? tr('साउंड बंद', 'Sound Muted') : tr('साउंड चालू', 'Sound On'));
-                    setShopSettingsForm(p => ({ ...p }));
+              <div>
+                <label className="fld-lbl">दुकान आइकन इमेज अपलोड करें (वैकल्पिक)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="inp-3d !py-1.5 text-xs"
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setShopSettingsForm(p => ({ ...p, shopIconDataUrl: String(reader.result || '') }));
+                      showToast('दुकान आइकन इमेज जुड़ गई');
+                    };
+                    reader.readAsDataURL(file);
                   }}
-                  className={`chip !py-1 !px-3 ${localStorage.getItem('meridukaan_sound_muted') !== '1' ? 'on' : ''}`}
-                >
-                  {localStorage.getItem('meridukaan_sound_muted') !== '1' ? tr('चालू', 'On') : tr('बंद', 'Muted')}
-                </button>
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5 text-xs">
-              <h3 className="font-extrabold text-sm m-0">{tr('दुकान प्रोफ़ाइल, नंबर व UPI QR', 'Shop Profile, Numbers & UPI QR')}</h3>
-              <div>
-                <label className="fld-lbl">{tr('मेरी दुकान का नाम', 'Shop Name')}</label>
-                <input className="inp-3d" placeholder={tr('दुकान का नाम', 'Shop Name')} value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
+                />
+                {shopSettingsForm.shopIconDataUrl && (
+                  <div className="mt-2 flex items-center justify-between p-2 rounded-xl border border-slate-500/15 bg-white text-slate-900">
+                    <img src={shopSettingsForm.shopIconDataUrl} alt="Shop Icon Preview" className="w-12 h-12 rounded-lg object-cover" />
+                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, shopIconDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">आइकन हटाएँ</button>
+                  </div>
+                )}
               </div>
 
               <div>
-                <label className="fld-lbl">{tr('दुकान का आइकन', 'Shop Icon')}</label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    ['store', tr('दुकान', 'Store')],
-                    ['bag', tr('बैग', 'Bag')],
-                    ['boxes', tr('स्टॉक', 'Stock')]
-                  ].map(([k, lbl]) => (
-                    <button key={k} type="button" onClick={() => setShopSettingsForm(p => ({ ...p, iconKey: k }))} className={`chip justify-center ${shopSettingsForm.iconKey === k ? 'on' : ''}`}>
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="fld-lbl">{tr('दुकान का मोबाइल नंबर', 'Shop Mobile Number')}</label>
-                  <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopPhone: e.target.value })} />
-                </div>
-                <div>
-                  <label className="fld-lbl">{tr('मेरा WhatsApp नंबर', 'My WhatsApp Number')}</label>
-                  <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopWhatsapp} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopWhatsapp: e.target.value })} />
-                </div>
-              </div>
-
-              <div>
-                <label className="fld-lbl">UPI ID</label>
+                <label className="fld-lbl">UPI ID (वैकल्पिक)</label>
                 <input className="inp-3d" placeholder="shopname@upi" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm({ ...shopSettingsForm, upiId: e.target.value })} />
               </div>
 
               <div>
-                <label className="fld-lbl">{tr('UPI QR कोड इमेज (वैकल्पिक)', 'UPI QR Code Image (Optional)')}</label>
+                <label className="fld-lbl">UPI QR कोड इमेज (वैकल्पिक)</label>
                 <input
                   type="file"
                   accept="image/*"
@@ -1908,7 +1964,7 @@ export default function App() {
                     const reader = new FileReader();
                     reader.onload = () => {
                       setShopSettingsForm(p => ({ ...p, qrDataUrl: String(reader.result || '') }));
-                      showToast(tr('QR कोड जुड़ गया', 'QR code attached'));
+                      showToast('QR कोड जुड़ गया');
                     };
                     reader.readAsDataURL(file);
                   }}
@@ -1916,30 +1972,20 @@ export default function App() {
                 {shopSettingsForm.qrDataUrl && (
                   <div className="mt-2 flex items-center justify-between p-2 rounded-xl border border-slate-500/15 bg-white text-slate-900">
                     <img src={shopSettingsForm.qrDataUrl} alt="Shop QR" className="w-16 h-16 object-contain" />
-                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, qrDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">{tr('QR हटाएँ', 'Remove QR')}</button>
+                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, qrDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">QR हटाएँ</button>
                   </div>
                 )}
               </div>
 
-              <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('दुकान जानकारी सेव करें', 'Save Shop Details')}</button>
+              <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">दुकान जानकारी सेव करें</button>
             </form>
 
             {activeUser.role === 'owner' && (
               <div className="card-3d space-y-3 text-xs">
                 <form onSubmit={handleCreateInvite} className="space-y-2.5">
-                  <div className="kv-row pt-0">
-                    <h3 className="font-extrabold text-sm m-0">{tr('स्टाफ के लिए इनवाइट लिंक बनाएँ', 'Generate Staff Invite Link')}</h3>
-                    <div className="flex gap-1">
-                      <button type="button" onClick={() => setInviteForm(p => ({ ...p, perm: { ...DEFAULT_PERM } }))} className="chip !py-1 !px-2 text-[11px]">{tr('डिफ़ॉल्ट', 'Default')}</button>
-                      <button type="button" onClick={() => {
-                        const allOn = {};
-                        PERM_LIST.forEach(([k]) => { allOn[k] = true; });
-                        setInviteForm(p => ({ ...p, perm: allOn }));
-                      }} className="chip !py-1 !px-2 text-[11px]">{tr('सभी', 'All')}</button>
-                    </div>
-                  </div>
-                  <input className="inp-3d" placeholder={tr('स्टाफ का नाम *', 'Staff Name *')} value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
-                  <input type="tel" maxLength={10} className="inp-3d" placeholder={tr('स्टाफ का 10-अंक मोबाइल *', 'Staff 10-Digit Mobile *')} value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })} />
+                  <h3 className="font-extrabold text-sm m-0">स्टाफ के लिए इनवाइट लिंक बनाएँ</h3>
+                  <input className="inp-3d" placeholder="स्टाफ का नाम *" value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
+                  <input type="tel" maxLength={10} className="inp-3d" placeholder="स्टाफ का 10-अंक मोबाइल *" value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })} />
                   <div className="perm-grid">
                     {PERM_LIST.map(([k, lbl]) => (
                       <label key={k} className="perm-item">
@@ -1948,61 +1994,45 @@ export default function App() {
                       </label>
                     ))}
                   </div>
-                  <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('इनवाइट लिंक जेनरेट करें', 'Generate Invite Link')}</button>
+                  <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">इनवाइट लिंक जेनरेट करें</button>
                 </form>
 
                 {inviteShareUrl && (
                   <div className="p-3 rounded-2xl border border-slate-500/20 space-y-2" style={{ background: 'var(--pri-soft)' }}>
-                    <div className="font-extrabold">{tr('तैयार इनवाइट लिंक', 'Generated Invite Link')}</div>
+                    <div className="font-extrabold">तैयार इनवाइट लिंक</div>
                     <div className="font-semibold break-all p-2 rounded-xl bg-white/85 text-slate-900">{inviteShareUrl}</div>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast(tr('लिंक कॉपी हो गया', 'Link copied')); }} className="btn-3d flex-1 !py-1.5 text-xs">{tr('कॉपी लिंक', 'Copy Link')}</button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const ph = normPhone(inviteForm.phone);
-                          const msg = encodeURIComponent(tr('मेरी दुकान स्टाफ इनवाइट लिंक: ', 'Meri Dukaan Staff Invite Link: ') + inviteShareUrl);
-                          window.open('https://wa.me/' + (ph ? '91' + ph : '') + '?text=' + msg, '_blank', 'noopener,noreferrer');
-                        }}
-                        className="btn-3d btn-wa flex-1 !py-1.5 text-xs"
-                      >
-                        WhatsApp
-                      </button>
-                    </div>
+                    <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast('लिंक कॉपी हो गया'); }} className="btn-3d w-full !py-1.5 text-xs">कॉपी लिंक</button>
                   </div>
                 )}
 
                 {store.staff.length > 0 && (
                   <div className="pt-2 border-t border-slate-500/15 space-y-2">
-                    <div className="font-extrabold">{tr('जुड़े हुए स्टाफ', 'Staff Members')} ({store.staff.length})</div>
-                    {store.staff.map(st => {
-                      const permCount = st.permissions ? Object.values(st.permissions).filter(Boolean).length : Object.values(DEFAULT_PERM).filter(Boolean).length;
-                      return (
-                        <div key={st.id} className="kv-row border-t border-slate-500/10">
-                          <div>
-                            <div className="font-bold">{st.name}</div>
-                            <div className="text-[11px] opacity-65">{st.phone} · {permCount}/{PERM_LIST.length} {tr('अधिकार', 'Perms')}</div>
-                          </div>
-                          <button type="button" onClick={() => handleToggleStaffActive(st)} className={`chip !py-1 !px-2.5 ${st.active !== false ? 'on' : ''}`}>
-                            {st.active !== false ? 'Active' : 'Inactive'}
-                          </button>
+                    <div className="font-extrabold">जुड़े हुए स्टाफ ({store.staff.length})</div>
+                    {store.staff.map(st => (
+                      <div key={st.id} className="kv-row border-t border-slate-500/10">
+                        <div>
+                          <div className="font-bold">{st.name}</div>
+                          <div className="text-[11px] opacity-65">{st.phone}</div>
                         </div>
-                      );
-                    })}
+                        <button type="button" onClick={() => handleToggleStaffActive(st)} className={`chip !py-1 !px-2.5 ${st.active !== false ? 'on' : ''}`}>
+                          {st.active !== false ? 'Active' : 'Inactive'}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
             )}
 
             <form onSubmit={handleJoinWithInviteInSettings} className="card-3d space-y-2.5 text-xs">
-              <h3 className="font-extrabold text-sm m-0">{tr('स्टाफ इनवाइट लिंक / कोड से जुड़ें', 'Join via Staff Invite Link / Code')}</h3>
-              <input className="inp-3d" placeholder={tr('इनवाइट लिंक या कोड (INV-...)', 'Invite Link or Code (INV-...)')} value={joinInviteForm.code} onChange={e => setJoinInviteForm(p => ({ ...p, code: e.target.value }))} />
-              <input type="password" className="inp-3d" placeholder={tr('नया पासवर्ड (कम से कम 4 अक्षर)', 'New Password (min 4 chars)')} value={joinInviteForm.password} onChange={e => setJoinInviteForm(p => ({ ...p, password: e.target.value }))} />
-              <button type="submit" className="btn-3d w-full py-2 text-xs">{tr('इनवाइट जॉइन करें', 'Join Invite')}</button>
+              <h3 className="font-extrabold text-sm m-0">स्टाफ इनवाइट लिंक / कोड से जुड़ें</h3>
+              <input className="inp-3d" placeholder="इनवाइट लिंक या कोड (INV-...)" value={joinInviteForm.code} onChange={e => setJoinInviteForm(p => ({ ...p, code: e.target.value }))} />
+              <input type="password" className="inp-3d" placeholder="नया पासवर्ड (कम से कम 4 अक्षर)" value={joinInviteForm.password} onChange={e => setJoinInviteForm(p => ({ ...p, password: e.target.value }))} />
+              <button type="submit" className="btn-3d w-full py-2 text-xs">इनवाइट जॉइन करें</button>
             </form>
 
             <div className="card-3d space-y-2 text-xs">
-              <h3 className="font-extrabold text-sm m-0">{tr('बैकअप और डेमो डेटा', 'Backup & Demo Data')}</h3>
+              <h3 className="font-extrabold text-sm m-0">बैकअप और डेमो डेटा</h3>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => {
                   const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
@@ -2012,9 +2042,9 @@ export default function App() {
                   a.download = 'meri-dukaan-backup.json';
                   a.click();
                   setTimeout(() => URL.revokeObjectURL(url), 1000);
-                  showToast(tr('बैकअप डाउनलोड हुआ', 'Backup downloaded'));
-                }} className="btn-3d text-xs py-2.5">{tr('बैकअप डाउनलोड', 'Download Backup')}</button>
-                <button type="button" onClick={() => { setStore(makeSeedData()); showToast(tr('डेमो डेटा लोड हुआ', 'Demo data loaded')); }} className="btn-3d text-xs py-2.5">{tr('डेमो डेटा भरें', 'Load Demo Data')}</button>
+                  showToast('बैकअप डाउनलोड हुआ');
+                }} className="btn-3d text-xs py-2.5">बैकअप डाउनलोड</button>
+                <button type="button" onClick={() => { setStore(makeSeedData()); showToast('डेमो डेटा लोड हुआ'); }} className="btn-3d text-xs py-2.5">डेमो डेटा भरें</button>
               </div>
             </div>
           </div>
