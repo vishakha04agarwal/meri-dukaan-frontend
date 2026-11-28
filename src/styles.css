@@ -24,27 +24,22 @@ html, body {
 .header-title-wrap b { display: block; font-size: 18px; }
 .header-title-wrap small { display: block; font-size: 12px; opacity: 0.94; }
 .main-wrap { max-width: 680px; margin: 0 auto; padding: 14px 12px 100px; }
-.center-featured-wrap { display: flex; justify-content: center; align-items: center; margin: 14px 0; }
+.center-featured-wrap { display: flex; justify-content: center; align-items: center; margin: 16px 0; }
 .center-item-card {
   width: 100%; max-width: 340px; background: var(--card); border: 1.5px solid var(--line);
-  border-radius: 18px; padding: 18px; text-align: center; box-shadow: var(--shadow-3d);
+  border-radius: 18px; padding: 20px; text-align: center; box-shadow: var(--shadow-3d);
   display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
 .center-item-badge {
-  width: 52px; height: 52px; border-radius: 14px; background: var(--pri-soft); color: var(--pri);
+  width: 54px; height: 54px; border-radius: 14px; background: var(--pri-soft); color: var(--pri);
   display: inline-flex; align-items: center; justify-content: center;
 }
-.center-item-price { font-size: 20px; font-weight: 800; color: var(--pri); }
+.center-item-price { font-size: 21px; font-weight: 800; color: var(--pri); }
 .card-3d {
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow-3d);
 }
 .muted { color: var(--mut); font-size: 13px; }
-.input-field {
-  width: 100%; font: inherit; color: var(--ink); background: var(--card);
-  border: 1.5px solid var(--line); border-radius: 11px; padding: 10px 12px;
-}
-.grid-gap { display: grid; gap: 8px; margin-top: 8px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   font: inherit; font-weight: 600; border: 1.5px solid var(--line); background: var(--card);

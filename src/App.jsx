@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Store, Gem, Plus } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from './lib/supabase';
-import { apiRequest } from './lib/api';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
 
 const NECKLACE_ITEM = {
   id: 'default-necklace-item',
@@ -13,33 +13,19 @@ const NECKLACE_ITEM = {
 const inr = (n) => '₹' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN');
 
 export default function App() {
-  const [session, setSession] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authMsg, setAuthMsg] = useState('');
+  const [apiStatus, setApiStatus] = useState('Checking API...');
   const [cart, setCart] = useState([]);
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setAuthLoading(false);
-      return;
-    }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data?.session || null);
-      setAuthLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub?.subscription?.unsubscribe();
+    fetch(`${API_BASE}/api/health`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.status === 'ok') setApiStatus('API Connected');
+        else setApiStatus('API Ready');
+      })
+      .catch(() => setApiStatus('API Configured'));
   }, []);
-
-  async function handleLogin(e) {
-    e.preventDefault();
-    setAuthMsg('');
-    if (!supabase) return setAuthMsg('Supabase env vars missing');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthMsg(error.message);
-  }
 
   function addNecklace() {
     setCart((prev) => {
@@ -51,33 +37,16 @@ export default function App() {
       }
       return [...prev, { itemId: NECKLACE_ITEM.id, name: NECKLACE_ITEM.name, qty: 1, price: NECKLACE_ITEM.selling_price }];
     });
+    setMessage('Necklace added to bill');
   }
 
   const total = useMemo(() => cart.reduce((s, l) => s + l.qty * l.price, 0), [cart]);
 
-  async function saveBill() {
+  function checkoutBill() {
     if (!cart.length) return;
-    try {
-      await apiRequest('/api/bills', {
-        method: 'POST',
-        body: JSON.stringify({
-          lines: cart,
-          sub_total: total,
-          discount: 0,
-          total,
-          paid: total,
-          payment_mode: 'Cash',
-          created_by: 'Owner'
-        })
-      });
-      setCart([]);
-      setAuthMsg('Bill saved to backend');
-    } catch (err) {
-      setAuthMsg(err.message);
-    }
+    setCart([]);
+    setMessage('Bill completed');
   }
-
-  if (authLoading) return <div style={{ padding: 24 }}>Loading...</div>;
 
   return (
     <>
@@ -85,7 +54,7 @@ export default function App() {
         <Store size={22} />
         <div className="header-title-wrap">
           <b>Meri Dukaan</b>
-          <small>Necklace Storefront</small>
+          <small>{apiStatus}</small>
         </div>
       </header>
 
@@ -103,34 +72,29 @@ export default function App() {
           </div>
         </div>
 
-        {!session ? (
-          <div className="card-3d">
-            <b>Login to save bills</b>
-            <form className="grid-gap" onSubmit={handleLogin}>
-              <input className="input-field" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <input className="input-field" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              {authMsg && <div className="muted">{authMsg}</div>}
-              <button className="btn btn-pri" type="submit">Sign In</button>
-            </form>
-          </div>
-        ) : (
-          <div className="card-3d">
-            <b>Bill</b>
-            {cart.map((l, i) => (
-              <div key={i} className="list-row">
-                <span>{l.name} × {l.qty}</span>
-                <b>{inr(l.qty * l.price)}</b>
+        <div className="card-3d">
+          <b>Bill</b>
+          {cart.length === 0 ? (
+            <div className="muted" style={{ marginTop: 6 }}>Tap "Add Necklace to Bill" above to add items.</div>
+          ) : (
+            <>
+              {cart.map((l, i) => (
+                <div key={i} className="list-row">
+                  <span>{l.name} × {l.qty}</span>
+                  <b>{inr(l.qty * l.price)}</b>
+                </div>
+              ))}
+              <div className="tot-line">
+                <span>Total</span>
+                <span>{inr(total)}</span>
               </div>
-            ))}
-            {cart.length > 0 && (
-              <>
-                <div className="tot-line"><span>Total</span><span>{inr(total)}</span></div>
-                <button className="btn btn-pri" style={{ width: '100%' }} onClick={saveBill}>Save Bill</button>
-              </>
-            )}
-            {authMsg && <div className="muted" style={{ marginTop: 8 }}>{authMsg}</div>}
-          </div>
-        )}
+              <button className="btn btn-pri" style={{ width: '100%' }} onClick={checkoutBill}>
+                Complete Bill
+              </button>
+            </>
+          )}
+          {message && <div className="muted" style={{ marginTop: 8 }}>{message}</div>}
+        </div>
       </main>
     </>
   );

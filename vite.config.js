@@ -10,7 +10,7 @@ export default defineConfig({
       manifest: {
         name: 'Meri Dukaan',
         short_name: 'Meri Dukaan',
-        description: 'Meri Dukaan Billing, Stock, Return/Exchange & Khata PWA',
+        description: 'Meri Dukaan Storefront & Billing PWA',
         theme_color: '#ff7a00',
         background_color: '#f4f5f9',
         display: 'standalone',
