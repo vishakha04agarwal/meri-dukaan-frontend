@@ -1,2 +1,23 @@
 @import "tailwindcss";
 
+
+
+/* Prevent Netlify bottom-right badge from covering bottom menu bar */
+#nav-wrap {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+  z-index: 9999 !important;
+  pointer-events: none;
+}
+
+#nav {
+  pointer-events: auto;
+  max-width: calc(100vw - 24px);
+}
+
+/* Hide floating Netlify badge/widget if injected into DOM */
+a[href*="netlify.com"][style*="position: fixed"],
+div[style*="position: fixed"][style*="bottom"][style*="right"] a[href*="netlify"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
