@@ -294,6 +294,11 @@ export default function App() {
   const [tendered, setTendered] = useState('');
   const [heldBills, setHeldBills] = useState([]);
   const [variantItem, setVariantItem] = useState(null);
+  const [selectedBillDetail, setSelectedBillDetail] = useState(null);
+  const [upiPayModalOpen, setUpiPayModalOpen] = useState(false);
+  const [billPayMode, setBillPayMode] = useState('नकद');
+  const [billPaidAmount, setBillPaidAmount] = useState('');
+  const swipeStartYRef = useRef(null);
   const [activeBillModal, setActiveBillModal] = useState(null);
   const [activeReturnModal, setActiveReturnModal] = useState(null);
 
@@ -1373,7 +1378,11 @@ const handleSaveShopSettings = async (e) => {
 
         return (
           <div className="drawer-backdrop" onClick={() => setSelectedStockItem(null)}>
-            <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
+            <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
               <div className="drawer-handle" />
               <div className="kv-row pt-0">
                 <div>
@@ -1628,6 +1637,19 @@ const handleSaveShopSettings = async (e) => {
   const displayShopWhatsapp = shopSettingsForm.shopWhatsapp || activeUser.shopWhatsapp || displayShopPhone;
   const activeQrUrl = shopSettingsForm.qrDataUrl || (typeof billQrUrl !== 'undefined' ? billQrUrl : '');
   const activeKhataQrUrl = shopSettingsForm.qrDataUrl || (typeof khataQrUrl !== 'undefined' ? khataQrUrl : '');
+
+  const handleDrawerTouchStart = (e) => {
+    const y = e.touches?.[0]?.clientY;
+    if (typeof y === 'number') swipeStartYRef.current = y;
+  };
+  const handleDrawerTouchEnd = (e, closeFn) => {
+    const startY = swipeStartYRef.current;
+    const endY = e.changedTouches?.[0]?.clientY;
+    swipeStartYRef.current = null;
+    if (typeof startY === 'number' && typeof endY === 'number' && endY - startY > 75) {
+      closeFn();
+    }
+  };
 
   return (
     <div id="app-shell">
@@ -2373,7 +2395,11 @@ const handleSaveShopSettings = async (e) => {
 
       {scannerOpen && (
         <div className="drawer-backdrop" onClick={() => setScannerOpen(false)}>
-          <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
+          <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
             <div className="drawer-handle" />
             <div className="kv-row">
               <div>
@@ -2427,7 +2453,11 @@ const handleSaveShopSettings = async (e) => {
 
       {variantItem && (
         <div className="drawer-backdrop" onClick={() => setVariantItem(null)}>
-          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
             <div className="drawer-handle" />
             <h3 className="font-extrabold text-base mb-3">{variantItem.name}</h3>
             <div className="space-y-2">
@@ -2444,7 +2474,11 @@ const handleSaveShopSettings = async (e) => {
 
       {activeBillModal && (
         <div className="drawer-backdrop" onClick={() => setActiveBillModal(null)}>
-          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
             <div className="drawer-handle" />
             <div className="receipt-paper">
               <div className="text-center font-extrabold text-base">{activeUser.shopName || '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928'}</div>
@@ -2486,7 +2520,11 @@ const handleSaveShopSettings = async (e) => {
 
       {activeReturnModal && (
         <div className="drawer-backdrop" onClick={() => setActiveReturnModal(null)}>
-          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
             <div className="drawer-handle" />
             <div className="receipt-paper">
               <div className="text-center font-extrabold text-base">{activeReturnModal.no} (Ref #{activeReturnModal.origBillNo})</div>
@@ -2507,7 +2545,11 @@ const handleSaveShopSettings = async (e) => {
 
       {selectedBuy && (
         <div className="drawer-backdrop" onClick={() => setSelectedBuy(null)}>
-          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
             <div className="drawer-handle" />
             <h3 className="font-extrabold text-base mb-2">{'\u0916\u0930\u0940\u0926 \u0914\u0930 \u0938\u092a\u094d\u0932\u093e\u092f\u0930 \u0935\u093f\u0935\u0930\u0923'}</h3>
             <div className="space-y-1 text-xs">
@@ -2530,7 +2572,11 @@ const handleSaveShopSettings = async (e) => {
 
       {selectedKhata && (
         <div className="drawer-backdrop" onClick={() => setSelectedKhata(null)}>
-          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+          <div className="bottom-drawer" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
             <div className="drawer-handle" />
             <div className="kv-row mb-2">
               <div>
@@ -2635,7 +2681,11 @@ const handleSaveShopSettings = async (e) => {
 
         return (
           <div className="drawer-backdrop" onClick={() => setSelectedStockItem(null)}>
-            <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()}>
+            <div className="bottom-drawer space-y-3" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); })}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="drawer-handle m-0" />
+              <button type="button" aria-label="Close" onClick={() => { setScannerOpen(false); setSelectedBillDetail(null); setUpiPayModalOpen(false); setVariantItem(null); }} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
               <div className="drawer-handle" />
               <div className="kv-row pt-0">
                 <div>
@@ -2762,6 +2812,71 @@ const handleSaveShopSettings = async (e) => {
       })()}
 
       {toastMsg && <div id="toast">{toastMsg}</div>}
+
+      {upiPayModalOpen && (
+        <div className="drawer-backdrop" onClick={() => setUpiPayModalOpen(false)}>
+          <div className="bottom-drawer space-y-3 text-center" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => setUpiPayModalOpen(false))}>
+            <div className="flex items-center justify-between">
+              <div className="drawer-handle m-0" />
+              <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
+            <h3 className="font-extrabold text-base m-0">UPI से भुगतान करें</h3>
+            <div className="text-xs opacity-75">दुकान: {shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान'}</div>
+            <div className="p-2.5 rounded-2xl border border-slate-500/20 font-extrabold text-sm select-all" style={{ background: 'var(--pri-soft)' }}>
+              {shopSettingsForm.upiId || activeUser.upiId || 'UPI ID सेटिंग्स में डालें'}
+            </div>
+            {shopSettingsForm.qrDataUrl ? (
+              <div className="flex justify-center">
+                <img src={shopSettingsForm.qrDataUrl} alt="Shop UPI QR" className="w-44 h-44 object-contain rounded-2xl border border-slate-500/20 bg-white p-2" />
+              </div>
+            ) : (
+              <div className="text-xs opacity-65">QR कोड सेटिंग्स में अपलोड किया जा सकता है।</div>
+            )}
+            <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d btn-pri w-full py-2.5 text-xs">भुगतान पूरा / बंद करें</button>
+          </div>
+        </div>
+      )}
+
+      {selectedBillDetail && (
+        <div className="drawer-backdrop" onClick={() => setSelectedBillDetail(null)}>
+          <div className="bottom-drawer space-y-3 text-xs" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => setSelectedBillDetail(null))}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base m-0">बिल विवरण #{selectedBillDetail.no ?? ''}</h3>
+              <button type="button" onClick={() => setSelectedBillDetail(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
+            <div className="kv-row"><span>ग्राहक</span><span className="font-bold">{selectedBillDetail.name || 'नकद ग्राहक'} ({selectedBillDetail.phone || '—'})</span></div>
+            <div className="kv-row"><span>पेमेंट तरीका</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
+            <div className="kv-row"><span>कुल बिल</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
+            <div className="kv-row"><span>जमा राशि</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
+            <div className="kv-row"><span>बाकी उधार</span><span className="font-extrabold text-rose-700">₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
+            <div className="border-t border-slate-500/15 pt-2 space-y-1">
+              <div className="font-extrabold">आइटम्स</div>
+              {(selectedBillDetail.lines || []).map((ln, idx) => (
+                <div key={idx} className="kv-row !py-1">
+                  <span>{ln.name} × {ln.qty}</span>
+                  <span className="font-bold">₹{fmt((+ln.price || 0) * (+ln.qty || 0))}</span>
+                </div>
+              ))}
+            </div>
+            {Array.isArray(selectedBillDetail.settlements) && selectedBillDetail.settlements.length > 0 && (
+              <div className="border-t border-slate-500/15 pt-2 space-y-1">
+                <div className="font-extrabold text-emerald-800">उधारी चुकता विवरण</div>
+                {selectedBillDetail.settlements.map((st, idx) => (
+                  <div key={idx} className="text-[11px] opacity-85">
+                    • {new Date(st.date || Date.now()).toLocaleString('en-IN')} को ₹{fmt(st.amount)} चुकता हुआ।
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="border-t border-slate-500/15 pt-2 text-[11px] font-bold">
+              {Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)) === 0
+                ? 'स्थिति: पूरा भुगतान / चुकता हो चुका है।'
+                : `स्थिति: अभी ₹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} उधार बाकी है।`}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
