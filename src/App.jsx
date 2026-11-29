@@ -425,6 +425,93 @@ function makeSeedData() {
   return makeEmptyData();
 }
 
+
+function BottomSheetDrawer({ onClose, children, extraClass = '' }) {
+  const startYRef = React.useRef(null);
+  const [dragY, setDragY] = React.useState(0);
+
+  const handleClose = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    setDragY(0);
+    startYRef.current = null;
+    if (typeof onClose === 'function') onClose();
+  };
+
+  const onTouchStart = (e) => {
+    const y = e.touches?.[0]?.clientY;
+    if (typeof y === 'number') {
+      startYRef.current = y;
+      setDragY(0);
+    }
+  };
+
+  const onTouchMove = (e) => {
+    const startY = startYRef.current;
+    const curY = e.touches?.[0]?.clientY;
+    if (typeof startY === 'number' && typeof curY === 'number') {
+      setDragY(Math.max(0, curY - startY));
+    }
+  };
+
+  const onTouchEnd = (e) => {
+    const startY = startYRef.current;
+    const endY = e.changedTouches?.[0]?.clientY ?? (typeof startY === 'number' ? startY + dragY : null);
+    startYRef.current = null;
+    const shouldClose = typeof startY === 'number' && typeof endY === 'number' && (endY - startY > 65 || dragY > 65);
+    setDragY(0);
+    if (shouldClose && typeof onClose === 'function') {
+      onClose();
+    }
+  };
+
+  const childArray = React.Children.toArray(children);
+  const hasTopBar =
+    childArray[0] &&
+    React.isValidElement(childArray[0]) &&
+    String(childArray[0].props?.className || '').includes('flex items-center justify-between');
+
+  const bodyChildren = hasTopBar ? childArray.slice(1) : childArray;
+
+  return (
+    <div
+      className="drawer-backdrop"
+      style={{ zIndex: 1000 }}
+      onClick={handleClose}
+    >
+      <div
+        className={`bottom-drawer ${extraClass}`.trim()}
+        style={{
+          transform: dragY > 0 ? `translateY(${dragY}px)` : 'translateY(0)',
+          transition: dragY > 0 ? 'none' : 'transform 0.22s ease'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="flex items-center justify-between mb-2 pb-1 select-none cursor-grab active:cursor-grabbing relative z-20"
+          style={{ touchAction: 'none' }}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
+          <div className="drawer-handle m-0" />
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={handleClose}
+            className="btn-3d !py-1 !px-2.5 text-xs font-extrabold relative z-30"
+          >
+            ✕
+          </button>
+        </div>
+        {bodyChildren}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [session, setSession] = useState(() => {
