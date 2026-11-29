@@ -355,8 +355,8 @@ export default function App() {
         shopPhone: autoPhone || prev.shopPhone || '',
         shopWhatsapp: normPhone(session.shopWhatsapp || session.whatsapp || '') || autoPhone || prev.shopWhatsapp || '',
         upiId: session.upiId ?? session.upi_id ?? prev.upiId ?? '',
-        qrDataUrl: session.qrDataUrl ?? localStorage.getItem('meridukaan_custom_qr') ?? prev.qrDataUrl ?? '',
-        shopIconDataUrl: session.shopIconDataUrl ?? localStorage.getItem('meridukaan_shop_icon_img') ?? prev.shopIconDataUrl ?? ''
+        qrDataUrl: session.qrDataUrl ?? '' ?? prev.qrDataUrl ?? '',
+        shopIconDataUrl: session.shopIconDataUrl ?? '' ?? prev.shopIconDataUrl ?? ''
       }));
     }
   }, [session]);
@@ -514,10 +514,29 @@ export default function App() {
       if (!r.ok) return;
       const data = await r.json();
       if (data.shop) {
+        setShopSettingsForm(prev => ({
+          ...prev,
+          shopName: data.shop.shopName || prev.shopName || '',
+          shopPhone: normPhone(data.shop.shopPhone || prev.shopPhone || ''),
+          shopWhatsapp: normPhone(data.shop.shopWhatsapp || data.shop.shopPhone || prev.shopWhatsapp || ''),
+          upiId: data.shop.upiId ?? '',
+          shopIconDataUrl: data.shop.shopIconDataUrl ?? '',
+          qrDataUrl: data.shop.qrDataUrl ?? ''
+        }));
         setSession(prev => {
-          const next = prev ? { ...prev, shopName: data.shop.shopName || prev.shopName, upiId: data.shop.upiId ?? prev.upiId } : prev;
-          if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
-          return next;
+          if (!prev) return prev;
+          const nextSess = {
+            ...prev,
+            shopName: data.shop.shopName || prev.shopName,
+            phone: normPhone(data.shop.shopPhone || prev.phone),
+            shopPhone: normPhone(data.shop.shopPhone || prev.phone),
+            shopWhatsapp: normPhone(data.shop.shopWhatsapp || data.shop.shopPhone || prev.phone),
+            upiId: data.shop.upiId ?? '',
+            shopIconDataUrl: data.shop.shopIconDataUrl ?? '',
+            qrDataUrl: data.shop.qrDataUrl ?? ''
+          };
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(nextSess)); } catch {}
+          return nextSess;
         });
       }
       setStore(prev => ({
@@ -687,79 +706,52 @@ export default function App() {
 
   const handleSaveShopSettings = async (e) => {
     e.preventDefault();
-    const nextName = (shopSettingsForm.shopName || activeUser.shopName || '').trim();
-    if (nextName.length < 2) return showToast(tr('दुकान का नाम डालें', 'Enter shop name'));
-    const cleanPhone = normPhone(shopSettingsForm.shopPhone || activeUser.phone || '');
+    if (!token) return showToast('कृपया पहले लॉगिन करें');
+    const nextName = (shopSettingsForm.shopName || activeUser?.shopName || '').trim();
+    if (nextName.length < 2) return showToast('दुकान का नाम डालें');
+    const cleanPhone = normPhone(shopSettingsForm.shopPhone || activeUser?.phone || '');
     const cleanWa = normPhone(shopSettingsForm.shopWhatsapp || cleanPhone);
     const cleanUpi = (shopSettingsForm.upiId || '').trim();
-    const updated = {
-      ...session,
-      shopName: nextName,
-      phone: cleanPhone || session?.phone || '',
-      shopPhone: cleanPhone,
-      shopWhatsapp: cleanWa,
-      upiId: cleanUpi,
-      qrDataUrl: shopSettingsForm.qrDataUrl || '',
-      shopIconDataUrl: shopSettingsForm.shopIconDataUrl || ''
-    };
-    setSession(updated);
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch {}
-    try {
-      if (shopSettingsForm.qrDataUrl) localStorage.setItem('meridukaan_custom_qr', shopSettingsForm.qrDataUrl);
-      else localStorage.removeItem('meridukaan_custom_qr');
-      if (shopSettingsForm.shopIconDataUrl) localStorage.setItem('meridukaan_shop_icon_img', shopSettingsForm.shopIconDataUrl);
-      else localStorage.removeItem('meridukaan_shop_icon_img');
-    } catch {}
 
-    if (token) {
-      fetch(`${API_BASE}/api/shop`, {
+    try {
+      const res = await fetch(`${API_BASE}/api/shop`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
         body: JSON.stringify({
           shopName: nextName,
           shopPhone: cleanPhone,
           shopWhatsapp: cleanWa,
-          upiId: cleanUpi
+          upiId: cleanUpi,
+          shopIconDataUrl: shopSettingsForm.shopIconDataUrl || '',
+          qrDataUrl: shopSettingsForm.qrDataUrl || ''
         })
-      }).catch(() => {});
-    }
-    showToast(tr('दुकान जानकारी सेव हो गई', 'Shop settings saved'));
-  };
-
-
-  const handleJoinWithInviteInSettings = async (e) => {
-    e.preventDefault();
-    if (!joinInviteForm.code.trim()) return showToast(tr('इनवाइट कोड/लिंक डालें', 'Enter invite code or link'));
-    if (joinInviteForm.password.length < 4) return showToast(tr('पासवर्ड कम से कम 4 अक्षर का हो', 'Password min 4 chars'));
-    let rawCode = joinInviteForm.code.trim();
-    try {
-      if (rawCode.includes('invite=')) {
-        const u = new URL(rawCode);
-        rawCode = u.searchParams.get('invite') || rawCode;
-      }
-    } catch {}
-    try {
-      const res = await fetch(`${API_BASE}/api/auth/staff/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inviteCode: rawCode, password: joinInviteForm.password })
       });
       const data = await res.json();
-      if (!res.ok) return showToast(data.error || tr('जॉइन नहीं हो पाया', 'Could not join'));
-      setJoinInviteForm({ code: '', password: '' });
-      await syncFromServer(true);
-      showToast(tr('स्टाफ इनवाइट जुड़ गया!', 'Staff invite joined!'));
+      if (!res.ok) {
+        return showToast(data.error || 'डेटाबेस में सेव नहीं हो पाया');
+      }
+      const saved = data.shop || {
+        shopName: nextName,
+        shopPhone: cleanPhone,
+        shopWhatsapp: cleanWa,
+        upiId: cleanUpi,
+        shopIconDataUrl: shopSettingsForm.shopIconDataUrl || '',
+        qrDataUrl: shopSettingsForm.qrDataUrl || ''
+      };
+      setShopSettingsForm(prev => ({ ...prev, ...saved }));
+      setSession(prev => {
+        if (!prev) return prev;
+        const updated = { ...prev, ...saved, phone: saved.shopPhone || prev.phone || '' };
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch {}
+        return updated;
+      });
+      showToast('दुकान सेटिंग डेटाबेस में सेव हो गई');
     } catch {
-      showToast(tr('इनवाइट जॉइन में त्रुटि', 'Invite join error'));
+      showToast('सर्वर से संपर्क नहीं हो पाया');
     }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(SESSION_KEY);
-    setToken('');
-    setSession(null);
-    showToast('Logged out');
   };
 
   const addToCart = (it, vr = null) => {
