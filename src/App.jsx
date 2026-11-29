@@ -3125,7 +3125,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="flex items-center justify-between mb-2">
               <div className="drawer-handle m-0" />
               <button type="button" aria-label="Close" onClick={closeActiveDrawers} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
-            </div> e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => setAgencyPickerOpen(false))}>
+            </div>
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm m-0">पहले से मौजूद एजेंसी चुनें</h3>
               <button type="button" onClick={() => setAgencyPickerOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
