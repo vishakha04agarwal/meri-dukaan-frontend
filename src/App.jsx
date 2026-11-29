@@ -417,42 +417,12 @@ async function lookupBarcodeProduct(code, apiBase) {
   return null;
 }
 
+function makeEmptyData() {
+  return { items: [], bills: [], returns: [], buys: [], pays: [], staff: [], seq: 1, retSeq: 1 };
+}
+
 function makeSeedData() {
-  const vPack = (label, price, cost, stock, barcode) => ({ id: uid(), label, price, cost, stock, barcode });
-  const items = [
-    {
-      id: uid(), name: '\u0906\u0936\u0940\u0930\u094d\u0935\u093e\u0926 \u0906\u091f\u093e (Aashirvaad Atta)', barcode: '', price: 48, cost: 42, stock: 0, low: 5,
-      variants: [
-        vPack('1 kg', 48, 42, 22, '8901001001011'),
-        vPack('5 kg', 230, 202, 12, '8901001001012'),
-        vPack('10 kg', 445, 395, 6, '8901001001013')
-      ]
-    },
-    { id: uid(), name: '\u092e\u0948\u0917\u0940 \u0928\u0942\u0921\u0932\u094d\u0938 70g', barcode: '8900000000011', price: 14, cost: 11.5, stock: 48, low: 10, variants: [] },
-    { id: uid(), name: '\u0932\u0947\u091c\u093c \u091a\u093f\u092a\u094d\u0938 \u0915\u094d\u0932\u093e\u0938\u093f\u0915', barcode: '8900000000028', price: 20, cost: 16.5, stock: 3, low: 8, variants: [] },
-    { id: uid(), name: '\u0915\u094b\u0932\u094d\u0921 \u0921\u094d\u0930\u093f\u0902\u0915 750ml', barcode: '8900000000042', price: 40, cost: 33, stock: 0, low: 5, variants: [] },
-    { id: uid(), name: '\u092a\u093e\u0930\u0932\u0947-\u091c\u0940 \u092c\u093f\u0938\u094d\u0915\u093f\u091f', barcode: '8900000000059', price: 10, cost: 8, stock: 65, low: 15, variants: [] }
-  ];
-  const bills = [
-    {
-      id: uid(), no: 1, date: Date.now() - 3600e3 * 2,
-      lines: [{ id: items[1].id, varId: null, name: items[1].name, varLabel: '', qty: 4, price: 14, cost: 11.5 }],
-      sub: 56, disc: 0, total: 56, paid: 56, name: '\u0930\u092e\u0947\u0936 \u092a\u091f\u0947\u0932', phone: '9825011223', mode: '\u0928\u0915\u0926', by: '\u092e\u093e\u0932\u093f\u0915'
-    },
-    {
-      id: uid(), no: 2, date: Date.now() - 86400e3,
-      lines: [{ id: items[4].id, varId: null, name: items[4].name, varLabel: '', qty: 10, price: 10, cost: 8 }],
-      sub: 100, disc: 0, total: 100, paid: 40, name: '\u0938\u0941\u0930\u0947\u0936 \u092d\u093e\u0908', phone: '9812345678', mode: 'UPI', by: '\u092e\u093e\u0932\u093f\u0915'
-    }
-  ];
-  const buys = [
-    {
-      id: uid(), item: items[1].id, name: items[1].name, varLabel: '',
-      qty: 48, cost: 11.5, sup: '\u092c\u093e\u0932\u093e\u091c\u0940 \u0921\u093f\u0938\u094d\u091f\u094d\u0930\u0940\u092c\u094d\u092f\u0942\u091f\u0930\u094d\u0938',
-      contactName: '\u0905\u0928\u093f\u0932 \u0905\u0917\u094d\u0930\u0935\u093e\u0932', contactPhone: '9825111222', date: Date.now() - 86400e3
-    }
-  ];
-  return { items, bills, returns: [], buys, pays: [], staff: [], seq: 3, retSeq: 1 };
+  return makeEmptyData();
 }
 
 export default function App() {
@@ -495,9 +465,23 @@ export default function App() {
   const [store, setStore] = useState(() => {
     try {
       const saved = localStorage.getItem(LOCAL_DATA_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            items: Array.isArray(parsed.items) ? parsed.items : [],
+            bills: Array.isArray(parsed.bills) ? parsed.bills : [],
+            returns: Array.isArray(parsed.returns) ? parsed.returns : [],
+            buys: Array.isArray(parsed.buys) ? parsed.buys : [],
+            pays: Array.isArray(parsed.pays) ? parsed.pays : [],
+            staff: Array.isArray(parsed.staff) ? parsed.staff : [],
+            seq: Number(parsed.seq) || 1,
+            retSeq: Number(parsed.retSeq) || 1
+          };
+        }
+      }
     } catch {}
-    return makeSeedData();
+    return makeEmptyData();
   });
 
   const [cart, setCart] = useState([]);
@@ -614,7 +598,9 @@ export default function App() {
       if (!session && !token) return;
       if (!session || session.loginDateKey !== getTodayKey()) {
         localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LOCAL_DATA_KEY);
+      setStore(makeEmptyData());
         setToken('');
         setSession(null);
         setAuthError(lang === 'en' ? 'Session expired at 12:00 AM. Please login again.' : '\u0930\u093e\u0924 12:00 \u092c\u091c\u0947 \u0938\u0947\u0936\u0928 \u0938\u092e\u093e\u092a\u094d\u0924 \u0939\u094b \u0917\u092f\u093e \u0939\u0948\u0964 \u0915\u0943\u092a\u092f\u093e \u0926\u094b\u092c\u093e\u0930\u093e \u0932\u0949\u0917\u093f\u0928 \u0915\u0930\u0947\u0902\u0964');
@@ -789,12 +775,12 @@ export default function App() {
       }
       setStore(prev => ({
         ...prev,
-        items: Array.isArray(data.items) && data.items.length ? data.items : prev.items,
-        bills: Array.isArray(data.bills) && data.bills.length ? data.bills : prev.bills,
+        items: Array.isArray(data.items) ? data.items : [],
+        bills: Array.isArray(data.bills) ? data.bills : [],
         returns: Array.isArray(data.returns) ? data.returns : prev.returns,
-        buys: Array.isArray(data.buys) && data.buys.length ? data.buys : prev.buys,
+        buys: Array.isArray(data.buys) ? data.buys : [],
         pays: Array.isArray(data.pays) ? data.pays : prev.pays,
-        staff: Array.isArray(data.staff) && data.staff.length ? data.staff : prev.staff
+        staff: Array.isArray(data.staff) ? data.staff : []
       }));
       if (!quiet) showToast('Synced');
     } catch {}
@@ -875,6 +861,8 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) return setAuthError(data.error || 'Login failed.');
       const sessObj = { ...data.session, loginDateKey: getTodayKey() };
+      localStorage.removeItem(LOCAL_DATA_KEY);
+      setStore(makeEmptyData());
       localStorage.setItem(TOKEN_KEY, data.token);
       localStorage.setItem(SESSION_KEY, JSON.stringify(sessObj));
       setToken(data.token);
