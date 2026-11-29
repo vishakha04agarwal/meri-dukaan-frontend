@@ -533,3 +533,68 @@ select.sel-theme optgroup {
   transform: translateY(-2px);
   box-shadow: 0 8px 18px -4px var(--pri-glow);
 }
+/* === MERI DUKAAN 3D LIGHT ORANGE TOAST START === */
+@keyframes mdToastPopIn3D {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 24px, -90px) rotateX(22deg) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-50%, -4px, 12px) rotateX(-3deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes mdToastPopOut3D {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) rotateX(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, 18px, -110px) rotateX(-20deg) scale(0.86);
+  }
+}
+
+#toast.md-toast-3d {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  z-index: 9999;
+  max-width: min(92vw, 420px);
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #fff7ed;
+  border: 1.5px solid #fb923c;
+  color: #c2410c;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.35;
+  transform-origin: center bottom;
+  perspective: 700px;
+  box-shadow:
+    0 10px 24px -6px rgba(234, 88, 12, 0.24),
+    0 3px 0 0 #fdba74,
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: mdToastPopIn3D 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#toast.md-toast-3d.is-hiding {
+  pointer-events: none;
+  animation: mdToastPopOut3D 0.28s cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+}
+
+[data-theme="dark"] #toast.md-toast-3d {
+  background: #2a1408;
+  border-color: #f97316;
+  color: #fdba74;
+  box-shadow:
+    0 12px 26px -6px rgba(0, 0, 0, 0.55),
+    0 3px 0 0 #9a3412,
+    inset 0 1px 0 rgba(251, 146, 60, 0.2);
+}
+/* === MERI DUKAAN 3D LIGHT ORANGE TOAST END === */

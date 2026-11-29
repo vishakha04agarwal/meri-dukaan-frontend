@@ -548,6 +548,9 @@ export default function App() {
   const [dark, setDark] = useState(false);
   const [lang, setLang] = useState('hi');
   const [toastMsg, setToastMsg] = useState('');
+  const [toastClosing, setToastClosing] = useState(false);
+  const toastHideTimerRef = useRef(null);
+  const toastClearTimerRef = useRef(null);
 
   const [store, setStore] = useState(() => {
     try {
@@ -647,10 +650,21 @@ export default function App() {
   });
 
   const tr = (hiText, enText) => (lang === 'en' ? enText : hiText);
-  const showToast = (msg) => {
+  const showToast = (msg, durationMs = 3000) => {
+    if (!msg) return;
+    const safeDuration = Math.min(Math.max(Number(durationMs) || 3000, 2000), 5000);
+    const outAnimMs = 280;
+    clearTimeout(toastHideTimerRef.current);
+    clearTimeout(toastClearTimerRef.current);
+    setToastClosing(false);
     setToastMsg(msg);
-    clearTimeout(window.__mdToastTimer);
-    window.__mdToastTimer = setTimeout(() => setToastMsg(''), 2800);
+    toastHideTimerRef.current = setTimeout(() => {
+      setToastClosing(true);
+    }, Math.max(0, safeDuration - outAnimMs));
+    toastClearTimerRef.current = setTimeout(() => {
+      setToastMsg('');
+      setToastClosing(false);
+    }, safeDuration);
   };
 
   useEffect(() => {
@@ -1750,7 +1764,7 @@ const handleSaveShopSettings = async (e) => {
           )}
         </div>
 
-      {toastMsg && <div id="toast">{toastMsg}</div>}
+      {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
       </div>
     );
   }
@@ -3281,7 +3295,7 @@ const handleSaveShopSettings = async (e) => {
         );
       })()}
 
-      {toastMsg && <div id="toast">{toastMsg}</div>}
+      {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
 
       {upiPayModalOpen && (
         <div className="drawer-backdrop" onClick={() => setUpiPayModalOpen(false)}>
