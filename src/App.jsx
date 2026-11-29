@@ -61,6 +61,25 @@ function buildQrDataUrl(upiId, payeeName, amount, note) {
 }
 
 
+
+function onlyTenDigits(val) {
+  return String(val ?? '').replace(/[^0-9]/g, '').slice(0, 10);
+}
+
+function isValidTenDigitPhone(val) {
+  return /^\d{10}$/.test(String(val ?? '').trim());
+}
+
+function validateStrongPassword(pw) {
+  const s = String(pw ?? '');
+  if (s.length < 8) return 'पासवर्ड कम से कम 8 अक्षर का होना चाहिए';
+  if (!/[a-z]/.test(s)) return 'पासवर्ड में कम से कम 1 छोटा अक्षर (a-z) ज़रूरी है';
+  if (!/[A-Z]/.test(s)) return 'पासवर्ड में कम से कम 1 बड़ा अक्षर (A-Z) ज़रूरी है';
+  if (!/[0-9]/.test(s)) return 'पासवर्ड में कम से कम 1 अंक (0-9) ज़रूरी है';
+  if (!/[^A-Za-z0-9]/.test(s)) return 'पासवर्ड में कम से कम 1 स्पेशल कैरेक्टर (!@#$) ज़रूरी है';
+  return '';
+}
+
 function playScanBeep() {
   try {
     if (typeof window !== 'undefined' && localStorage.getItem('meridukaan_sound_muted') === '1') return;
@@ -318,6 +337,8 @@ export default function App() {
     qrDataUrl: '',
     shopIconDataUrl: ''
   });
+  const [changePwForm, setChangePwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [changingPw, setChangingPw] = useState(false);
   const [joinInviteForm, setJoinInviteForm] = useState({ code: '', password: '' });
 
   const reportRef = useRef(null);
@@ -704,7 +725,41 @@ export default function App() {
     showToast(nextActive ? 'Active' : 'Inactive');
   };
 
-  const handleSaveShopSettings = async (e) => {
+  
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!token) return showToast('कृपया पहले लॉगिन करें');
+    if (!changePwForm.currentPassword) return showToast('वर्तमान पासवर्ड डालें');
+    const pwErr = validateStrongPassword(changePwForm.newPassword);
+    if (pwErr) return showToast(pwErr);
+    if (changePwForm.newPassword !== changePwForm.confirmPassword) {
+      return showToast('नया पासवर्ड और कन्फ़र्म पासवर्ड एक जैसे होने चाहिए');
+    }
+    setChangingPw(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          currentPassword: changePwForm.currentPassword,
+          newPassword: changePwForm.newPassword
+        })
+      });
+      const data = await res.json();
+      setChangingPw(false);
+      if (!res.ok) return showToast(data.error || 'पासवर्ड नहीं बदल पाया');
+      setChangePwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showToast(data.message || 'पासवर्ड सफलतापूर्वक बदल गया');
+    } catch {
+      setChangingPw(false);
+      showToast('सर्वर से संपर्क नहीं हो पाया');
+    }
+  };
+
+const handleSaveShopSettings = async (e) => {
     e.preventDefault();
     if (!token) return showToast('कृपया पहले लॉगिन करें');
     const nextName = (shopSettingsForm.shopName || activeUser?.shopName || '').trim();
@@ -1188,8 +1243,8 @@ export default function App() {
               ) : (
                 <div className="space-y-2">
                   <div className="flex gap-2">
-                    <input type="text" maxLength={6} className="inp-3d flex-1" placeholder="6-digit OTP" value={otp} onChange={e => setOtp(e.target.value)} />
-                    <button type="button" onClick={handleSendOtp} className="btn-3d text-xs px-3" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>OTP</button>
+                    <input type="text" maxLength={6} className="inp-3d flex-1" placeholder="पासवर्ड डालें" value={otp} onChange={e => setOtp(e.target.value)} />
+                    
                   </div>
                   {sentOtpHint && <div className="text-[11px] font-bold text-emerald-600">OTP: {sentOtpHint}</div>}
                 </div>
@@ -2115,7 +2170,7 @@ export default function App() {
 
               <div>
                 <label className="fld-lbl">दुकान का मोबाइल नंबर</label>
-                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopPhone: e.target.value })} />
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopPhone: onlyTenDigits(e.target.value) })} />
               </div>
 
               <div>
@@ -2181,7 +2236,7 @@ export default function App() {
                 <form onSubmit={handleCreateInvite} className="space-y-2.5">
                   <h3 className="font-extrabold text-sm m-0">स्टाफ के लिए इनवाइट लिंक बनाएँ</h3>
                   <input className="inp-3d" placeholder="स्टाफ का नाम *" value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
-                  <input type="tel" maxLength={10} className="inp-3d" placeholder="स्टाफ का 10-अंक मोबाइल *" value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: e.target.value })} />
+                  <input type="tel" maxLength={10} className="inp-3d" placeholder="स्टाफ का 10-अंक मोबाइल *" value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: onlyTenDigits(e.target.value) })} />
                   <div className="perm-grid">
                     {PERM_LIST.map(([k, lbl]) => (
                       <label key={k} className="perm-item">
@@ -2219,6 +2274,47 @@ export default function App() {
                 )}
               </div>
             )}
+
+            
+            <form onSubmit={handleChangePassword} className="card-3d space-y-2.5 text-xs">
+              <h3 className="font-extrabold text-sm m-0">पासवर्ड बदलें (Change Password)</h3>
+              <div className="text-[11px] opacity-70">
+                न्यूनतम 8 अक्षर — बड़ा अक्षर (A-Z), छोटा अक्षर (a-z), अंक (0-9) और स्पेशल कैरेक्टर (!@#$) ज़रूरी हैं।
+              </div>
+              <div>
+                <label className="fld-lbl">वर्तमान पासवर्ड</label>
+                <input
+                  type="password"
+                  className="inp-3d"
+                  placeholder="मौजूदा पासवर्ड डालें"
+                  value={changePwForm.currentPassword}
+                  onChange={e => setChangePwForm(p => ({ ...p, currentPassword: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="fld-lbl">नया पासवर्ड</label>
+                <input
+                  type="password"
+                  className="inp-3d"
+                  placeholder="जैसे: Shop@1234"
+                  value={changePwForm.newPassword}
+                  onChange={e => setChangePwForm(p => ({ ...p, newPassword: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="fld-lbl">नया पासवर्ड कन्फ़र्म करें</label>
+                <input
+                  type="password"
+                  className="inp-3d"
+                  placeholder="नया पासवर्ड दोबारा लिखें"
+                  value={changePwForm.confirmPassword}
+                  onChange={e => setChangePwForm(p => ({ ...p, confirmPassword: e.target.value }))}
+                />
+              </div>
+              <button type="submit" disabled={changingPw} className="btn-3d btn-pri w-full py-2.5 text-xs">
+                {changingPw ? 'अपडेट हो रहा है...' : 'पासवर्ड अपडेट करें'}
+              </button>
+            </form>
 
             <form onSubmit={handleJoinWithInviteInSettings} className="card-3d space-y-2.5 text-xs">
               <h3 className="font-extrabold text-sm m-0">स्टाफ इनवाइट लिंक / कोड से जुड़ें</h3>
