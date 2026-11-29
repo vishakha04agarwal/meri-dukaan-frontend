@@ -1285,6 +1285,17 @@ const handleSaveShopSettings = async (e) => {
     });
   }, [store.returns, dateRangeBounds]);
 
+  
+  const handleLogout = () => {
+    setToken('');
+    setSession(null);
+    setTab('bill');
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(SESSION_KEY);
+    } catch {}
+  };
+
   if (!token || !session) {
     return (
       <div id="app-shell" className="p-4 justify-center">
