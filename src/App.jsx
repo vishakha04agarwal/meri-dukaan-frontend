@@ -3081,7 +3081,7 @@ const handleSaveShopSettings = async (e) => {
             </div>
           </div>
         );
-      })()}
+      })()}()}
 
       {activeReturnModal && (
         <div className="drawer-backdrop" onClick={() => setActiveReturnModal(null)}>
