@@ -2371,9 +2371,9 @@ const handleSaveShopSettings = async (e) => {
             </form>
 
             <div className="card-3d divide-y divide-slate-500/15">
-              <div className="space-y-2 mb-2">
+              <div className="space-y-2.5 mb-5 pb-3" style={{ marginBottom: '20px', paddingBottom: '12px' }}>
                 <h3 className="font-extrabold text-sm m-0">खरीद हिस्ट्री (शॉर्टलिस्ट)</h3>
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="grid grid-cols-2 gap-3 text-xs">
                   <select className="sel-theme" value={agencyShortlist} onChange={e => setAgencyShortlist(e.target.value)}>
                     <option value="all">सभी एजेंसी</option>
                     {agencyOptions.map(ag => <option key={ag} value={ag}>{ag}</option>)}
