@@ -40,6 +40,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const normPhone = p => String(p || '').replace(/\D/g, '').slice(-10);
 const isValidPhone = p => /^[6-9]\d{9}$/.test(normPhone(p));
 const inr = n => '\u20b9' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN');
+const fmt = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN');
 const fmtDate = ts => new Date(ts).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function getTodayKey() {
@@ -815,6 +816,31 @@ export default function App() {
   };
 
   
+  
+  const handleJoinWithInviteInSettings = async (e) => {
+    e.preventDefault();
+    const rawCode = (joinInviteForm.code || '').trim();
+    const codeMatch = rawCode.match(/invite=([^&]+)/i);
+    const cleanCode = codeMatch ? decodeURIComponent(codeMatch[1]).trim() : rawCode;
+    if (!cleanCode) return showToast('इनवाइट कोड या लिंक डालें');
+    const pwErr = validateStrongPassword(joinInviteForm.password);
+    if (pwErr) return showToast(pwErr);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/staff/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inviteCode: cleanCode, password: joinInviteForm.password })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'इनवाइट जॉइन नहीं हो पाया');
+      setJoinInviteForm({ code: '', password: '' });
+      showToast('स्टाफ अकाउंट एक्टिव हो गया! अब स्टाफ मोबाइल और पासवर्ड से लॉगिन करें।');
+    } catch {
+      showToast('सर्वर से संपर्क नहीं हो पाया');
+    }
+  };
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!token) return showToast('कृपया पहले लॉगिन करें');
@@ -1460,8 +1486,7 @@ const handleSaveShopSettings = async (e) => {
           });
 
           if (token) {
-            fetch(`/api/items/`, {
-              method: 'PATCH',
+            fetch(`${API_BASE}/api/items/${encodeURIComponent(selectedStockItem.id)}`, { method: 'PATCH',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
               body: JSON.stringify({ supplierAgency: ag, supplierPerson: pn, supplierPhone: ph })
             }).catch(() => {});
@@ -1752,7 +1777,7 @@ const handleSaveShopSettings = async (e) => {
     setUpiPayModalOpen(false);
     setVariantItem(null);
     setSettleModalParty(null);
-    setLastBill(null);
+    setActiveBillModal(null);
     setAgencyPickerOpen(false);
     if (typeof setDetailItem === 'function') setDetailItem(null);
   };
@@ -2848,8 +2873,7 @@ const handleSaveShopSettings = async (e) => {
           });
 
           if (token) {
-            fetch(`/api/items/`, {
-              method: 'PATCH',
+            fetch(`${API_BASE}/api/items/${encodeURIComponent(selectedStockItem.id)}`, { method: 'PATCH',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
               body: JSON.stringify({ supplierAgency: ag, supplierPerson: pn, supplierPhone: ph })
             }).catch(() => {});
@@ -2997,11 +3021,7 @@ const handleSaveShopSettings = async (e) => {
           <div className="bottom-drawer space-y-3 text-center" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
               <div className="drawer-handle m-0" />
-              <button type="button" aria-label="Close" onClick={closeActiveDrawers} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="drawer-handle m-0" />
-              <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+              <button type="button" aria-label="Close" onClick={() => setUpiPayModalOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
             </div>
             <h3 className="font-extrabold text-base m-0">UPI से भुगतान करें</h3>
             <div className="text-xs opacity-75">दुकान: {shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान'}</div>
@@ -3102,7 +3122,7 @@ const handleSaveShopSettings = async (e) => {
                 <div className="font-extrabold text-emerald-800">उधारी चुकता विवरण</div>
                 {selectedBillDetail.settlements.map((st, idx) => (
                   <div key={idx} className="text-[11px] opacity-85">
-                    • बिल #${selectedBillDetail.no ?? ''} में ${new Date(st.date || Date.now()).toLocaleString('en-IN')} को ${st.mode || 'नकद'} से ₹${fmt(st.amount)} जमा हुआ${typeof st.remainingDue === 'number' ? ` (तब शेष बकाया: ₹${fmt(st.remainingDue)})` : ''}।
+                    • बिल #{selectedBillDetail.no ?? ''} में {new Date(st.date || Date.now()).toLocaleString('en-IN')} को {st.mode || 'नकद'} से ₹{fmt(st.amount)} जमा हुआ{typeof st.remainingDue === 'number' ? ` (तब शेष बकाया: ₹${fmt(st.remainingDue)})` : ''}।
                   </div>
                 ))}
               </div>
@@ -3110,7 +3130,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="border-t border-slate-500/15 pt-2 text-[11px] font-bold">
               {Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)) === 0
                 ? 'स्थिति: पूरा भुगतान / चुकता हो चुका है।'
-                : `स्थिति: अभी ₹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} उधार बाकी है।`}
+                : `स्थिति: अभी ₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} उधार बाकी है।`}
             </div>
           </div>
         </div>
