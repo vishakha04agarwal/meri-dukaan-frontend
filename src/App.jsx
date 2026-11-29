@@ -127,34 +127,115 @@ async function ensureZxingReader() {
 }
 
 async function decodeBarcodeFromSource(sourceElOrUrl) {
-  const cleanCode = (val) => String(val || '').replace(/[^0-9A-Za-z-]/g, '').trim();
+  const cleanCode = (val) => String(val || '').replace(/[^0-9A-Za-z\-]/g, '').trim();
+
+  const tryDirect = async (target) => {
+    if (!target) return '';
+    try {
+      if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+        const det = new window.BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
+        });
+        const codes = await det.detect(target);
+        if (codes && codes.length > 0 && cleanCode(codes[0].rawValue)) {
+          return cleanCode(codes[0].rawValue);
+        }
+      }
+    } catch {}
+
+    try {
+      const reader = await ensureZxingReader();
+      if (reader) {
+        if (typeof target === 'string') {
+          const res = await reader.decodeFromImageUrl(target);
+          if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+        } else if (target && target.tagName === 'VIDEO') {
+          const canvas = document.createElement('canvas');
+          const vw = target.videoWidth || 640;
+          const vh = target.videoHeight || 480;
+          canvas.width = Math.min(1280, vw);
+          canvas.height = Math.round((canvas.width / vw) * vh);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(target, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+          const res = await reader.decodeFromImageUrl(dataUrl);
+          if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+        } else if (target && (target.tagName === 'IMG' || target.tagName === 'CANVAS')) {
+          if (target.tagName === 'CANVAS') {
+            const res = await reader.decodeFromImageUrl(target.toDataURL('image/jpeg', 0.9));
+            if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+          } else {
+            const res = await reader.decodeFromImageElement(target);
+            if (res && cleanCode(res.getText())) return cleanCode(res.getText());
+          }
+        }
+      }
+    } catch {}
+    return '';
+  };
+
+  const directHit = await tryDirect(sourceElOrUrl);
+  if (directHit) return directHit;
+
+  // For large or distant photos, resize and try center/band crops
   try {
-    if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-      const det = new window.BarcodeDetector({
-        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
+    let imgEl = null;
+    if (sourceElOrUrl && sourceElOrUrl.tagName === 'IMG') {
+      imgEl = sourceElOrUrl;
+    } else if (typeof sourceElOrUrl === 'string') {
+      imgEl = await new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = sourceElOrUrl;
       });
-      const codes = await det.detect(sourceElOrUrl);
-      if (codes && codes.length > 0 && cleanCode(codes[0].rawValue)) {
-        return cleanCode(codes[0].rawValue);
+    }
+
+    if (imgEl && imgEl.naturalWidth && imgEl.naturalHeight) {
+      const nw = imgEl.naturalWidth;
+      const nh = imgEl.naturalHeight;
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(nw, nh));
+      const baseW = Math.max(1, Math.round(nw * scale));
+      const baseH = Math.max(1, Math.round(nh * scale));
+
+      const baseCanvas = document.createElement('canvas');
+      baseCanvas.width = baseW;
+      baseCanvas.height = baseH;
+      const bCtx = baseCanvas.getContext('2d');
+      bCtx.drawImage(imgEl, 0, 0, baseW, baseH);
+
+      const resizedHit = await tryDirect(baseCanvas);
+      if (resizedHit) return resizedHit;
+
+      // Try center & horizontal crops when photo is taken from far away
+      const crops = [
+        { sx: 0.15, sy: 0.2, sw: 0.7, sh: 0.6 },
+        { sx: 0.1, sy: 0.3, sw: 0.8, sh: 0.4 },
+        { sx: 0.2, sy: 0.15, sw: 0.6, sh: 0.7 }
+      ];
+      for (const c of crops) {
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = 960;
+        cropCanvas.height = 640;
+        const cCtx = cropCanvas.getContext('2d');
+        cCtx.drawImage(
+          imgEl,
+          Math.round(nw * c.sx),
+          Math.round(nh * c.sy),
+          Math.round(nw * c.sw),
+          Math.round(nh * c.sh),
+          0,
+          0,
+          960,
+          640
+        );
+        const cropHit = await tryDirect(cropCanvas);
+        if (cropHit) return cropHit;
       }
     }
   } catch {}
 
-  try {
-    const reader = await ensureZxingReader();
-    if (reader) {
-      if (typeof sourceElOrUrl === 'string') {
-        const res = await reader.decodeFromImageUrl(sourceElOrUrl);
-        if (res && cleanCode(res.getText())) return cleanCode(res.getText());
-      } else if (sourceElOrUrl && sourceElOrUrl.tagName === 'VIDEO') {
-        const res = await reader.decodeOnceFromVideoElement(sourceElOrUrl);
-        if (res && cleanCode(res.getText())) return cleanCode(res.getText());
-      } else if (sourceElOrUrl && sourceElOrUrl.tagName === 'IMG') {
-        const res = await reader.decodeFromImageElement(sourceElOrUrl);
-        if (res && cleanCode(res.getText())) return cleanCode(res.getText());
-      }
-    }
-  } catch {}
   return '';
 }
 
