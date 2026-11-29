@@ -2999,7 +2999,6 @@ const handleSaveShopSettings = async (e) => {
               <div className="drawer-handle m-0" />
               <button type="button" aria-label="Close" onClick={closeActiveDrawers} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
             </div>
- handleDrawerTouchEnd(e, () => setUpiPayModalOpen(false))}>
             <div className="flex items-center justify-between">
               <div className="drawer-handle m-0" />
               <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
@@ -3080,7 +3079,6 @@ const handleSaveShopSettings = async (e) => {
               <div className="drawer-handle m-0" />
               <button type="button" aria-label="Close" onClick={closeActiveDrawers} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
             </div>
- handleDrawerTouchEnd(e, () => setSelectedBillDetail(null))}>
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base m-0">बिल विवरण #{selectedBillDetail.no ?? ''}</h3>
               <button type="button" onClick={() => setSelectedBillDetail(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
