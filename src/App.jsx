@@ -3286,7 +3286,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="kv-row"><span>पेमेंट तरीका</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
             <div className="kv-row"><span>कुल बिल</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
             <div className="kv-row"><span>जमा राशि</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
-            <div className="kv-row"><span>बाकी उधार</span><span className="font-extrabold text-rose-700">₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
+            <div className="kv-row"><span>बाकी उधार</span><span className="font-extrabold text-rose-700">₹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
             <div className="border-t border-slate-500/15 pt-2 space-y-1">
               <div className="font-extrabold">आइटम्स</div>
               {(selectedBillDetail.lines || []).map((ln, idx) => (
@@ -3309,7 +3309,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="border-t border-slate-500/15 pt-2 text-[11px] font-bold">
               {Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)) === 0
                 ? 'स्थिति: पूरा भुगतान / चुकता हो चुका है।'
-                : `स्थिति: अभी ₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} उधार बाकी है।`}
+                : `स्थिति: अभी ₹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} उधार बाकी है।`}
             </div>
           </div>
         </div>
