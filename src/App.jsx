@@ -519,6 +519,7 @@ export default function App() {
   const [billPayMode, setBillPayMode] = useState('नकद');
   const [billPaidAmount, setBillPaidAmount] = useState('');
   const swipeStartYRef = useRef(null);
+  const [drawerDragY, setDrawerDragY] = useState(0);
   const [activeBillModal, setActiveBillModal] = useState(null);
   const [activeReturnModal, setActiveReturnModal] = useState(null);
 
@@ -1829,15 +1830,27 @@ const handleSaveShopSettings = async (e) => {
     if (typeof setDetailItem === 'function') setDetailItem(null);
   };
 
-  const handleDrawerTouchStart = (e) => {
+    const handleDrawerTouchStart = (e) => {
     const y = e.touches?.[0]?.clientY;
-    if (typeof y === 'number') swipeStartYRef.current = y;
+    if (typeof y === 'number') {
+      swipeStartYRef.current = y;
+      setDrawerDragY(0);
+    }
+  };
+  const handleDrawerTouchMove = (e) => {
+    const startY = swipeStartYRef.current;
+    const curY = e.touches?.[0]?.clientY;
+    if (typeof startY === 'number' && typeof curY === 'number') {
+      const diff = Math.max(0, curY - startY);
+      setDrawerDragY(diff);
+    }
   };
   const handleDrawerTouchEnd = (e, closeFn) => {
     const startY = swipeStartYRef.current;
-    const endY = e.changedTouches?.[0]?.clientY;
+    const endY = e.changedTouches?.[0]?.clientY ?? (typeof startY === 'number' ? startY + drawerDragY : null);
     swipeStartYRef.current = null;
-    if (typeof startY === 'number' && typeof endY === 'number' && endY - startY > 75) {
+    setDrawerDragY(0);
+    if (typeof startY === 'number' && typeof endY === 'number' && endY - startY > 70) {
       closeFn();
     }
   };
