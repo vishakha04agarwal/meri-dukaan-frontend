@@ -376,6 +376,9 @@ export default function App() {
   const [heldBills, setHeldBills] = useState([]);
   const [variantItem, setVariantItem] = useState(null);
   const [selectedBillDetail, setSelectedBillDetail] = useState(null);
+  const [settleModalParty, setSettleModalParty] = useState(null);
+  const [settleForm, setSettleForm] = useState({ amount: '', mode: 'नकद' });
+  const [lastCreatedBill, setLastCreatedBill] = useState(null);
   const [upiPayModalOpen, setUpiPayModalOpen] = useState(false);
   const [billPayMode, setBillPayMode] = useState('नकद');
   const [billPaidAmount, setBillPaidAmount] = useState('');
@@ -1743,6 +1746,73 @@ const handleSaveShopSettings = async (e) => {
     }
   };
 
+  const openSettleModal = (party) => {
+    const dueAmt = Math.max(0, +party?.due || 0);
+    setSettleModalParty(party);
+    setSettleForm({ amount: dueAmt ? String(dueAmt) : '', mode: 'नकद' });
+  };
+
+  const handleConfirmPartialSettle = async (e) => {
+    e.preventDefault();
+    if (!settleModalParty) return;
+    const payAmt = Math.max(0, +settleForm.amount || 0);
+    if (payAmt <= 0) return showToast('सही राशि दर्ज करें');
+
+    const settleStamp = Date.now();
+    const payMode = settleForm.mode || 'नकद';
+    let remainingToAllocate = payAmt;
+
+    setStore(prev => {
+      const updatedBills = (prev.bills || []).map(b => {
+        const matchParty =
+          (b.phone && settleModalParty.phone && b.phone === settleModalParty.phone) ||
+          (!b.phone && !settleModalParty.phone && (b.name || 'ग्राहक') === (settleModalParty.name || 'ग्राहक'));
+        const billDue = Math.max(0, (+b.total || 0) - (+b.paid || 0));
+        if (!matchParty || billDue <= 0 || remainingToAllocate <= 0) return b;
+
+        const applied = Math.min(billDue, remainingToAllocate);
+        remainingToAllocate -= applied;
+        const nextPaid = (+b.paid || 0) + applied;
+        const nextDue = Math.max(0, (+b.total || 0) - nextPaid);
+        const prevSett = Array.isArray(b.settlements) ? b.settlements : [];
+
+        return {
+          ...b,
+          paid: nextPaid,
+          settlements: [
+            ...prevSett,
+            {
+              id: 'stl-' + settleStamp + '-' + (b.id || b.no || ''),
+              billNo: b.no ?? '',
+              date: settleStamp,
+              amount: applied,
+              mode: payMode,
+              remainingDue: nextDue
+            }
+          ]
+        };
+      });
+
+      return { ...prev, bills: updatedBills };
+    });
+
+    if (token && settleModalParty.phone) {
+      fetch(`${API_BASE}/api/khata/settle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          phone: settleModalParty.phone,
+          name: settleModalParty.name || '',
+          amount: payAmt,
+          mode: payMode
+        })
+      }).catch(() => {});
+    }
+
+    setSettleModalParty(null);
+    showToast(`₹${fmt(payAmt)} (${payMode}) उधारी में जमा हो गया`);
+  };
+
   return (
     <div id="app-shell">
       <header id="hd">
@@ -2929,6 +2999,58 @@ const handleSaveShopSettings = async (e) => {
         </div>
       )}
 
+      
+      {settleModalParty && (
+        <div className="drawer-backdrop" onClick={() => setSettleModalParty(null)}>
+          <form onSubmit={handleConfirmPartialSettle} className="bottom-drawer space-y-3 text-xs" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => setSettleModalParty(null))}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base m-0">उधारी चुकता करें</h3>
+              <button type="button" onClick={() => setSettleModalParty(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
+            </div>
+            <div className="kv-row"><span>ग्राहक</span><span className="font-bold">{settleModalParty.name || 'ग्राहक'} ({settleModalParty.phone || '—'})</span></div>
+            <div className="kv-row"><span>कुल बाकी उधार</span><span className="font-extrabold text-rose-700">₹{fmt(settleModalParty.due)}</span></div>
+            <div>
+              <label className="fld-lbl">कितना अमाउंट जमा हो रहा है? (पूरा या आधा/आंशिक)</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  step="any"
+                  min="1"
+                  max={+settleModalParty.due || undefined}
+                  className="inp-3d flex-1"
+                  value={settleForm.amount}
+                  onChange={e => setSettleForm(p => ({ ...p, amount: e.target.value }))}
+                />
+                <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(Math.round((+settleModalParty.due || 0) / 2)) }))} className="btn-3d !px-2.5 text-[11px]">आधा</button>
+                <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(+settleModalParty.due || 0) }))} className="btn-3d !px-2.5 text-[11px]">पूरा</button>
+              </div>
+            </div>
+            <div>
+              <label className="fld-lbl">पेमेंट तरीका चुनें</label>
+              <div className="grid grid-cols-2 gap-2">
+                {['नकद', 'UPI'].map(m => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setSettleForm(p => ({ ...p, mode: m }))}
+                    className={`chip justify-center py-2 ${settleForm.mode === m ? 'on' : ''}`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {settleForm.mode === 'UPI' && (shopSettingsForm.upiId || shopSettingsForm.qrDataUrl) && (
+              <div className="p-2 rounded-xl border border-slate-500/20 text-center bg-white text-slate-900 space-y-1">
+                {shopSettingsForm.upiId && <div className="font-extrabold text-xs">UPI ID: {shopSettingsForm.upiId}</div>}
+                {shopSettingsForm.qrDataUrl && <img src={shopSettingsForm.qrDataUrl} alt="UPI QR" className="w-28 h-28 mx-auto object-contain" />}
+              </div>
+            )}
+            <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">जमा दर्ज करें</button>
+          </form>
+        </div>
+      )}
+
       {selectedBillDetail && (
         <div className="drawer-backdrop" onClick={() => setSelectedBillDetail(null)}>
           <div className="bottom-drawer space-y-3 text-xs" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => setSelectedBillDetail(null))}>
@@ -2955,7 +3077,7 @@ const handleSaveShopSettings = async (e) => {
                 <div className="font-extrabold text-emerald-800">उधारी चुकता विवरण</div>
                 {selectedBillDetail.settlements.map((st, idx) => (
                   <div key={idx} className="text-[11px] opacity-85">
-                    • {new Date(st.date || Date.now()).toLocaleString('en-IN')} को ₹{fmt(st.amount)} चुकता हुआ।
+                    • बिल #${selectedBillDetail.no ?? ''} में ${new Date(st.date || Date.now()).toLocaleString('en-IN')} को ${st.mode || 'नकद'} से ₹${fmt(st.amount)} जमा हुआ${typeof st.remainingDue === 'number' ? ` (तब शेष बकाया: ₹${fmt(st.remainingDue)})` : ''}।
                   </div>
                 ))}
               </div>
