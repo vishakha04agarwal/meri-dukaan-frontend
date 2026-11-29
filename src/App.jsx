@@ -184,7 +184,7 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
       <thead>
         <tr>
           <th>#</th>
-          <th>आइटम</th>
+          <th>{lang === 'en' ? 'Item' : 'आइटम'}</th>
           <th style="text-align:right;">मात्रा</th>
           <th style="text-align:right;">दर</th>
           <th style="text-align:right;">राशि</th>
@@ -195,7 +195,7 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     <div class="sum">
       <div><span>उप-कुल</span><span>${inr(subVal)}</span></div>
       ${discVal > 0 ? `<div><span>डिस्काउंट</span><span>- ${inr(discVal)}</span></div>` : ''}
-      <div class="grand"><span>कुल बिल</span><span>${inr(totalVal)}</span></div>
+      <div class="grand"><span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span><span>${inr(totalVal)}</span></div>
       <div><span>पेमेंट मोड</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
       <div style="color:#047857;"><span>जमा राशि</span><b>${inr(paidVal)}</b></div>
       <div style="color:#be123c;"><span>बाकी उधार</span><b>${inr(dueVal)}</b></div>
@@ -1469,11 +1469,11 @@ const handleSaveShopSettings = async (e) => {
   </div>
 
   <div class="grid">
-    <div class="box"><div class="lbl">आज नकद मिला</div><div class="val">${inr(cashIn)}</div></div>
-    <div class="box"><div class="lbl">आज UPI मिला</div><div class="val">${inr(upiIn)}</div></div>
-    <div class="box"><div class="lbl">आज नया उधार</div><div class="val">${inr(udharOut)}</div></div>
-    <div class="box"><div class="lbl">आज रिटर्न रिफंड</div><div class="val">- ${inr(refundToday)}</div></div>
-    <div class="box"><div class="lbl">गल्ले में शुद्ध नकद</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
+    <div class="box"><div class="lbl">{lang === 'en' ? 'Cash Collected Today' : 'आज नकद मिला'}</div><div class="val">${inr(cashIn)}</div></div>
+    <div class="box"><div class="lbl">{lang === 'en' ? 'UPI Collected Today' : 'आज UPI मिला'}</div><div class="val">${inr(upiIn)}</div></div>
+    <div class="box"><div class="lbl">{lang === 'en' ? 'New Udhar Today' : 'आज नया उधार'}</div><div class="val">${inr(udharOut)}</div></div>
+    <div class="box"><div class="lbl">{lang === 'en' ? 'Return Refund Today' : 'आज रिटर्न रिफंड'}</div><div class="val">- ${inr(refundToday)}</div></div>
+    <div class="box"><div class="lbl">{lang === 'en' ? 'Net Cash in Drawer' : 'गल्ले में शुद्ध नकद'}</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
   </div>
 
   <h3>बिल विवरण (${filteredBills.length})</h3>
@@ -1482,8 +1482,8 @@ const handleSaveShopSettings = async (e) => {
       <tr>
         <th>बिल #</th>
         <th>तारीख/समय</th>
-        <th>ग्राहक</th>
-        <th>आइटम</th>
+        <th>{lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
+        <th>{lang === 'en' ? 'Item' : 'आइटम'}</th>
         <th>मोड</th>
         <th style="text-align:right;">कुल</th>
         <th style="text-align:right;">जमा</th>
@@ -1499,7 +1499,7 @@ const handleSaveShopSettings = async (e) => {
       <tr>
         <th>स्लिप #</th>
         <th>तारीख/समय</th>
-        <th>ग्राहक</th>
+        <th>{lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
         <th>कारण</th>
         <th style="text-align:right;">क्रेडिट</th>
         <th style="text-align:right;">एक्सचेंज</th>
@@ -1936,7 +1936,7 @@ const handleSaveShopSettings = async (e) => {
         </div>
         <div className="flex items-center gap-1.5">
           <button type="button" className="hd-btn" title="Sync" onClick={() => syncFromServer(false)}><RefreshCw size={12} /></button>
-          <button type="button" className="hd-btn" title="Logout" onClick={handleLogout}><LogOut size={12} /><span>बाहर</span></button>
+          <button type="button" className="hd-btn" title="Logout" onClick={handleLogout}><LogOut size={12} /><span>{lang === 'en' ? 'Logout' : 'बाहर'}</span></button>
         </div>
       </header>
 
@@ -2210,7 +2210,7 @@ const handleSaveShopSettings = async (e) => {
               <div className="card-3d mb-4 min-w-0 w-full overflow-visible relative z-10">
               <div className="grid grid-cols-2 gap-3 text-xs min-w-0">
                 <div className="min-w-0 relative">
-                  <label className="fld-lbl">एजेंसी शॉर्टलिस्ट</label>
+                  <label className="fld-lbl">{lang === 'en' ? 'Agency Shortlist' : 'एजेंसी शॉर्टलिस्ट'}</label>
                   <button
                     type="button"
                     onClick={() => setOpenShortlistMenu(prev => prev === 'agency' ? null : 'agency')}
@@ -2229,7 +2229,7 @@ const handleSaveShopSettings = async (e) => {
                         className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${agencyShortlist === 'all' ? 'text-white' : ''}`}
                         style={agencyShortlist === 'all' ? { background: 'var(--pri)' } : undefined}
                       >
-                        <span className="truncate">सभी एजेंसी</span>
+                        <span className="truncate">{lang === 'en' ? 'All Agencies' : 'सभी एजेंसी'}</span>
                         {agencyShortlist === 'all' && <span>✓</span>}
                       </button>
                       {agencyOptions.map(ag => (
@@ -2249,7 +2249,7 @@ const handleSaveShopSettings = async (e) => {
                 </div>
 
                 <div className="min-w-0 relative">
-                  <label className="fld-lbl">प्रोडक्ट शॉर्टलिस्ट</label>
+                  <label className="fld-lbl">{lang === 'en' ? 'Product Shortlist' : 'प्रोडक्ट शॉर्टलिस्ट'}</label>
                   <button
                     type="button"
                     onClick={() => setOpenShortlistMenu(prev => prev === 'product' ? null : 'product')}
@@ -2270,7 +2270,7 @@ const handleSaveShopSettings = async (e) => {
                         className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${productShortlist === 'all' ? 'text-white' : ''}`}
                         style={productShortlist === 'all' ? { background: 'var(--pri)' } : undefined}
                       >
-                        <span className="truncate">सभी प्रोडक्ट</span>
+                        <span className="truncate">{lang === 'en' ? 'All Products' : 'सभी प्रोडक्ट'}</span>
                         {productShortlist === 'all' && <span>✓</span>}
                       </button>
                       {store.items.map(it => (
@@ -2307,18 +2307,18 @@ const handleSaveShopSettings = async (e) => {
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <label className="fld-lbl">बारकोड</label>
+                    <label className="fld-lbl">{lang === 'en' ? 'Barcode' : 'बारकोड'}</label>
                     <div className="flex gap-1.5">
                       <input className="inp-3d flex-1" placeholder="890..." value={newItemForm.barcode} onChange={e => setNewItemForm({ ...newItemForm, barcode: e.target.value })} />
-                      <button type="button" onClick={() => { setScannerTarget('stock'); setManualBarcode(''); setScannerOpen(true); }} className="btn-3d !px-2.5 text-xs">स्कैन</button>
+                      <button type="button" onClick={() => { setScannerTarget('stock'); setManualBarcode(''); setScannerOpen(true); }} className="btn-3d !px-2.5 text-xs">{lang === 'en' ? 'Scan' : 'स्कैन'}</button>
                     </div>
                   </div>
                   <div>
-                    <label className="fld-lbl">एक्सपायरी तारीख (Expiry)</label>
+                    <label className="fld-lbl">{lang === 'en' ? 'Expiry Date' : 'एक्सपायरी तारीख (Expiry)'}</label>
                     <input type="date" className="inp-3d" value={newItemForm.expiryDate} onChange={e => setNewItemForm({ ...newItemForm, expiryDate: e.target.value })} />
                   </div>
                 </div>
-                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">स्टॉक में सेव करें</button>
+                <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{lang === 'en' ? 'Save to Stock' : 'स्टॉक में सेव करें'}</button>
               </form>
             )}
 
@@ -2372,14 +2372,14 @@ const handleSaveShopSettings = async (e) => {
 
             <div className="card-3d divide-y divide-slate-500/15">
               <div className="space-y-2.5 mb-5 pb-3" style={{ marginBottom: '20px', paddingBottom: '12px' }}>
-                <h3 className="font-extrabold text-sm m-0">खरीद हिस्ट्री (शॉर्टलिस्ट)</h3>
+                <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Purchase History (Shortlist)' : 'खरीद हिस्ट्री (शॉर्टलिस्ट)'}</h3>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <select className="sel-theme" value={agencyShortlist} onChange={e => setAgencyShortlist(e.target.value)}>
-                    <option value="all">सभी एजेंसी</option>
+                    <option value="all">{lang === 'en' ? 'All Agencies' : 'सभी एजेंसी'}</option>
                     {agencyOptions.map(ag => <option key={ag} value={ag}>{ag}</option>)}
                   </select>
                   <select className="sel-theme" value={productShortlist} onChange={e => setProductShortlist(e.target.value)}>
-                    <option value="all">सभी प्रोडक्ट</option>
+                    <option value="all">{lang === 'en' ? 'All Products' : 'सभी प्रोडक्ट'}</option>
                     {store.items.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
                   </select>
                 </div>
@@ -2427,7 +2427,7 @@ const handleSaveShopSettings = async (e) => {
           <div>
             <div className="card-3d space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-extrabold text-sm m-0">तारीख फ़िल्टर व एक्सपोर्ट</h3>
+                <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Date Filter & Export' : 'तारीख फ़िल्टर व एक्सपोर्ट'}</h3>
                 <div className="flex gap-1.5">
                   <button type="button" onClick={handleExportFilteredCsv} className="btn-3d !py-1 !px-2.5 text-xs" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>CSV</button>
                   <button type="button" onClick={handleDownloadReportPdf} className="btn-3d !py-1 !px-2.5 text-xs" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>PDF</button>
@@ -2447,11 +2447,11 @@ const handleSaveShopSettings = async (e) => {
               {dateFilter === 'custom' && (
                 <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                   <div>
-                    <label className="fld-lbl">शुरू तारीख</label>
+                    <label className="fld-lbl">{lang === 'en' ? 'Start Date' : 'शुरू तारीख'}</label>
                     <input type="date" className="inp-3d" value={customDates.from} onChange={e => setCustomDates(p => ({ ...p, from: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="fld-lbl">आख़िरी तारीख</label>
+                    <label className="fld-lbl">{lang === 'en' ? 'End Date' : 'आख़िरी तारीख'}</label>
                     <input type="date" className="inp-3d" value={customDates.to} onChange={e => setCustomDates(p => ({ ...p, to: e.target.value }))} />
                   </div>
                 </div>
@@ -2520,21 +2520,21 @@ const handleSaveShopSettings = async (e) => {
                     <div className="opacity-70 truncate">फ़ोन: {normPhone(shopSettingsForm.shopPhone || activeUser.phone || '') || '—'}</div>
                   </div>
                 </div>
-                <button type="button" onClick={handleLogout} className="btn-3d btn-danger !py-1.5 !px-3 text-xs shrink-0">बाहर</button>
+                <button type="button" onClick={handleLogout} className="btn-3d btn-danger !py-1.5 !px-3 text-xs shrink-0">{lang === 'en' ? 'Logout' : 'बाहर'}</button>
               </div>
 
               <div>
-                <label className="fld-lbl">दुकान का नाम</label>
-                <input className="inp-3d" placeholder="दुकान का नाम" value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
+                <label className="fld-lbl">{lang === 'en' ? 'Shop Name' : 'दुकान का नाम'}</label>
+                <input className="inp-3d" placeholder={lang === 'en' ? 'Shop Name' : 'दुकान का नाम'} value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopName: e.target.value })} />
               </div>
 
               <div>
-                <label className="fld-lbl">दुकान का मोबाइल नंबर</label>
+                <label className="fld-lbl">{lang === 'en' ? 'Shop Mobile Number' : 'दुकान का मोबाइल नंबर'}</label>
                 <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm({ ...shopSettingsForm, shopPhone: onlyTenDigits(e.target.value) })} />
               </div>
 
               <div>
-                <label className="fld-lbl">दुकान आइकन इमेज अपलोड करें (वैकल्पिक)</label>
+                <label className="fld-lbl">{lang === 'en' ? 'Upload Shop Icon Image (Optional)' : 'दुकान आइकन इमेज अपलोड करें (वैकल्पिक)'}</label>
                 <input
                   type="file"
                   accept="image/*"
@@ -2553,18 +2553,18 @@ const handleSaveShopSettings = async (e) => {
                 {shopSettingsForm.shopIconDataUrl && (
                   <div className="mt-2 flex items-center justify-between p-2 rounded-xl border border-slate-500/15 bg-white text-slate-900">
                     <img src={shopSettingsForm.shopIconDataUrl} alt="Shop Icon Preview" className="w-12 h-12 rounded-lg object-cover" />
-                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, shopIconDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">आइकन हटाएँ</button>
+                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, shopIconDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">{lang === 'en' ? 'Remove Icon' : 'आइकन हटाएँ'}</button>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="fld-lbl">UPI ID (वैकल्पिक)</label>
+                <label className="fld-lbl">{lang === 'en' ? 'UPI ID (Optional)' : 'UPI ID (वैकल्पिक)'}</label>
                 <input className="inp-3d" placeholder="shopname@upi" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm({ ...shopSettingsForm, upiId: e.target.value })} />
               </div>
 
               <div>
-                <label className="fld-lbl">UPI QR कोड इमेज (वैकल्पिक)</label>
+                <label className="fld-lbl">{lang === 'en' ? 'UPI QR Code Image (Optional)' : 'UPI QR कोड इमेज (वैकल्पिक)'}</label>
                 <input
                   type="file"
                   accept="image/*"
@@ -2583,20 +2583,20 @@ const handleSaveShopSettings = async (e) => {
                 {shopSettingsForm.qrDataUrl && (
                   <div className="mt-2 flex items-center justify-between p-2 rounded-xl border border-slate-500/15 bg-white text-slate-900">
                     <img src={shopSettingsForm.qrDataUrl} alt="Shop QR" className="w-16 h-16 object-contain" />
-                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, qrDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">QR हटाएँ</button>
+                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, qrDataUrl: '' }))} className="btn-3d btn-danger !py-1 !px-2.5 text-[11px]">{lang === 'en' ? 'Remove QR' : 'QR हटाएँ'}</button>
                   </div>
                 )}
               </div>
 
-              <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">दुकान जानकारी सेव करें</button>
+              <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{lang === 'en' ? 'Save Shop Settings' : 'दुकान जानकारी सेव करें'}</button>
             </form>
 
             {activeUser.role === 'owner' && (
               <div className="card-3d space-y-3 text-xs">
                 <form onSubmit={handleCreateInvite} className="space-y-2.5">
-                  <h3 className="font-extrabold text-sm m-0">स्टाफ के लिए इनवाइट लिंक बनाएँ</h3>
-                  <input className="inp-3d" placeholder="स्टाफ का नाम *" value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
-                  <input type="tel" maxLength={10} className="inp-3d" placeholder="स्टाफ का 10-अंक मोबाइल *" value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: onlyTenDigits(e.target.value) })} />
+                  <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Create Staff Invite Link' : 'स्टाफ के लिए इनवाइट लिंक बनाएँ'}</h3>
+                  <input className="inp-3d" placeholder={lang === 'en' ? 'Staff Name *' : 'स्टाफ का नाम *'} value={inviteForm.name} onChange={e => setInviteForm({ ...inviteForm, name: e.target.value })} />
+                  <input type="tel" maxLength={10} className="inp-3d" placeholder={lang === 'en' ? 'Staff 10-Digit Mobile *' : 'स्टाफ का 10-अंक मोबाइल *'} value={inviteForm.phone} onChange={e => setInviteForm({ ...inviteForm, phone: onlyTenDigits(e.target.value) })} />
                   <div className="perm-grid">
                     {PERM_LIST.map(([k, lbl]) => (
                       <label key={k} className="perm-item">
@@ -2605,14 +2605,14 @@ const handleSaveShopSettings = async (e) => {
                       </label>
                     ))}
                   </div>
-                  <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">इनवाइट लिंक जेनरेट करें</button>
+                  <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{lang === 'en' ? 'Generate Invite Link' : 'इनवाइट लिंक जेनरेट करें'}</button>
                 </form>
 
                 {inviteShareUrl && (
                   <div className="p-3 rounded-2xl border border-slate-500/20 space-y-2" style={{ background: 'var(--pri-soft)' }}>
-                    <div className="font-extrabold">तैयार इनवाइट लिंक</div>
+                    <div className="font-extrabold">{lang === 'en' ? 'Ready Invite Link' : 'तैयार इनवाइट लिंक'}</div>
                     <div className="font-semibold break-all p-2 rounded-xl bg-white/85 text-slate-900">{inviteShareUrl}</div>
-                    <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast('लिंक कॉपी हो गया'); }} className="btn-3d w-full !py-1.5 text-xs">कॉपी लिंक</button>
+                    <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteShareUrl); showToast('लिंक कॉपी हो गया'); }} className="btn-3d w-full !py-1.5 text-xs">{lang === 'en' ? 'Copy Link' : 'कॉपी लिंक'}</button>
                   </div>
                 )}
 
@@ -2637,12 +2637,12 @@ const handleSaveShopSettings = async (e) => {
 
             
             <form onSubmit={handleChangePassword} className="card-3d space-y-2.5 text-xs">
-              <h3 className="font-extrabold text-sm m-0">पासवर्ड बदलें (Change Password)</h3>
+              <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Change Password' : 'पासवर्ड बदलें (Change Password)'}</h3>
               <div className="text-[11px] opacity-70">
                 न्यूनतम 8 अक्षर — बड़ा अक्षर (A-Z), छोटा अक्षर (a-z), अंक (0-9) और स्पेशल कैरेक्टर (!@#$) ज़रूरी हैं।
               </div>
               <div>
-                <label className="fld-lbl">वर्तमान पासवर्ड</label>
+                <label className="fld-lbl">{lang === 'en' ? 'Current Password' : 'वर्तमान पासवर्ड'}</label>
                 <input
                   type="password"
                   className="inp-3d"
@@ -2652,7 +2652,7 @@ const handleSaveShopSettings = async (e) => {
                 />
               </div>
               <div>
-                <label className="fld-lbl">नया पासवर्ड</label>
+                <label className="fld-lbl">{lang === 'en' ? 'New Password' : 'नया पासवर्ड'}</label>
                 <input
                   type="password"
                   className="inp-3d"
@@ -2662,7 +2662,7 @@ const handleSaveShopSettings = async (e) => {
                 />
               </div>
               <div>
-                <label className="fld-lbl">नया पासवर्ड कन्फ़र्म करें</label>
+                <label className="fld-lbl">{lang === 'en' ? 'Confirm New Password' : 'नया पासवर्ड कन्फ़र्म करें'}</label>
                 <input
                   type="password"
                   className="inp-3d"
@@ -2677,18 +2677,18 @@ const handleSaveShopSettings = async (e) => {
             </form>
 
             <form onSubmit={handleJoinWithInviteInSettings} className="card-3d space-y-2.5 text-xs">
-              <h3 className="font-extrabold text-sm m-0">स्टाफ इनवाइट लिंक / कोड से जुड़ें</h3>
+              <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Join via Staff Invite Link / Code' : 'स्टाफ इनवाइट लिंक / कोड से जुड़ें'}</h3>
               <input className="inp-3d" placeholder="इनवाइट लिंक या कोड (INV-...)" value={joinInviteForm.code} onChange={e => setJoinInviteForm(p => ({ ...p, code: e.target.value }))} />
               <input type="password" className="inp-3d" placeholder="नया पासवर्ड (कम से कम 4 अक्षर)" value={joinInviteForm.password} onChange={e => setJoinInviteForm(p => ({ ...p, password: e.target.value }))} />
-              <button type="submit" className="btn-3d w-full py-2 text-xs">इनवाइट जॉइन करें</button>
+              <button type="submit" className="btn-3d w-full py-2 text-xs">{lang === 'en' ? 'Join Invite' : 'इनवाइट जॉइन करें'}</button>
             </form>
 
             
             <div className="card-3d space-y-2.5 text-xs">
-              <h3 className="font-extrabold text-sm m-0">थीम, रंग और भाषा</h3>
+              <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Theme, Palette & Language' : 'थीम, रंग और भाषा'}</h3>
               <div className="grid grid-cols-3 gap-2">
-                <button type="button" onClick={() => setDark(false)} className={`chip justify-center ${!dark ? 'on' : ''}`}>लाइट</button>
-                <button type="button" onClick={() => setDark(true)} className={`chip justify-center ${dark ? 'on' : ''}`}>डार्क</button>
+                <button type="button" onClick={() => setDark(false)} className={`chip justify-center ${!dark ? 'on' : ''}`}>{lang === 'en' ? 'Light' : 'लाइट'}</button>
+                <button type="button" onClick={() => setDark(true)} className={`chip justify-center ${dark ? 'on' : ''}`}>{lang === 'en' ? 'Dark' : 'डार्क'}</button>
                 <button type="button" onClick={() => setLang(prev => prev === 'hi' ? 'en' : 'hi')} className="chip justify-center">{lang === 'hi' ? 'English' : 'हिन्दी'}</button>
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -2707,7 +2707,7 @@ const handleSaveShopSettings = async (e) => {
             </div>
 
             <div className="card-3d space-y-2 text-xs">
-              <h3 className="font-extrabold text-sm m-0">बैकअप और डेमो डेटा</h3>
+              <h3 className="font-extrabold text-sm m-0">{lang === 'en' ? 'Backup & Demo Data' : 'बैकअप और डेमो डेटा'}</h3>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => {
                   const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
@@ -2718,8 +2718,8 @@ const handleSaveShopSettings = async (e) => {
                   a.click();
                   setTimeout(() => URL.revokeObjectURL(url), 1000);
                   showToast('बैकअप डाउनलोड हुआ');
-                }} className="btn-3d text-xs py-2.5">बैकअप डाउनलोड</button>
-                <button type="button" onClick={() => { setStore(makeSeedData()); showToast('डेमो डेटा लोड हुआ'); }} className="btn-3d text-xs py-2.5">डेमो डेटा भरें</button>
+                }} className="btn-3d text-xs py-2.5">{lang === 'en' ? 'Download Backup' : 'बैकअप डाउनलोड'}</button>
+                <button type="button" onClick={() => { setStore(makeSeedData()); showToast('डेमो डेटा लोड हुआ'); }} className="btn-3d text-xs py-2.5">{lang === 'en' ? 'Load Demo Data' : 'डेमो डेटा भरें'}</button>
               </div>
             </div>
           </div>
@@ -2763,14 +2763,14 @@ const handleSaveShopSettings = async (e) => {
             </div>
             <div className="kv-row">
               <div>
-                <h3 className="font-extrabold text-base m-0">बारकोड स्कैनर</h3>
+                <h3 className="font-extrabold text-base m-0">{lang === 'en' ? 'Barcode Scanner' : 'बारकोड स्कैनर'}</h3>
                 <div className="text-[11px] opacity-70">{scanBusy ? 'प्रोडक्ट विवरण खोजा जा रहा है...' : (scanHint || 'कैमरा या फ़ोटो से स्कैन करें')}</div>
               </div>
-              <button type="button" onClick={() => setScannerOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs">बंद करें</button>
+              <button type="button" onClick={() => setScannerOpen(false)} className="btn-3d !py-1 !px-2.5 text-xs">{lang === 'en' ? 'Close' : 'बंद करें'}</button>
             </div>
             <video ref={videoRef} playsInline muted className="w-full h-44 rounded-2xl bg-black object-cover" />
             <div>
-              <label className="fld-lbl">या प्रोडक्ट बारकोड की फ़ोटो लें / चुनें</label>
+              <label className="fld-lbl">{lang === 'en' ? 'Or take / choose barcode photo' : 'या प्रोडक्ट बारकोड की फ़ोटो लें / चुनें'}</label>
               <input
                 type="file"
                 accept="image/*"
@@ -2805,7 +2805,7 @@ const handleSaveShopSettings = async (e) => {
             </div>
             <div className="flex gap-2">
               <input className="inp-3d flex-1" placeholder="बारकोड नंबर (जैसे 890...)" value={manualBarcode} onChange={e => setManualBarcode(e.target.value)} />
-              <button type="button" onClick={() => applyScannedBarcode(manualBarcode)} className="btn-3d btn-pri px-4 text-xs">खोजें</button>
+              <button type="button" onClick={() => applyScannedBarcode(manualBarcode)} className="btn-3d btn-pri px-4 text-xs">{lang === 'en' ? 'Search' : 'खोजें'}</button>
             </div>
           </div>
         </div>
@@ -2873,19 +2873,19 @@ const handleSaveShopSettings = async (e) => {
                 ))}
                 <hr />
                 <div className="kv-row text-xs">
-                  <span className="text-slate-600">भुगतान माध्यम</span>
+                  <span className="text-slate-600">{lang === 'en' ? 'Payment Mode' : 'भुगतान माध्यम'}</span>
                   <b>{activeBillModal.mode || (bDue > 0 ? 'उधार' : 'नकद')}</b>
                 </div>
                 <div className="kv-row text-sm font-extrabold">
-                  <span>कुल बिल</span>
+                  <span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span>
                   <span>{inr(bTotal)}</span>
                 </div>
                 <div className="kv-row text-xs font-bold text-emerald-700">
-                  <span>जमा राशि (Paid)</span>
+                  <span>{lang === 'en' ? 'Paid Amount' : 'जमा राशि (Paid)'}</span>
                   <span>{inr(bPaid)}</span>
                 </div>
                 <div className="kv-row text-xs font-bold text-rose-600">
-                  <span>बाकी उधार (Due)</span>
+                  <span>{lang === 'en' ? 'Balance Due' : 'बाकी उधार (Due)'}</span>
                   <span>{inr(bDue)}</span>
                 </div>
                 {activeQrUrl && (
@@ -2901,7 +2901,7 @@ const handleSaveShopSettings = async (e) => {
                   onClick={() => downloadBillPdf(activeBillModal, shopMeta, showToast)}
                   className="btn-3d btn-pri text-xs py-2.5"
                 >
-                  PDF डाउनलोड
+                  {lang === 'en' ? 'Download PDF' : 'PDF डाउनलोड'}
                 </button>
                 <a
                   href={waHref}
@@ -2911,7 +2911,7 @@ const handleSaveShopSettings = async (e) => {
                 >
                   WhatsApp
                 </a>
-                <button type="button" onClick={() => setActiveBillModal(null)} className="btn-3d text-xs py-2.5">बंद करें</button>
+                <button type="button" onClick={() => setActiveBillModal(null)} className="btn-3d text-xs py-2.5">{lang === 'en' ? 'Close' : 'बंद करें'}</button>
               </div>
             </div>
           </div>
@@ -3089,27 +3089,27 @@ const handleSaveShopSettings = async (e) => {
                     {selectedStockItem.barcode ? `बारकोड: ${selectedStockItem.barcode} · ` : ''}कुल स्टॉक: <b>{totalStk}</b> · अलर्ट: {selectedStockItem.low || 5}
                   </div>
                 </div>
-                <button type="button" onClick={() => setSelectedStockItem(null)} className="btn-3d !py-1 !px-2.5 text-xs">बंद करें</button>
+                <button type="button" onClick={() => setSelectedStockItem(null)} className="btn-3d !py-1 !px-2.5 text-xs">{lang === 'en' ? 'Close' : 'बंद करें'}</button>
               </div>
 
               <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5 text-xs" style={{ background: 'var(--pri-soft)' }}>
                 <div className="kv-row !py-0.5">
-                  <span className="opacity-75">बिक्री दर (Price)</span>
+                  <span className="opacity-75">{lang === 'en' ? 'Selling Price' : 'बिक्री दर (Price)'}</span>
                   <b style={{ color: 'var(--pri)' }}>{inr(selectedStockItem.variants?.[0]?.price ?? selectedStockItem.price)}{selectedStockItem.variants?.length ? '+' : ''}</b>
                 </div>
                 <div className="kv-row !py-0.5">
-                  <span className="opacity-75">लागत दर (Cost)</span>
+                  <span className="opacity-75">{lang === 'en' ? 'Cost Price' : 'लागत दर (Cost)'}</span>
                   <b>{inr(selectedStockItem.variants?.[0]?.cost ?? selectedStockItem.cost)}</b>
                 </div>
                 <div className="kv-row !py-0.5">
-                  <span className="opacity-75">कुल उपलब्ध स्टॉक</span>
+                  <span className="opacity-75">{lang === 'en' ? 'Available Stock' : 'कुल उपलब्ध स्टॉक'}</span>
                   <b>{totalStk}</b>
                 </div>
               </div>
 
               {selectedStockItem.variants && selectedStockItem.variants.length > 0 && (
                 <div className="p-3 rounded-2xl border border-slate-500/15 space-y-1.5">
-                  <div className="text-xs font-extrabold">पैक / वेरिएंट विवरण</div>
+                  <div className="text-xs font-extrabold">{lang === 'en' ? 'Pack / Variant Details' : 'पैक / वेरिएंट विवरण'}</div>
                   {selectedStockItem.variants.map(vr => (
                     <div key={vr.id} className="kv-row !py-1 border-t border-slate-500/10 text-xs">
                       <div>
@@ -3124,18 +3124,18 @@ const handleSaveShopSettings = async (e) => {
 
               <div className="p-3 rounded-2xl border border-slate-500/15 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold">खरीद / सप्लायर जानकारी (वैकल्पिक)</span>
+                  <span className="font-extrabold">{lang === 'en' ? 'Purchase / Supplier Info (Optional)' : 'खरीद / सप्लायर जानकारी (वैकल्पिक)'}</span>
                   {(cleanSupPhone || stockSupplierForm.contactPhone) && (
-                    <a href={`tel:${cleanSupPhone || normPhone(stockSupplierForm.contactPhone)}`} className="btn-3d btn-call !py-1 !px-2.5 text-[11px]">कॉल करें</a>
+                    <a href={`tel:${cleanSupPhone || normPhone(stockSupplierForm.contactPhone)}`} className="btn-3d btn-call !py-1 !px-2.5 text-[11px]">{lang === 'en' ? 'Call' : 'कॉल करें'}</a>
                   )}
                 </div>
 
                 <form onSubmit={handleSaveStockDetails} className="space-y-2">
                   <div>
-                    <label className="fld-lbl">एजेंसी / सप्लायर का नाम (वैकल्पिक)</label>
+                    <label className="fld-lbl">{lang === 'en' ? 'Agency / Supplier Name (Optional)' : 'एजेंसी / सप्लायर का नाम (वैकल्पिक)'}</label>
                     <input
                       className="inp-3d"
-                      placeholder="एजेंसी या होलसेलर का नाम"
+                      placeholder={lang === 'en' ? 'Agency or wholesaler name' : 'एजेंसी या होलसेलर का नाम'}
                       value={stockSupplierForm.agencyName}
                       onFocus={() => {
                         if (!stockSupplierForm.agencyName && !stockSupplierForm.contactName && !stockSupplierForm.contactPhone && (supAgency || supPerson || supPhone)) {
@@ -3147,16 +3147,16 @@ const handleSaveShopSettings = async (e) => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="fld-lbl">पर्सन का नाम (वैकल्पिक)</label>
+                      <label className="fld-lbl">{lang === 'en' ? 'Contact Person Name (Optional)' : 'पर्सन का नाम (वैकल्पिक)'}</label>
                       <input
                         className="inp-3d"
-                        placeholder="संपर्क व्यक्ति का नाम"
+                        placeholder={lang === 'en' ? 'Contact person name' : 'संपर्क व्यक्ति का नाम'}
                         value={stockSupplierForm.contactName}
                         onChange={e => setStockSupplierForm(p => ({ ...p, contactName: e.target.value }))}
                       />
                     </div>
                     <div>
-                      <label className="fld-lbl">मोबाइल नंबर (वैकल्पिक)</label>
+                      <label className="fld-lbl">{lang === 'en' ? 'Mobile Number (Optional)' : 'मोबाइल नंबर (वैकल्पिक)'}</label>
                       <input
                         type="tel"
                         maxLength={10}
@@ -3168,7 +3168,7 @@ const handleSaveShopSettings = async (e) => {
                     </div>
                   </div>
                   <div className="flex gap-2 pt-1">
-                    <button type="submit" className="btn-3d btn-pri flex-1 py-2 text-xs">विवरण सेव करें</button>
+                    <button type="submit" className="btn-3d btn-pri flex-1 py-2 text-xs">{lang === 'en' ? 'Save Details' : 'विवरण सेव करें'}</button>
                     <button
                       type="button"
                       onClick={() => {
@@ -3179,7 +3179,7 @@ const handleSaveShopSettings = async (e) => {
                       }}
                       className="btn-3d py-2 px-3 text-xs"
                     >
-                      बिल में जोड़ें
+                      {lang === 'en' ? 'Add to Bill' : 'बिल में जोड़ें'}
                     </button>
                   </div>
                 </form>
@@ -3237,11 +3237,11 @@ const handleSaveShopSettings = async (e) => {
         <div className="drawer-backdrop" onClick={() => setSettleModalParty(null)}>
           <form onSubmit={handleConfirmPartialSettle} className="bottom-drawer space-y-3 text-xs" onClick={e => e.stopPropagation()} onTouchStart={handleDrawerTouchStart} onTouchEnd={e => handleDrawerTouchEnd(e, () => setSettleModalParty(null))}>
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base m-0">उधारी चुकता करें</h3>
+              <h3 className="font-extrabold text-base m-0">{lang === 'en' ? 'Settle Udhar' : 'उधारी चुकता करें'}</h3>
               <button type="button" onClick={() => setSettleModalParty(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
             </div>
-            <div className="kv-row"><span>ग्राहक</span><span className="font-bold">{settleModalParty.name || 'ग्राहक'} ({settleModalParty.phone || '—'})</span></div>
-            <div className="kv-row"><span>कुल बाकी उधार</span><span className="font-extrabold text-rose-700">₹{fmt(settleModalParty.due)}</span></div>
+            <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'ग्राहक'}</span><span className="font-bold">{settleModalParty.name || 'ग्राहक'} ({settleModalParty.phone || '—'})</span></div>
+            <div className="kv-row"><span>{lang === 'en' ? 'Total Due' : 'कुल बाकी उधार'}</span><span className="font-extrabold text-rose-700">₹{fmt(settleModalParty.due)}</span></div>
             <div>
               <label className="fld-lbl">कितना अमाउंट जमा हो रहा है? (पूरा या आधा/आंशिक)</label>
               <div className="flex gap-1.5">
@@ -3279,7 +3279,7 @@ const handleSaveShopSettings = async (e) => {
                 {shopSettingsForm.qrDataUrl && <img src={shopSettingsForm.qrDataUrl} alt="UPI QR" className="w-28 h-28 mx-auto object-contain" />}
               </div>
             )}
-            <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">जमा दर्ज करें</button>
+            <button type="submit" className="btn-3d btn-pri w-full py-2.5 text-xs">{lang === 'en' ? 'Record Payment' : 'जमा दर्ज करें'}</button>
           </form>
         </div>
       )}
@@ -3295,9 +3295,9 @@ const handleSaveShopSettings = async (e) => {
               <h3 className="font-extrabold text-base m-0">बिल विवरण #{selectedBillDetail.no ?? ''}</h3>
               <button type="button" onClick={() => setSelectedBillDetail(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
             </div>
-            <div className="kv-row"><span>ग्राहक</span><span className="font-bold">{selectedBillDetail.name || 'नकद ग्राहक'} ({selectedBillDetail.phone || '—'})</span></div>
+            <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'ग्राहक'}</span><span className="font-bold">{selectedBillDetail.name || 'नकद ग्राहक'} ({selectedBillDetail.phone || '—'})</span></div>
             <div className="kv-row"><span>पेमेंट तरीका</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
-            <div className="kv-row"><span>कुल बिल</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
+            <div className="kv-row"><span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
             <div className="kv-row"><span>जमा राशि</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
             <div className="kv-row"><span>बाकी उधार</span><span className="font-extrabold text-rose-700">₹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
             <div className="border-t border-slate-500/15 pt-2 space-y-1">
