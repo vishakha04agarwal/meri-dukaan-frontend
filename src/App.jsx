@@ -406,6 +406,7 @@ export default function App() {
   const [stockFilter, setStockFilter] = useState('all');
   const [agencyShortlist, setAgencyShortlist] = useState('all');
   const [productShortlist, setProductShortlist] = useState('all');
+  const [openShortlistMenu, setOpenShortlistMenu] = useState(null);
   const [newItemForm, setNewItemForm] = useState({
     name: '', barcode: '', price: '', cost: '', stock: '', low: '5', expiryDate: '',
     varLabel: '', varPrice: '', varStock: ''
@@ -2147,25 +2148,92 @@ const handleSaveShopSettings = async (e) => {
                 ))}
               </div>
             </div>
-              <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                <div>
+              <div className="card-3d mb-4 min-w-0 w-full overflow-visible relative z-10">
+              <div className="grid grid-cols-2 gap-3 text-xs min-w-0">
+                <div className="min-w-0 relative">
                   <label className="fld-lbl">एजेंसी शॉर्टलिस्ट</label>
-                  <select className="sel-theme" value={agencyShortlist} onChange={e => setAgencyShortlist(e.target.value)}>
-                    <option value="all">सभी एजेंसी</option>
-                    {agencyOptions.map(ag => <option key={ag} value={ag}>{ag}</option>)}
-                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setOpenShortlistMenu(prev => prev === 'agency' ? null : 'agency')}
+                    className="inp-3d w-full min-w-0 flex items-center justify-between gap-2 text-left font-bold !pr-3"
+                  >
+                    <span className="truncate">
+                      {agencyShortlist === 'all' ? 'सभी एजेंसी' : agencyShortlist}
+                    </span>
+                    <span className="shrink-0 text-xs" style={{ color: 'var(--pri)' }}>▾</span>
+                  </button>
+                  {openShortlistMenu === 'agency' && (
+                    <div className="mt-1.5 rounded-2xl border border-slate-500/20 shadow-xl p-1.5 space-y-1 max-h-48 overflow-y-auto z-30 relative" style={{ background: 'var(--card, #ffffff)' }}>
+                      <button
+                        type="button"
+                        onClick={() => { setAgencyShortlist('all'); setOpenShortlistMenu(null); }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${agencyShortlist === 'all' ? 'text-white' : ''}`}
+                        style={agencyShortlist === 'all' ? { background: 'var(--pri)' } : undefined}
+                      >
+                        <span className="truncate">सभी एजेंसी</span>
+                        {agencyShortlist === 'all' && <span>✓</span>}
+                      </button>
+                      {agencyOptions.map(ag => (
+                        <button
+                          key={ag}
+                          type="button"
+                          onClick={() => { setAgencyShortlist(ag); setOpenShortlistMenu(null); }}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${agencyShortlist === ag ? 'text-white' : 'hover:opacity-80'}`}
+                          style={agencyShortlist === ag ? { background: 'var(--pri)' } : { background: 'var(--pri-soft)' }}
+                        >
+                          <span className="truncate">{ag}</span>
+                          {agencyShortlist === ag && <span>✓</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div>
+
+                <div className="min-w-0 relative">
                   <label className="fld-lbl">प्रोडक्ट शॉर्टलिस्ट</label>
-                  <select className="sel-theme" value={productShortlist} onChange={e => setProductShortlist(e.target.value)}>
-                    <option value="all">सभी प्रोडक्ट</option>
-                    {store.items.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
-                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setOpenShortlistMenu(prev => prev === 'product' ? null : 'product')}
+                    className="inp-3d w-full min-w-0 flex items-center justify-between gap-2 text-left font-bold !pr-3"
+                  >
+                    <span className="truncate">
+                      {productShortlist === 'all'
+                        ? 'सभी प्रोडक्ट'
+                        : (store.items.find(it => it.id === productShortlist)?.name || 'सभी प्रोडक्ट')}
+                    </span>
+                    <span className="shrink-0 text-xs" style={{ color: 'var(--pri)' }}>▾</span>
+                  </button>
+                  {openShortlistMenu === 'product' && (
+                    <div className="mt-1.5 rounded-2xl border border-slate-500/20 shadow-xl p-1.5 space-y-1 max-h-48 overflow-y-auto z-30 relative" style={{ background: 'var(--card, #ffffff)' }}>
+                      <button
+                        type="button"
+                        onClick={() => { setProductShortlist('all'); setOpenShortlistMenu(null); }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${productShortlist === 'all' ? 'text-white' : ''}`}
+                        style={productShortlist === 'all' ? { background: 'var(--pri)' } : undefined}
+                      >
+                        <span className="truncate">सभी प्रोडक्ट</span>
+                        {productShortlist === 'all' && <span>✓</span>}
+                      </button>
+                      {store.items.map(it => (
+                        <button
+                          key={it.id}
+                          type="button"
+                          onClick={() => { setProductShortlist(it.id); setOpenShortlistMenu(null); }}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${productShortlist === it.id ? 'text-white' : 'hover:opacity-80'}`}
+                          style={productShortlist === it.id ? { background: 'var(--pri)' } : { background: 'var(--pri-soft)' }}
+                        >
+                          <span className="truncate">{it.name}</span>
+                          {productShortlist === it.id && <span>✓</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
+            </div>
 
             {can('editStock') && (
-              <form onSubmit={handleAddStockItem} className="card-3d space-y-2.5">
+              <form onSubmit={handleAddStockItem} className="card-3d mt-4 space-y-2.5 min-w-0 w-full">
                 <h3 className="font-extrabold text-sm m-0">{'\u0928\u092f\u093e \u0906\u0907\u091f\u092e \u091c\u094b\u095c\u0947\u0902'}</h3>
                 <input className="inp-3d" placeholder={'\u0906\u0907\u091f\u092e \u0915\u093e \u0928\u093e\u092e *'} value={newItemForm.name} onChange={e => setNewItemForm({ ...newItemForm, name: e.target.value })} />
                 <div className="grid grid-cols-3 gap-2">
