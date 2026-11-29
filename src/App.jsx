@@ -81,6 +81,141 @@ function validateStrongPassword(pw) {
   return '';
 }
 
+
+function formatBillWhatsAppMessage(bill, shopInfo) {
+  if (!bill) return '';
+  const shopName = shopInfo?.shopName || 'मेरी दुकान';
+  const shopPhone = shopInfo?.shopPhone || '';
+  const dt = new Date(bill.date || Date.now());
+  const dateStr = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const timeStr = dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const totalVal = +bill.total || 0;
+  const paidVal = +bill.paid || 0;
+  const dueVal = Math.max(0, totalVal - paidVal);
+  const subVal = +bill.sub || totalVal;
+  const discVal = +bill.disc || 0;
+
+  const linesArr = (bill.lines || []).map((l, idx) => {
+    const q = +l.qty || 0;
+    const p = +l.price || 0;
+    const amt = q * p;
+    const pack = l.varLabel ? ` (${l.varLabel})` : '';
+    return `${idx + 1}. ${l.name}${pack}\n   मात्रा: ${q} × ₹${fmt(p)} = ₹${fmt(amt)}`;
+  });
+
+  const parts = [
+    `*__${shopName}__* `.replace('__', ''),
+    shopPhone ? `फ़ोन: ${shopPhone}` : '',
+    `------------------------`,
+    `*बिल नंबर:* #${bill.no ?? ''}`,
+    `*तारीख व समय:* ${dateStr} | ${timeStr}`,
+    bill.name ? `*ग्राहक:* ${bill.name}${bill.phone ? ` (${bill.phone})` : ''}` : '',
+    `------------------------`,
+    `*खरीदे गए आइटम:*`,
+    linesArr.length ? linesArr.join('\n') : 'आइटम विवरण उपलब्ध नहीं',
+    `------------------------`,
+    `उप-कुल: ₹${fmt(subVal)}`,
+    discVal > 0 ? `डिस्काउंट: -₹${fmt(discVal)}` : '',
+    `*कुल बिल: ₹${fmt(totalVal)}*`,
+    `*भुगतान माध्यम:* ${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}`,
+    `*जमा राशि (Paid):* ₹${fmt(paidVal)}`,
+    `*बाकी उधार (Due):* ₹${fmt(dueVal)}`
+  ].filter(Boolean);
+
+  return parts.join('\n');
+}
+
+async function downloadBillPdf(bill, shopInfo, notifyFn) {
+  if (!bill) return;
+  const shopName = shopInfo?.shopName || 'मेरी दुकान';
+  const shopPhone = shopInfo?.shopPhone || '';
+  const totalVal = +bill.total || 0;
+  const paidVal = +bill.paid || 0;
+  const dueVal = Math.max(0, totalVal - paidVal);
+  const subVal = +bill.sub || totalVal;
+  const discVal = +bill.disc || 0;
+
+  const rowsHtml = (bill.lines || []).map((l, idx) => {
+    const q = +l.qty || 0;
+    const p = +l.price || 0;
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td>${l.name}${l.varLabel ? ' (' + l.varLabel + ')' : ''}</td>
+      <td style="text-align:right;">${q}</td>
+      <td style="text-align:right;">${inr(p)}</td>
+      <td style="text-align:right;"><b>${inr(q * p)}</b></td>
+    </tr>`;
+  }).join('');
+
+  const html = `<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <title>बिल #${bill.no ?? ''} — ${shopName}</title>
+  <style>
+    body { font-family: "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }
+    .sheet { max-width: 640px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px; }
+    .top { display: flex; justify-content: space-between; border-bottom: 2px solid #ea580c; padding-bottom: 10px; margin-bottom: 12px; }
+    .shop { font-size: 18px; font-weight: 800; }
+    .muted { color: #475569; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+    th { background: #f1f5f9; text-align: left; }
+    .sum { margin-left: auto; width: 260px; font-size: 12px; }
+    .sum div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
+    .sum .grand { font-weight: 800; font-size: 13.5px; border-bottom: 1px solid #94a3b8; }
+    @media print { body { margin: 8px; } .sheet { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="top">
+      <div>
+        <div class="shop">${shopName}</div>
+        ${shopPhone ? `<div class="muted">फ़ोन: ${shopPhone}</div>` : ''}
+      </div>
+      <div style="text-align:right;">
+        <div><b>बिल #${bill.no ?? ''}</b></div>
+        <div class="muted">${fmtDate(bill.date)}</div>
+      </div>
+    </div>
+    ${(bill.name || bill.phone) ? `<div style="margin-bottom:8px;"><b>ग्राहक:</b> ${bill.name || 'ग्राहक'}${bill.phone ? ' (' + bill.phone + ')' : ''}</div>` : ''}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>आइटम</th>
+          <th style="text-align:right;">मात्रा</th>
+          <th style="text-align:right;">दर</th>
+          <th style="text-align:right;">राशि</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="sum">
+      <div><span>उप-कुल</span><span>${inr(subVal)}</span></div>
+      ${discVal > 0 ? `<div><span>डिस्काउंट</span><span>- ${inr(discVal)}</span></div>` : ''}
+      <div class="grand"><span>कुल बिल</span><span>${inr(totalVal)}</span></div>
+      <div><span>पेमेंट मोड</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
+      <div style="color:#047857;"><span>जमा राशि</span><b>${inr(paidVal)}</b></div>
+      <div style="color:#be123c;"><span>बाकी उधार</span><b>${inr(dueVal)}</b></div>
+    </div>
+  </div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    if (typeof notifyFn === 'function') notifyFn('बिल PDF प्रिंट व्यू खुला — Save as PDF चुनें');
+  } else if (typeof window !== 'undefined') {
+    window.print();
+  }
+}
+
 function playScanBeep() {
   try {
     if (typeof window !== 'undefined' && localStorage.getItem('meridukaan_sound_muted') === '1') return;
@@ -1257,21 +1392,133 @@ const handleSaveShopSettings = async (e) => {
     showToast('Settled');
   };
 
-  const handleDownloadReportPdf = async () => {
-    if (!reportRef.current || typeof window.html2canvas !== 'function' || !window.jspdf?.jsPDF) {
-      return window.print();
-    }
-    try {
-      const canvas = await window.html2canvas(reportRef.current, { scale: 2, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/png');
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const w = pdf.internal.pageSize.getWidth() - 16;
-      const h = (canvas.height * w) / canvas.width;
-      pdf.addImage(imgData, 'PNG', 8, 8, w, Math.min(h, pdf.internal.pageSize.getHeight() - 16));
-      pdf.save('meri-dukaan-report.pdf');
-      showToast('PDF');
-    } catch {
+  const handleDownloadReportPdf = () => {
+    const shopTitle = shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान';
+    const shopPh = displayShopPhone || '';
+    const filterLabelMap = {
+      today: 'आज (Today)',
+      yesterday: 'कल (Yesterday)',
+      '7d': 'पिछले 7 दिन',
+      month: 'पिछला महीना',
+      custom: `कस्टम (${customDates.from || ''} से ${customDates.to || ''})`
+    };
+    const rangeText = filterLabelMap[dateFilter] || dateFilter;
+
+    const billRowsHtml = filteredBills.length
+      ? filteredBills.map(b => {
+          const dueVal = Math.max(0, (+b.total || 0) - (+b.paid || 0));
+          const itemsTxt = (b.lines || []).map(l => `${l.name}${l.varLabel ? ' (' + l.varLabel + ')' : ''} × ${l.qty}`).join(', ');
+          return `<tr>
+            <td>#${b.no ?? ''}</td>
+            <td>${fmtDate(b.date)}</td>
+            <td>${(b.name || 'नकद ग्राहक')}${b.phone ? ' (' + b.phone + ')' : ''}</td>
+            <td>${itemsTxt || '—'}</td>
+            <td>${b.mode || 'नकद'}</td>
+            <td style="text-align:right;">${inr(b.total)}</td>
+            <td style="text-align:right;color:#047857;">${inr(b.paid)}</td>
+            <td style="text-align:right;color:#be123c;">${inr(dueVal)}</td>
+          </tr>`;
+        }).join('')
+      : `<tr><td colspan="8" style="text-align:center;color:#64748b;">इस अवधि में कोई बिल नहीं है</td></tr>`;
+
+    const retRowsHtml = filteredReturns.length
+      ? filteredReturns.map(r => `<tr>
+          <td>${r.no || ''} (Ref #${r.origBillNo})</td>
+          <td>${fmtDate(r.date)}</td>
+          <td>${r.name || '—'}</td>
+          <td>${r.reason || '—'}</td>
+          <td style="text-align:right;">${inr(r.retCredit)}</td>
+          <td style="text-align:right;">${inr(r.exTotal)}</td>
+          <td style="text-align:right;">${r.netDiff < 0 ? '- ' + inr(Math.abs(r.netDiff)) : inr(r.netDiff)}</td>
+        </tr>`).join('')
+      : '';
+
+    const html = `<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <title>रिपोर्ट — ${shopTitle}</title>
+  <style>
+    body { font-family: "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #ea580c; padding-bottom: 10px; margin-bottom: 14px; }
+    .shop { font-size: 20px; font-weight: 800; }
+    .meta { color: #475569; font-size: 11px; margin-top: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+    .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
+    .box .lbl { font-size: 10px; color: #475569; }
+    .box .val { font-size: 14px; font-weight: 800; margin-top: 3px; }
+    h3 { font-size: 13px; margin: 14px 0 6px; border-left: 3px solid #ea580c; padding-left: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 700; text-align: left; }
+    @media print { body { margin: 10px; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="shop">${shopTitle}</div>
+      ${shopPh ? `<div class="meta">मोबाइल: ${shopPh}</div>` : ''}
+      <div class="meta">अवधि: ${rangeText}</div>
+    </div>
+    <div class="meta" style="text-align:right;">
+      <div>रिपोर्ट दिनांक</div>
+      <div><b>${new Date().toLocaleString('en-IN')}</b></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box"><div class="lbl">आज नकद मिला</div><div class="val">${inr(cashIn)}</div></div>
+    <div class="box"><div class="lbl">आज UPI मिला</div><div class="val">${inr(upiIn)}</div></div>
+    <div class="box"><div class="lbl">आज नया उधार</div><div class="val">${inr(udharOut)}</div></div>
+    <div class="box"><div class="lbl">आज रिटर्न रिफंड</div><div class="val">- ${inr(refundToday)}</div></div>
+    <div class="box"><div class="lbl">गल्ले में शुद्ध नकद</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
+  </div>
+
+  <h3>बिल विवरण (${filteredBills.length})</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>बिल #</th>
+        <th>तारीख/समय</th>
+        <th>ग्राहक</th>
+        <th>आइटम</th>
+        <th>मोड</th>
+        <th style="text-align:right;">कुल</th>
+        <th style="text-align:right;">जमा</th>
+        <th style="text-align:right;">बाकी</th>
+      </tr>
+    </thead>
+    <tbody>${billRowsHtml}</tbody>
+  </table>
+
+  ${filteredReturns.length ? `<h3>रिटर्न / एक्सचेंज (${filteredReturns.length})</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>स्लिप #</th>
+        <th>तारीख/समय</th>
+        <th>ग्राहक</th>
+        <th>कारण</th>
+        <th style="text-align:right;">क्रेडिट</th>
+        <th style="text-align:right;">एक्सचेंज</th>
+        <th style="text-align:right;">अंतर</th>
+      </tr>
+    </thead>
+    <tbody>${retRowsHtml}</tbody>
+  </table>` : ''}
+
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      showToast('प्रिंट / PDF व्यू खुला है — "Save as PDF" चुनें');
+    } else {
       window.print();
     }
   };
@@ -2371,7 +2618,7 @@ const handleSaveShopSettings = async (e) => {
                 <h3 className="font-extrabold text-sm m-0">तारीख फ़िल्टर व एक्सपोर्ट</h3>
                 <div className="flex gap-1.5">
                   <button type="button" onClick={handleExportFilteredCsv} className="btn-3d !py-1 !px-2.5 text-xs" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>CSV</button>
-                  <button type="button" onClick={handleExportFilteredJson} className="btn-3d !py-1 !px-2.5 text-xs">JSON</button>
+                  <button type="button" onClick={handleDownloadReportPdf} className="btn-3d !py-1 !px-2.5 text-xs" style={{ color: 'var(--pri)', borderColor: 'var(--pri)' }}>PDF</button>
                 </div>
               </div>
               <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -2749,50 +2996,92 @@ const handleSaveShopSettings = async (e) => {
         </div>
       )}
 
-      {activeBillModal && (
-        <div className="drawer-backdrop" onClick={() => setActiveBillModal(null)}>
-          <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-2">
-              <div className="drawer-handle m-0" />
-              <button type="button" aria-label="Close" onClick={closeActiveDrawers} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
-            </div>
-            <div className="receipt-paper">
-              <div className="text-center font-extrabold text-base">{activeUser.shopName || '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928'}</div>
-              <div className="text-center text-xs text-slate-500">Bill #{activeBillModal.no} · {fmtDate(activeBillModal.date)}</div>
-              <hr />
-              {activeBillModal.lines.map((l, i) => (
-                <div key={i} className="kv-row text-xs">
-                  <span>{l.name} {l.varLabel && `(${l.varLabel})`} × {l.qty}</span>
-                  <b>{inr(l.qty * l.price)}</b>
-                </div>
-              ))}
-              <hr />
-              <div className="kv-row text-sm font-extrabold">
-                <span>{'\u0915\u0941\u0932 \u0926\u0947\u092f'}</span>
-                <span>{inr(activeBillModal.total)}</span>
+      {activeBillModal && (() => {
+        const bTotal = +activeBillModal.total || 0;
+        const bPaid = +activeBillModal.paid || 0;
+        const bDue = Math.max(0, bTotal - bPaid);
+        const shopMeta = {
+          shopName: shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान',
+          shopPhone: displayShopPhone || ''
+        };
+        const waText = formatBillWhatsAppMessage(activeBillModal, shopMeta);
+        const waPhone = normPhone(activeBillModal.phone || '');
+        const waHref = waPhone
+          ? `https://wa.me/91${waPhone}?text=${encodeURIComponent(waText)}`
+          : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+
+        return (
+          <div className="drawer-backdrop" onClick={() => setActiveBillModal(null)}>
+            <div className="bottom-drawer" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="drawer-handle m-0" />
+                <button type="button" aria-label="Close" onClick={closeActiveDrawers} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
               </div>
-              {activeBillModal.total - activeBillModal.paid > 0.005 && (
-                <div className="kv-row text-xs font-bold text-rose-600 mt-1">
-                  <span>{'\u0909\u0927\u093e\u0930 \u092c\u093e\u0915\u0940'}</span>
-                  <span>{inr(activeBillModal.total - activeBillModal.paid)}</span>
+              <div className="receipt-paper space-y-1">
+                <div className="text-center font-extrabold text-base">{shopMeta.shopName}</div>
+                {shopMeta.shopPhone && <div className="text-center text-[11px] text-slate-600 font-semibold">फ़ोन: {shopMeta.shopPhone}</div>}
+                <div className="text-center text-xs text-slate-500">बिल #{activeBillModal.no} · {fmtDate(activeBillModal.date)}</div>
+                {(activeBillModal.name || activeBillModal.phone) && (
+                  <div className="text-xs text-slate-700 font-semibold pt-1">
+                    ग्राहक: {activeBillModal.name || 'ग्राहक'}{activeBillModal.phone ? ` (${activeBillModal.phone})` : ''}
+                  </div>
+                )}
+                <hr />
+                {(activeBillModal.lines || []).map((l, i) => (
+                  <div key={i} className="kv-row text-xs">
+                    <div>
+                      <div className="font-bold">{l.name} {l.varLabel && `(${l.varLabel})`}</div>
+                      <div className="text-[11px] text-slate-500">{l.qty} × {inr(l.price)}</div>
+                    </div>
+                    <b>{inr((+l.qty || 0) * (+l.price || 0))}</b>
+                  </div>
+                ))}
+                <hr />
+                <div className="kv-row text-xs">
+                  <span className="text-slate-600">भुगतान माध्यम</span>
+                  <b>{activeBillModal.mode || (bDue > 0 ? 'उधार' : 'नकद')}</b>
                 </div>
-              )}
-              {activeQrUrl && (
-                <div className="mt-3 pt-3 border-t border-dashed border-slate-300 text-center">
-                  <img src={activeQrUrl} alt="UPI QR" className="w-32 h-32 mx-auto" />
-                  <div className="text-[11px] text-slate-600 font-bold mt-1">UPI: {activeUser.upiId}</div>
+                <div className="kv-row text-sm font-extrabold">
+                  <span>कुल बिल</span>
+                  <span>{inr(bTotal)}</span>
                 </div>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2 mt-3">
-              {activeBillModal.phone && (
-                <a href={`https://wa.me/91${activeBillModal.phone}?text=${encodeURIComponent(`Bill #${activeBillModal.no} Total: ${inr(activeBillModal.total)}`)}`} target="_blank" rel="noreferrer" className="btn-3d btn-wa text-xs py-2.5">WhatsApp</a>
-              )}
-              <button type="button" onClick={() => setActiveBillModal(null)} className="btn-3d btn-pri text-xs py-2.5">Close</button>
+                <div className="kv-row text-xs font-bold text-emerald-700">
+                  <span>जमा राशि (Paid)</span>
+                  <span>{inr(bPaid)}</span>
+                </div>
+                <div className="kv-row text-xs font-bold text-rose-600">
+                  <span>बाकी उधार (Due)</span>
+                  <span>{inr(bDue)}</span>
+                </div>
+                {activeQrUrl && (
+                  <div className="mt-3 pt-3 border-t border-dashed border-slate-300 text-center">
+                    <img src={activeQrUrl} alt="UPI QR" className="w-32 h-32 mx-auto" />
+                    <div className="text-[11px] text-slate-600 font-bold mt-1">UPI: {activeUser.upiId}</div>
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-3">
+                <button
+                  type="button"
+                  onClick={() => downloadBillPdf(activeBillModal, shopMeta, showToast)}
+                  className="btn-3d btn-pri text-xs py-2.5"
+                >
+                  PDF डाउनलोड
+                </button>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-3d btn-wa text-xs py-2.5"
+                >
+                  WhatsApp
+                </a>
+                <button type="button" onClick={() => setActiveBillModal(null)} className="btn-3d text-xs py-2.5">बंद करें</button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {activeReturnModal && (
         <div className="drawer-backdrop" onClick={() => setActiveReturnModal(null)}>
