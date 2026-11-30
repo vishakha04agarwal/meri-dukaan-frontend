@@ -1822,6 +1822,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="w-14 h-14 rounded-2xl mx-auto mb-2.5 flex items-center justify-center btn-pri shadow-lg">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 9l1.5-5h15L21 9"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>
+              </svg>
             </div>
             <h1 className="text-xl font-extrabold m-0">{'à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•à¤¾à¤¨'}</h1>
             <p className="text-xs opacity-70 mt-1">Smart POS, Khata &amp; Staff Portal</p>
@@ -2281,10 +2282,11 @@ const handleSaveShopSettings = async (e) => {
 </div>
   );
 
-// === MERI DUKAAN 3D UI HELPERS START ===
-if (typeof window !== 'undefined' && !window.__meriDukaan3dSyncInstalled) {
-  window.__meriDukaan3dSyncInstalled = true;
+  // === MERI DUKAAN 3D UI HELPERS START ===
+  if (typeof window !== 'undefined' && !window.__meriDukaan3dSyncInstalled) {
+    window.__meriDukaan3dSyncInstalled = true;
     const moonSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  }
   const sync3dUi = () => {
     const root = document.getElementById('root');
     if (!root) return;
@@ -2386,7 +2388,6 @@ const obs = new MutationObserver(() => {
   }
 }
 // === MERI DUKAAN AUTH & SYNC LOOP GUARD END ===
-}
 
 // === MERI DUKAAN TOAST CSS START ===
 if (typeof document !== 'undefined' && !document.getElementById('md-toast-3d-style')) {
