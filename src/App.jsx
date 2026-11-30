@@ -2278,7 +2278,21 @@ const handleSaveShopSettings = async (e) => {
       )}
 
       {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
-  <MockupSmartDrawer />
+  <MockupSmartDrawer
+    bills={store.bills}
+    items={store.items}
+    customers={ledger}
+    purchases={store.buys}
+    currentCart={cart}
+    shopUpiId={upiVal || 'shop@upi'}
+    shopName={shopTitle}
+    onRestoreHeldCart={(lines) => {
+      if (Array.isArray(lines) && lines.length) {
+        setCart(lines.map((l, i) => ({ ...l, key: l.key || ('held-' + Date.now() + '-' + i) })));
+        showToast('Held cart restored');
+      }
+    }}
+  />
 </div>
   );
 
