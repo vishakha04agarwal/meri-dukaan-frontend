@@ -678,7 +678,14 @@ function App() {
 
   const [tab, setTab] = useState('bill');
   const [billMode, setBillMode] = useState('sale');
-  const [palName, setPalName] = useState('\u0915\u0947\u0938\u0930\u0940');
+  const [palName, setPalNameState] = useState(() => {
+    try { return localStorage.getItem('md_app_palette_v1') || '\u0915\u0947\u0938\u0930\u0940'; } catch { return '\u0915\u0947\u0938\u0930\u0940'; }
+  });
+  const setPalName = (nextPal) => {
+    const val = typeof nextPal === 'function' ? nextPal(palName) : nextPal;
+    setPalNameState(val);
+    try { localStorage.setItem('md_app_palette_v1', String(val || '')); } catch {}
+  };
   const [dark, setDarkState] = useState(() => {
     try {
       const saved = localStorage.getItem('md_app_dark_v1') ?? localStorage.getItem('darkMode');
@@ -1212,55 +1219,109 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
   };
 
 const handleSaveShopSettings = async (e) => {
-    e.preventDefault();
-    if (!token) return showToast('कृपया पहले लॉगिन करें');
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const nextName = (shopSettingsForm.shopName || activeUser?.shopName || '').trim();
-    if (nextName.length < 2) return showToast('दुकान का नाम डालà¥‡à¤‚');
+    if (nextName.length < 2) {
+      return showToast(tr('दुकान का नाम कम से कम 2 अक्षर का डालें', 'Enter at least 2 chars for shop name'));
+    }
     const cleanPhone = normPhone(shopSettingsForm.shopPhone || activeUser?.phone || '');
     const cleanWa = normPhone(shopSettingsForm.shopWhatsapp || cleanPhone);
     const cleanUpi = (shopSettingsForm.upiId || '').trim();
+    const cleanQr = shopSettingsForm.qrDataUrl || '';
+    const cleanIcon = shopSettingsForm.shopIconDataUrl || '';
+
+    const payload = {
+      shopName: nextName,
+      shop_name: nextName,
+      shopPhone: cleanPhone,
+      phone: cleanPhone,
+      shopWhatsapp: cleanWa,
+      upiId: cleanUpi,
+      upi_id: cleanUpi,
+      qrDataUrl: cleanQr,
+      shopIconDataUrl: cleanIcon,
+      palette: palName,
+      lang,
+      dark: Boolean(dark)
+    };
+
+    const localSaved = {
+      shopName: nextName,
+      shopPhone: cleanPhone,
+      shopWhatsapp: cleanWa,
+      upiId: cleanUpi,
+      qrDataUrl: cleanQr,
+      shopIconDataUrl: cleanIcon,
+      palette: palName
+    };
 
     try {
-      const res = await fetch(`${API_BASE}/api/shop`, {
+      localStorage.setItem('meridukaan_shop_settings_v1', JSON.stringify(localSaved));
+    } catch {}
+
+    setShopSettingsForm(prev => ({ ...prev, ...localSaved }));
+    setSession(prev => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...localSaved, phone: cleanPhone || prev.phone || '' };
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+
+    if (!token) {
+      return showToast(tr('सेटिंग लोकल में सेव हो गई (लॉगिन होने पर सिंक होगी)', 'Settings saved locally'));
+    }
+
+    try {
+      let res = await fetch(`${API_BASE}/api/shop`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({
-          shopName: nextName,
-          shop_name: nextName,
-          shopPhone: cleanPhone,
-          phone: cleanPhone,
-          shopWhatsapp: cleanWa,
-          upiId: cleanUpi,
-          upi_id: cleanUpi,
-          shopIconDataUrl: shopSettingsForm.shopIconDataUrl || '',
-          qrDataUrl: shopSettingsForm.qrDataUrl || ''
-        })
+        body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (!res.ok) {
-        return showToast(data.error || 'डà¥‡à¤Ÿाबà¥‡स मà¥‡à¤‚ सेव नहà¥€à¤‚ हà¥‹ पाया');
+
+      if (res.status === 404 || res.status === 405) {
+        res = await fetch(`${API_BASE}/api/shop`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
       }
-      const saved = data.shop || {
-        shopName: nextName,
-        shopPhone: cleanPhone,
-        shopWhatsapp: cleanWa,
-        upiId: cleanUpi,
-        shopIconDataUrl: shopSettingsForm.shopIconDataUrl || '',
-        qrDataUrl: shopSettingsForm.qrDataUrl || ''
+
+      let data = {};
+      try { data = await res.json(); } catch {}
+
+      if (!res.ok) {
+        return showToast(data.error || tr('सेटिंग लोकल में सेव है; सर्वर अपडेट में देरी', 'Saved locally; server update failed'));
+      }
+
+      const serverShop = data.shop || data.data || {};
+      const merged = {
+        ...localSaved,
+        shopName: serverShop.shopName || serverShop.shop_name || localSaved.shopName,
+        shopPhone: normPhone(serverShop.shopPhone || serverShop.phone || localSaved.shopPhone),
+        shopWhatsapp: normPhone(serverShop.shopWhatsapp || serverShop.whatsapp || localSaved.shopWhatsapp),
+        upiId: serverShop.upiId ?? serverShop.upi_id ?? localSaved.upiId,
+        qrDataUrl: serverShop.qrDataUrl ?? localSaved.qrDataUrl,
+        shopIconDataUrl: serverShop.shopIconDataUrl ?? localSaved.shopIconDataUrl
       };
-      setShopSettingsForm(prev => ({ ...prev, ...saved }));
+
+      lastShopHydrateKeyRef.current = '';
+      setShopSettingsForm(prev => ({ ...prev, ...merged }));
+      try { localStorage.setItem('meridukaan_shop_settings_v1', JSON.stringify(merged)); } catch {}
       setSession(prev => {
         if (!prev) return prev;
-        const updated = { ...prev, ...saved, phone: saved.shopPhone || prev.phone || '' };
+        const updated = { ...prev, ...merged, phone: merged.shopPhone || prev.phone || '' };
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch {}
         return updated;
       });
-      showToast('दुकान सेटिंग डà¥‡à¤Ÿाबà¥‡स मà¥‡à¤‚ सेव हà¥‹ गई');
+      showToast(tr('दुकान सेटिंग सेव हो गई', 'Shop settings saved'));
     } catch {
-      showToast('सर्वर से सà¤‚पर्à¤• नहà¥€à¤‚ हà¥‹ पाया');
+      showToast(tr('सेटिंग लोकल में सेव है (ऑफलाइन / सर्वर देरी)', 'Settings saved locally (offline/server delay)'));
     }
   };
 
