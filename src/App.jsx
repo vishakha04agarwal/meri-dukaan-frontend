@@ -715,7 +715,11 @@ export default function App() {
     }, safeDuration);
   };
 
+  const effectSigRef_1 = useRef('');
   useEffect(() => {
+    const __sig = [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl].map(v => { try { return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v); } catch (_) { return String(v); } }).join('|');
+    if (effectSigRef_1.current === __sig) return;
+    effectSigRef_1.current = __sig;
     const src = session || activeUser || {};
     const nextShopName = src.shopName || src.shop_name || '';
     const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
@@ -745,7 +749,11 @@ export default function App() {
     });
   }, [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl]);
 
+  const effectSigRef_2 = useRef('');
   useEffect(() => {
+    const __sig = [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl].map(v => { try { return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v); } catch (_) { return String(v); } }).join('|');
+    if (effectSigRef_2.current === __sig) return;
+    effectSigRef_2.current = __sig;
     const src = session || activeUser || {};
     const nextShopName = src.shopName || src.shop_name || '';
     const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
