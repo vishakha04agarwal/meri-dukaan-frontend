@@ -8,13 +8,11 @@ if (typeof window !== 'undefined' && !window.__mdGestureListenerAdded) {
   window.__mdUserInteracted = false;
   const markInteracted = () => {
     window.__mdUserInteracted = true;
-    if (window.__mdAudioCtx && window.__mdAudioCtx.state === 'suspended') {
-      window.__mdAudioCtx.resume().catch(() => {});
+      if (window.__mdAudioCtx && typeof window.__mdAudioCtx.resume === "function") { window.__mdAudioCtx.resume().catch(() => {}); }
     }
   };
   window.addEventListener('pointerdown', markInteracted, { passive: true });
   window.addEventListener('keydown', markInteracted, { passive: true });
-}
 import { Receipt, Boxes, ShoppingBag, BookOpen, BarChart3, Settings, Globe, Sun, Moon, Palette, LogOut, RefreshCw } from 'lucide-react';
 
 const makeEmptyData = () => ({
@@ -189,39 +187,6 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     .sum .grand { font-weight: 800; font-size: 13.5px; border-bottom: 1px solid #94a3b8; }
     @media print { body { margin: 8px; } .sheet { border: none; padding: 0; } }
   
-.md-toast-3d,
-#toast.md-toast-3d {
-  position: fixed !important;
-  left: 50% !important;
-  right: auto !important;
-  top: auto !important;
-  bottom: 20px !important;
-  transform: translateX(-50%) !important;
-  width: fit-content !important;
-  min-width: 180px !important;
-  max-width: min(92vw, 420px) !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: 56px !important;
-  padding: 10px 16px !important;
-  border-radius: 999px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  font-size: 12.5px !important;
-  font-weight: 700 !important;
-  line-height: 1.25 !important;
-  z-index: 9999 !important;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22) !important;
-}
-.md-toast-3d.is-hiding,
-#toast.md-toast-3d.is-hiding {
-  opacity: 0 !important;
-  transform: translateX(-50%) translateY(10px) !important;
-}
 </style>
 </head>
 <body>
@@ -834,7 +799,8 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
       setSession(sessObj);
       setPassword('');
       setOtp('');
-      showToast(`Welcome, ${sessObj.userName}`);
+      const welcomeShopName = (data.shop?.shopName || data.shop?.shop_name || sessObj.shopName || sessObj.shop_name || shopSettingsForm?.shopName || '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928').trim();
+      showToast(`Welcome, ${welcomeShopName}`);
     } catch {
       setAuthError('Server connection error.');
     } finally {
@@ -2373,3 +2339,50 @@ const obs = new MutationObserver(() => {
 }
 // === MERI DUKAAN AUTH & SYNC LOOP GUARD END ===
 }
+
+// === MERI DUKAAN TOAST CSS START ===
+if (typeof document !== 'undefined' && !document.getElementById('md-toast-3d-style')) {
+  const st = document.createElement('style');
+  st.id = 'md-toast-3d-style';
+  st.textContent = `
+    .md-toast-3d,
+    #toast.md-toast-3d {
+      position: fixed !important;
+      left: 50% !important;
+      right: auto !important;
+      top: auto !important;
+      bottom: 76px !important;
+      transform: translateX(-50%) !important;
+      width: fit-content !important;
+      min-width: 180px !important;
+      max-width: min(92vw, 420px) !important;
+      height: auto !important;
+      padding: 10px 18px !important;
+      border-radius: 999px !important;
+      background: #0f172a !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      line-height: 1.25 !important;
+      letter-spacing: 0.01em !important;
+      z-index: 9999 !important;
+      opacity: 1 !important;
+      transition: opacity 0.28s ease, transform 0.28s ease !important;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.28) !important;
+    }
+    .md-toast-3d.is-hiding,
+    #toast.md-toast-3d.is-hiding {
+      opacity: 0 !important;
+      transform: translateX(-50%) translateY(10px) !important;
+    }
+  `;
+  document.head.appendChild(st);
+}
+// === MERI DUKAAN TOAST CSS END ===
