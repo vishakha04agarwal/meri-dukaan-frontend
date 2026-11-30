@@ -101,6 +101,34 @@ function buildQrDataUrl(upiId, payeeName, amount, note) {
 }
 }
 
+function buildExactAmountQrUrl(upiId, payeeName, amount, note) {
+  const cleanUpi = String(upiId || '').trim();
+  const numAmt = Math.max(0, Number(amount || 0));
+  if (!cleanUpi || !(numAmt > 0)) return '';
+  const uri = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(payeeName || 'Meri Dukaan')}&am=${numAmt.toFixed(2)}&cu=INR&tn=${encodeURIComponent(note || 'Bill Payment')}`;
+  if (typeof window !== 'undefined' && typeof window.qrcode === 'function') {
+    try {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(uri);
+      qr.make();
+      const dataUrl = qr.createDataURL(6, 2);
+      if (dataUrl) return dataUrl;
+    } catch {}
+  }
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(uri);
+}
+
+function DefaultShopBadgeIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 9l1.5-5h15L21 9" />
+      <path d="M5 9v11h14V9" />
+      <path d="M9 20v-6h6v6" />
+    </svg>
+  );
+}
+
+
 function onlyTenDigits(val) {
   return String(val ?? '').replace(/[^0-9]/g, '').slice(0, 10);
 }
@@ -1894,6 +1922,19 @@ const handleSaveShopSettings = async (e) => {
       const dataUrl = typeof reader.result === 'string' ? reader.result : '';
       setShopSettingsForm(prev => ({ ...prev, qrDataUrl: dataUrl }));
       showToast(tr('QR à¤•à¥‹à¤¡ à¤²à¥‹à¤¡ à¤¹à¥‹ à¤—या', 'QR code loaded'));
+    };
+    reader.readAsDataURL(file);
+  };
+
+
+  const handleShopLogoUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      setShopSettingsForm(prev => ({ ...prev, shopIconDataUrl: dataUrl }));
+      showToast(tr('दुकान का लोगो लोड हो गया', 'Shop logo loaded'));
     };
     reader.readAsDataURL(file);
   };
