@@ -1504,6 +1504,7 @@ const handleSaveShopSettings = async (e) => {
       return ts >= dateRangeBounds.start && ts <= dateRangeBounds.end;
     });
   }, [store.returns, dateRangeBounds]);
+  const totalSales = filteredBills.reduce((a, b) => a + (+b.total || 0), 0);
 
   
   const handleLogout = () => {
