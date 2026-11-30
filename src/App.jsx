@@ -551,7 +551,61 @@ const safeStoreEqual = (a, b) => {
   try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
 };
 
-export default function App() {
+export default 
+async function requestCameraForScan(onAllowed, onDenied, onManualBarcode) {
+  const askManual = (reasonMsg) => {
+    if (typeof onDenied === 'function') onDenied(reasonMsg);
+    if (typeof onManualBarcode === 'function') {
+      const manual = window.prompt(
+        reasonMsg + '\n\n' + 'Barcode number manually enter karein (ya Cancel dabayein):'
+      );
+      if (manual && manual.trim()) {
+        onManualBarcode(manual.trim());
+      }
+    }
+  };
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    askManual('Is browser/device par camera support nahi hai.');
+    return;
+  }
+
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const status = await navigator.permissions.query({ name: 'camera' });
+      if (status.state === 'denied') {
+        askManual('Camera permission block hai. Browser/App Settings se Camera Allow karein.');
+        return;
+      }
+    }
+  } catch {}
+
+  const confirmAsk = window.confirm(
+    'Barcode scan karne ke liye Camera permission chahiye. Kya aap camera permission dena chahte hain?'
+  );
+  if (!confirmAsk) {
+    askManual('Aapne camera permission nahi di, isliye camera open nahi kiya gaya.');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }
+    });
+    stream.getTracks().forEach((tr) => tr.stop());
+    if (typeof onAllowed === 'function') onAllowed();
+  } catch (err) {
+    const denied =
+      err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+    askManual(
+      denied
+        ? 'Camera permission deny ho gayi. Camera open nahi kiya gaya.'
+        : 'Camera start nahi ho paya. Kripya dubara koshish karein.'
+    );
+  }
+}
+
+function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [session, setSession] = useState(() => {
     try {
@@ -1977,7 +2031,16 @@ const handleSaveShopSettings = async (e) => {
             <div className="card-3d space-y-2">
               <div className="flex gap-2">
                 <input className="inp-3d flex-1" placeholder={tr('à¤†à¤‡à¤Ÿà¤® à¤–à¥‹à¤œà¥‡à¤‚ à¤¯à¤¾ à¤¬à¤¾à¤°à¤•à¥‹ड...', 'Search item or barcode...')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
-                <button type="button" onClick={() => { setScannerTarget('bill'); setScannerOpen(true); }} className="btn-3d btn-pri px-3 text-xs">Scan</button>
+                <button type="button" onClick={() => {
+      requestCameraForScan(
+        () => {  setScannerTarget('bill'); setScannerOpen(true);  },
+        (msg) => { if (typeof showToast === 'function') showToast(msg); },
+        (manualCode) => {
+          if (typeof setSearchQ === 'function') setSearchQ(manualCode);
+          if (typeof setStockQ === 'function') setStockQ(manualCode);
+        }
+      );
+    }} className="btn-3d btn-pri px-3 text-xs">Scan</button>
               </div>
               {searchQ.trim() && (
                 <div className="space-y-1 max-h-48 overflow-y-auto">
