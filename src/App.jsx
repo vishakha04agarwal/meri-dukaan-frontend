@@ -552,12 +552,10 @@ function BottomSheetDrawer({ onClose, children, extraClass = '' }) {
     </div>
   );
 }
-}
-
 const safeStoreEqual = (a, b) => {
   try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
 };
-
+}
 
 
 export default function App() {
