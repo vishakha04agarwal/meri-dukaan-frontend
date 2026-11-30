@@ -71,7 +71,7 @@ function buildQrDataUrl(upiId, payeeName, amount, note) {
   } catch {
     return '';
 }
-
+}
 
 function onlyTenDigits(val) {
   return String(val ?? '').replace(/[^0-9]/g, '').slice(0, 10);
@@ -228,7 +228,7 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
       <thead>
         <tr>
           <th>#</th>
-          <th>{lang === 'en' ? 'Item' : 'आइटम'}</th>
+          <th>${isEn ? 'Item' : 'आइटम'}</th>
           <th style="text-align:right;">मात्रा</th>
           <th style="text-align:right;">दर</th>
           <th style="text-align:right;">राशि</th>
@@ -239,10 +239,10 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     <div class="sum">
       <div><span>उप-कुल</span><span>${inr(subVal)}</span></div>
       ${discVal > 0 ? `<div><span>डिस्काउंट</span><span>- ${inr(discVal)}</span></div>` : ''}
-      <div class="grand"><span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span><span>${inr(totalVal)}</span></div>
+      <div class="grand"><span>${isEn ? 'Total Bill' : 'कुल बिल'}</span><span>${inr(totalVal)}</span></div>
       <div><span>पेमेंट मोड</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
-      <div style="color:#047857;"><span>{tr('जमा राशि', 'Paid Amount')}</span><b>${inr(paidVal)}</b></div>
-      <div style="color:#be123c;"><span>{tr('बाकी उधार', 'Pending Due')}</span><b>${inr(dueVal)}</b></div>
+      <div style="color:#047857;"><span>${isEn ? 'Paid Amount' : 'जमा राशि'}</span><b>${inr(paidVal)}</b></div>
+      <div style="color:#be123c;"><span>${isEn ? 'Pending Due' : 'बाकी उधार'}</span><b>${inr(dueVal)}</b></div>
     </div>
   </div>
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
@@ -555,8 +555,6 @@ function BottomSheetDrawer({ onClose, children, extraClass = '' }) {
 const safeStoreEqual = (a, b) => {
   try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
 };
-}
-
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
@@ -1411,11 +1409,11 @@ const handleSaveShopSettings = async (e) => {
   </div>
 
   <div class="grid">
-    <div class="box"><div class="lbl">{lang === 'en' ? 'Cash Collected Today' : 'आज नकद मिला'}</div><div class="val">${inr(cashIn)}</div></div>
-    <div class="box"><div class="lbl">{lang === 'en' ? 'UPI Collected Today' : 'आज UPI मिला'}</div><div class="val">${inr(upiIn)}</div></div>
-    <div class="box"><div class="lbl">{lang === 'en' ? 'New Udhar Today' : 'आज नया उधार'}</div><div class="val">${inr(udharOut)}</div></div>
-    <div class="box"><div class="lbl">{lang === 'en' ? 'Return Refund Today' : 'आज रिटर्न रिफंड'}</div><div class="val">- ${inr(refundToday)}</div></div>
-    <div class="box"><div class="lbl">{lang === 'en' ? 'Net Cash in Drawer' : 'गल्ले में शुद्ध नकद'}</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
+    <div class="box"><div class="lbl">${isEn ? 'Cash Collected Today' : 'आज नकद मिला'}</div><div class="val">${inr(cashIn)}</div></div>
+    <div class="box"><div class="lbl">${isEn ? 'UPI Collected Today' : 'आज UPI मिला'}</div><div class="val">${inr(upiIn)}</div></div>
+    <div class="box"><div class="lbl">${isEn ? 'New Udhar Today' : 'आज नया उधार'}</div><div class="val">${inr(udharOut)}</div></div>
+    <div class="box"><div class="lbl">${isEn ? 'Return Refund Today' : 'आज रिटर्न रिफंड'}</div><div class="val">- ${inr(refundToday)}</div></div>
+    <div class="box"><div class="lbl">${isEn ? 'Net Cash in Drawer' : 'गल्ले में शुद्ध नकद'}</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
   </div>
 
   <h3>बिल विवरण (${filteredBills.length})</h3>
@@ -1424,8 +1422,8 @@ const handleSaveShopSettings = async (e) => {
       <tr>
         <th>बिल #</th>
         <th>तारीख/समय</th>
-        <th>{lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
-        <th>{lang === 'en' ? 'Item' : 'आइटम'}</th>
+        <th>${isEn ? 'Customer' : 'ग्राहक'}</th>
+        <th>${isEn ? 'Item' : 'आइटम'}</th>
         <th>मोड</th>
         <th style="text-align:right;">कुल</th>
         <th style="text-align:right;">जमा</th>
@@ -1441,7 +1439,7 @@ const handleSaveShopSettings = async (e) => {
       <tr>
         <th>स्लिप #</th>
         <th>तारीख/समय</th>
-        <th>{lang === 'en' ? 'Customer' : 'ग्राहक'}</th>
+        <th>${isEn ? 'Customer' : 'ग्राहक'}</th>
         <th>कारण</th>
         <th style="text-align:right;">क्रेडिट</th>
         <th style="text-align:right;">एक्सचेंज</th>
@@ -1505,6 +1503,41 @@ const handleSaveShopSettings = async (e) => {
     });
   }, [store.returns, dateRangeBounds]);
   const totalSales = filteredBills.reduce((a, b) => a + (+b.total || 0), 0);
+  const syncFromServer = async (silent = false) => {
+    if (!token) {
+      if (!silent) showToast(tr('कृपया पहले लॉगिन करें', 'Please login first'));
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/sync`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        if (!silent) showToast(tr('सिंक नहीं हो पाया', 'Sync failed'));
+        return;
+      }
+      const data = await res.json();
+      const payload = data.state || data.data || data;
+      if (payload && typeof payload === 'object') {
+        setStore(prev => ({
+          ...prev,
+          items: Array.isArray(payload.items) ? payload.items : prev.items,
+          bills: Array.isArray(payload.bills) ? payload.bills : prev.bills,
+          returns: Array.isArray(payload.returns) ? payload.returns : prev.returns,
+          buys: Array.isArray(payload.buys) ? payload.buys : prev.buys,
+          pays: Array.isArray(payload.pays) ? payload.pays : prev.pays,
+          held: Array.isArray(payload.held) ? payload.held : prev.held,
+          staff: Array.isArray(payload.staff) ? payload.staff : prev.staff
+        }));
+        try { localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(payload)); } catch {}
+      }
+      if (!silent) showToast(tr('डेटा सिंक हो गया', 'Synced with server'));
+    } catch {
+      if (!silent) showToast(tr('सर्वर से संपर्क नहीं हो पाया', 'Server connection error'));
+    }
+  };
+
+
 
   
   const handleLogout = () => {
@@ -1628,34 +1661,7 @@ const handleSaveShopSettings = async (e) => {
     setSelectedKhata(null);
     showToast(lang === 'en' ? 'Payment recorded' : 'जमा दर्ज हो गया');
   };
-
-  
-
-    const billRows = (store.bills || []).slice(0, 50).map(b =>
-      `<tr><td>#${b.no || ''}</td><td>${b.name || lbl.walkIn}</td><td>${b.phone || '—'}</td><td>${b.mode || lbl.cash}</td><td>₹${fmt(b.total)}</td><td>₹${fmt(b.paid)}</td></tr>`
-    ).join('');
-
-    const itemRows = (store.items || []).slice(0, 50).map(it =>
-      `<tr><td>${it.name || ''}</td><td>${it.barcode || '—'}</td><td>₹${fmt(it.price)}</td><td>${it.stock ?? 0}</td></tr>`
-    ).join('');
-
-    const printWin = window.open('', '_blank', 'width=860,height=680');
-    if (!printWin) {
-      return showToast(lbl.popupBlocked);
-    }
-
-    printWin.document.write(`<!doctype html><html lang="${isEn ? 'en' : 'hi'}"><head><meta charset="utf-8"><title>${shopTitle} - PDF</title>
-      <style>body{font-family:sans-serif;padding:20px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f3f4f6}</style>
-      </head><body>
-      <h1>${shopTitle}</h1>
-      <div>${lbl.phone}: ${shopMob} | ${lbl.upi}: ${upiVal}</div>
-      <div>${lbl.totalBills}: ${(store.bills || []).length} | ${lbl.totalSales}: ₹${fmt(totalSales)} | ${lbl.pendingDue}: ₹${fmt(totalDue)}</div>
-      <h3>${lbl.billsHeading}</h3><table><thead><tr><th>${lbl.billNo}</th><th>${lbl.customer}</th><th>${lbl.phone}</th><th>${lbl.mode}</th><th>${lbl.total}</th><th>${lbl.paid}</th></tr></thead><tbody>${billRows || `<tr><td colspan="6">${lbl.noBills}</td></tr>`}</tbody></table>
-      <h3>${lbl.itemsHeading}</h3><table><thead><tr><th>${lbl.item}</th><th>${lbl.barcode}</th><th>${lbl.price}</th><th>${lbl.stock}</th></tr></thead><tbody>${itemRows || `<tr><td colspan="4">${lbl.noItems}</td></tr>`}</tbody></table>
-      <script>window.onload=function(){window.print();};</script></body></html>`);
-    printWin.document.close();
-    showToast(lbl.opened);
-  ;
+  const totalDue = ledger.reduce((a, p) => a + (+p.due || 0), 0);
   const handleExportPdfReport = buildLocalizedPdfReport;
 
   
@@ -2214,9 +2220,9 @@ const handleSaveShopSettings = async (e) => {
           </div>
           <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'ग्राहक'}</span><span className="font-bold">{selectedBillDetail.name || 'नकद ग्राहक'} ({selectedBillDetail.phone || '—'})</span></div>
           <div className="kv-row"><span>{tr('पेमेंट तरीका', 'Payment Mode')}</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
-          <div className="kv-row"><span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
-          <div className="kv-row"><span>{tr('जमा राशि', 'Paid Amount')}</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
-          <div className="kv-row"><span>{tr('बाकी उधार', 'Pending Due')}</span><span className="font-extrabold text-rose-700">₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
+          <div className="kv-row"><span>${isEn ? 'Total Bill' : 'कुल बिल'}</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
+          <div className="kv-row"><span>${isEn ? 'Paid Amount' : 'जमा राशि'}</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
+          <div className="kv-row"><span>${isEn ? 'Pending Due' : 'बाकी उधार'}</span><span className="font-extrabold text-rose-700">₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
           <div className="border-t border-slate-500/15 pt-2 space-y-1">
             <div className="font-extrabold">आइटम्स</div>
             {(selectedBillDetail.lines || []).map((ln, idx) => (
@@ -2247,7 +2253,6 @@ const handleSaveShopSettings = async (e) => {
       {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
     </div>
   );
-}
 
 // === MERI DUKAAN 3D UI HELPERS START ===
 if (typeof window !== 'undefined' && !window.__meriDukaan3dSyncInstalled) {
@@ -2354,3 +2359,4 @@ const obs = new MutationObserver(() => {
   }
 }
 // === MERI DUKAAN AUTH & SYNC LOOP GUARD END ===
+}
