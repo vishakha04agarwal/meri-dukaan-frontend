@@ -2333,14 +2333,14 @@ const handleSaveShopSettings = async (e) => {
           <div className="space-y-3 text-xs">
             <div className="card-3d space-y-2">
               <div className="flex justify-between items-center">
-                <span className="font-extrabold text-sm">{tr('रिपोर्ट व à¤—ल्ला', 'Reports & Cashbook')}</span>
+                <span className="font-extrabold text-sm">{tr('रिपोर्ट व गल्ला', 'Reports & Cashbook')}</span>
                 <button type="button" onClick={buildLocalizedPdfReport} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">PDF</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('नकद जमा', 'Cash In')}</div><div className="font-extrabold text-sm">{inr(cashIn)}</div></div>
                 <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">UPI</div><div className="font-extrabold text-sm">{inr(upiIn)}</div></div>
                 <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('नया उधार', 'New Credit')}</div><div className="font-extrabold text-sm text-rose-600">{inr(udharOut)}</div></div>
-                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('à¤—à¤²à¥à¤²à¥‡ à¤®à¥‡à¤‚ नकद', 'Net Cash')}</div><div className="font-extrabold text-sm text-emerald-600">{inr(netCashDrawer)}</div></div>
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('गल्ले में नकद', 'Net Cash')}</div><div className="font-extrabold text-sm text-emerald-600">{inr(netCashDrawer)}</div></div>
               </div>
             </div>
 
