@@ -8,7 +8,7 @@ function ensureAudioContext() {
     sharedAudioCtx = new Ctx();
   }
   if (sharedAudioCtx.state === "suspended") {
-    sharedAudioCtx.resume().catch(() => {});
+    (sharedAudioCtx && sharedAudioCtx.state === "suspended" && (typeof window === "undefined" || window.__mdUserInteracted) ? sharedAudioCtx.resume().catch(() => {}) : Promise.resolve()).catch(() => {});
   }
   return sharedAudioCtx;
 }

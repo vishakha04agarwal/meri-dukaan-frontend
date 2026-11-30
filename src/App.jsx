@@ -2,6 +2,19 @@
 import "./lib/dukaanAudio.js";
 // === MERI DUKAAN AUDIO POLISH END ===
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+
+if (typeof window !== 'undefined' && !window.__mdGestureListenerAdded) {
+  window.__mdGestureListenerAdded = true;
+  window.__mdUserInteracted = false;
+  const markInteracted = () => {
+    window.__mdUserInteracted = true;
+    if (window.__mdAudioCtx && window.__mdAudioCtx.state === 'suspended') {
+      window.__mdAudioCtx.resume().catch(() => {});
+    }
+  };
+  window.addEventListener('pointerdown', markInteracted, { passive: true });
+  window.addEventListener('keydown', markInteracted, { passive: true });
+}
 import { Receipt, Boxes, ShoppingBag, BookOpen, BarChart3, Settings, Globe, Sun, Moon, Palette, LogOut, RefreshCw } from 'lucide-react';
 
 const makeEmptyData = () => ({
