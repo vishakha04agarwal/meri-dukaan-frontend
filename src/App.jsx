@@ -1,3 +1,4 @@
+import SmartPosDrawer from './components/SmartPosDrawer';
 import HelpGuideDrawer from './components/HelpGuideDrawer';
 import { getSavedLanguage, saveLanguagePreference, getSavedDarkMode, applyDarkModePreference } from './utils/appPreferences';
 
@@ -2334,7 +2335,7 @@ const handleSaveShopSettings = async (e) => {
 
       {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
   <HelpGuideDrawer open={helpGuideOpen} onClose={() => setHelpGuideOpen(false)} lang={lang} />
-  <MockupSmartDrawer
+  <SmartPosDrawer
     bills={store.bills}
     items={store.items}
     customers={ledger}
@@ -2342,11 +2343,69 @@ const handleSaveShopSettings = async (e) => {
     currentCart={cart}
     shopUpiId={upiVal || 'shop@upi'}
     shopName={shopTitle}
+    lang={lang}
+    onNotify={showToast}
     onRestoreHeldCart={(lines) => {
       if (Array.isArray(lines) && lines.length) {
         setCart(lines.map((l, i) => ({ ...l, key: l.key || ('held-' + Date.now() + '-' + i) })));
-        showToast('Held cart restored');
+        showToast(lang === 'en' ? 'Held cart restored' : 'होल्ड बिल कार्ट में लाया गया');
       }
+    }}
+    onAfterReturnProcessed={(slip) => {
+      setStore((prev) => {
+        const nextItems = prev.items.map((it) => {
+          let st = Number(it.stock || 0);
+          (slip.returnedLines || []).forEach((rl) => {
+            if (String(rl.itemId || rl.id) === String(it.id)) st += Number(rl.qty || 0);
+          });
+          (slip.exchangeLines || []).forEach((el) => {
+            if (String(el.itemId || el.id) === String(it.id)) st = Math.max(0, st - Number(el.qty || 0));
+          });
+          return { ...it, stock: st };
+        });
+        return {
+          ...prev,
+          items: nextItems,
+          returns: [slip, ...(prev.returns || [])]
+        };
+      });
+    }}
+    onAfterStockUpdated={(itemId, nextVars) => {
+      setStore((prev) => ({
+        ...prev,
+        items: prev.items.map((it) => {
+          if (String(it.id) !== String(itemId)) return it;
+          const totalVarStock = Array.isArray(nextVars)
+            ? nextVars.reduce((s, v) => s + Number(v.stock || 0), 0)
+            : it.stock;
+          return { ...it, variants: nextVars, stock: totalVarStock };
+        })
+      }));
+    }}
+    onAfterKhataSettled={(rec) => {
+      const amt = Number(rec.amountPaid || 0);
+      if (!(amt > 0)) return;
+      let rem = amt;
+      setStore((prev) => {
+        const nextBills = prev.bills.map((b) => {
+          const sameParty =
+            (rec.customerPhone && b.phone && String(b.phone).slice(-10) === String(rec.customerPhone).slice(-10)) ||
+            (!rec.customerPhone && !b.phone && (b.name || '') === (rec.customerName || ''));
+          const bDue = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+          if (!sameParty || bDue <= 0.005 || rem <= 0.005) return b;
+          const payNow = Math.min(bDue, rem);
+          rem -= payNow;
+          return { ...b, paid: Number(b.paid || 0) + payNow };
+        });
+        const payEntry = {
+          id: rec.id,
+          key: rec.customerKey,
+          amount: amt,
+          mode: rec.paymentMode,
+          date: rec.createdAt
+        };
+        return { ...prev, bills: nextBills, pays: [payEntry, ...(prev.pays || [])] };
+      });
     }}
   />
 </div>
