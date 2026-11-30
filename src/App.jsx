@@ -716,38 +716,32 @@ export default function App() {
 const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
   const can = (k) => k === 'collect' || activeUser.role === 'owner' || !activeUser.role || !!(activeUser.permissions && activeUser.permissions[k]);
   const shopSyncRef = useRef('');
+  const lastShopHydrateKeyRef = useRef('');
   useEffect(() => {
-    const src = session || activeUser || {};
-    const nextShopName = src.shopName || src.shop_name || '';
-    const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
-    const nextUpiId = src.upiId || src.upi_id || '';
-    const nextQr = src.qrDataUrl || '';
-    const sig = [nextShopName, nextShopPhone, nextUpiId, nextQr].join('|');
-    if (shopSyncRef.current === sig) return;
-    shopSyncRef.current = sig;
+    if (!session) {
+      lastShopHydrateKeyRef.current = '';
+      return;
+    }
+    const sName = session.shopName || session.shop_name || '';
+    const sPhone = normPhone(session.shopPhone || session.phone || session.owner_phone || '');
+    const sWa = normPhone(session.shopWhatsapp || session.whatsapp || '') || sPhone;
+    const sUpi = session.upiId ?? session.upi_id ?? '';
+    const sQr = session.qrDataUrl ?? '';
+    const sIcon = session.shopIconDataUrl ?? '';
+    const hydrateKey = `${session.shopId || ''}|${sName}|${sPhone}|${sWa}|${sUpi}|${sQr.length}|${sIcon.length}`;
+    if (lastShopHydrateKeyRef.current === hydrateKey) return;
+    lastShopHydrateKeyRef.current = hydrateKey;
 
-    setShopSettingsForm(prev => {
-      const mergedName = prev.shopName || nextShopName;
-      const mergedPhone = prev.shopPhone || nextShopPhone;
-      const mergedUpi = prev.upiId || nextUpiId;
-      const mergedQr = prev.qrDataUrl || nextQr;
-      if (
-        prev.shopName === mergedName &&
-        prev.shopPhone === mergedPhone &&
-        prev.upiId === mergedUpi &&
-        prev.qrDataUrl === mergedQr
-      ) {
-        return prev;
-      }
-      return {
-        ...prev,
-        shopName: mergedName,
-        shopPhone: mergedPhone,
-        upiId: mergedUpi,
-        qrDataUrl: mergedQr
-      };
-    });
-  }, [session, activeUser]);
+    setShopSettingsForm(prev => ({
+      ...prev,
+      shopName: sName || prev.shopName || '',
+      shopPhone: sPhone || prev.shopPhone || '',
+      shopWhatsapp: sWa || prev.shopWhatsapp || '',
+      upiId: sUpi,
+      qrDataUrl: sQr,
+      shopIconDataUrl: sIcon
+    }));
+  }, [session?.shopId, session?.shopName, session?.shop_name, session?.phone, session?.shopPhone, session?.shopWhatsapp, session?.upiId, session?.upi_id, session?.qrDataUrl, session?.shopIconDataUrl]);
 
 
   const handleRegister = async (e) => {
