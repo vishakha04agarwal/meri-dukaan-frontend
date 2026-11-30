@@ -1787,6 +1787,43 @@ const handleSaveShopSettings = async (e) => {
     showToast(tr('PDF प्रिंट व्यू खोला गया', 'PDF print view opened'));
   };
 
+  
+  const handleDownloadJsonBackup = () => {
+    const shopTitle = (shopSettingsForm.shopName || activeUser.shopName || 'meri-dukaan')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'meri-dukaan';
+    const backupPayload = {
+      app: 'meri-dukaan',
+      exportedAt: new Date().toISOString(),
+      shop: {
+        shopName: shopSettingsForm.shopName || activeUser.shopName || '',
+        shopPhone: displayShopPhone || '',
+        upiId: shopSettingsForm.upiId || activeUser.upiId || '',
+        qrDataUrl: shopSettingsForm.qrDataUrl || ''
+      },
+      state: {
+        items: store.items || [],
+        bills: store.bills || [],
+        returns: store.returns || [],
+        buys: store.buys || [],
+        pays: store.pays || [],
+        held: store.held || [],
+        staff: store.staff || []
+      }
+    };
+    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${shopTitle}-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(tr('डेटा बैकअप डाउनलोड हो गया', 'Data backup downloaded'));
+  };
+
   const handleImportDataFile = async (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -1967,14 +2004,12 @@ const handleSaveShopSettings = async (e) => {
   return (
     <div id="app-shell" className="pb-20">
       <header className="pos-header sticky top-0 z-30 px-3 py-2.5 flex items-center justify-between gap-2">
-        <div className="min-w-0">
+        <button type="button" onClick={() => setTab('settings')} className="min-w-0 text-left flex-1 cursor-pointer bg-transparent border-0 p-0 text-inherit" title={tr('सेटिंग्स खोलें', 'Open Settings')}>
           <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('मेरी दुकान', 'Meri Dukaan')}</div>
           <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `📞 ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('स्टाफ', 'Staff') : tr('मालिक', 'Owner')})</div>
-        </div>
+        </button>
         <div className="flex items-center gap-1.5 shrink-0">
           <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title={tr('सिंक', 'Sync')}><RefreshCw size={14} /></button>
-          <button type="button" onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')} className="hd-btn text-[11px] font-bold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
-          <button type="button" onClick={() => setDark(d => !d)} className="hd-btn" title={tr('थीम', 'Theme')}>{dark ? <Sun size={14} /> : <Moon size={14} />}</button>
           <button type="button" onClick={handleLogout} className="hd-btn text-rose-500" title={tr('लॉगआउट', 'Logout')}><LogOut size={14} /></button>
         </div>
       </header>
@@ -2189,11 +2224,12 @@ const handleSaveShopSettings = async (e) => {
             </div>
 
             <div className="card-3d space-y-2">
-              <div className="font-extrabold text-sm">{tr('डेटा PDF एक्सपोर्ट / इम्पोर्ट', 'Data PDF Export / Import')}</div>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={handleExportPdfReport} className="btn-3d btn-pri py-2 text-xs">{tr('PDF एक्सपोर्ट करें', 'Export PDF')}</button>
+              <div className="font-extrabold text-sm">{tr('डेटा बैकअप, PDF एक्सपोर्ट व इम्पोर्ट', 'Data Backup, PDF Export & Import')}</div>
+              <div className="grid grid-cols-3 gap-2">
+                <button type="button" onClick={handleDownloadJsonBackup} className="btn-3d py-2 text-xs">{tr('बैकअप लें', 'Backup JSON')}</button>
+                <button type="button" onClick={handleExportPdfReport} className="btn-3d btn-pri py-2 text-xs">{tr('PDF एक्सपोर्ट', 'Export PDF')}</button>
                 <label className="btn-3d py-2 text-xs text-center cursor-pointer">
-                  {tr('PDF / डेटा इम्पोर्ट', 'Import PDF / Data')}
+                  {tr('रिस्टोर / इम्पोर्ट', 'Restore / Import')}
                   <input type="file" accept=".pdf,.json" onChange={handleImportDataFile} className="hidden" />
                 </label>
               </div>
