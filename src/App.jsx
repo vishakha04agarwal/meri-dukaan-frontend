@@ -2274,7 +2274,14 @@ if (typeof window !== 'undefined' && !window.__meriDukaan3dSyncInstalled) {
       if (!inp.classList.contains('inp-3d')) inp.classList.add('inp-3d');
     });
   };
-  const mo = new MutationObserver(() => requestAnimationFrame(sync3dUi));
+  let __sync3dBusy = false;
+const mo = new MutationObserver(() => {
+  if (__sync3dBusy) return;
+  __sync3dBusy = true;
+  requestAnimationFrame(() => {
+    try { sync3dUi(); } finally { setTimeout(() => { __sync3dBusy = false; }, 120); }
+  });
+});
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       sync3dUi();
@@ -2331,7 +2338,14 @@ if (typeof window !== "undefined" && !window.__meriDukaan401GuardInstalled) {
     }
   };
 
-  const obs = new MutationObserver(() => requestAnimationFrame(cleanUndefinedText));
+  let __cleanUndefBusy = false;
+const obs = new MutationObserver(() => {
+  if (__cleanUndefBusy) return;
+  __cleanUndefBusy = true;
+  requestAnimationFrame(() => {
+    try { cleanUndefinedText(); } finally { setTimeout(() => { __cleanUndefBusy = false; }, 120); }
+  });
+});
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       cleanUndefinedText();
