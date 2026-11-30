@@ -165,7 +165,41 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     .sum div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
     .sum .grand { font-weight: 800; font-size: 13.5px; border-bottom: 1px solid #94a3b8; }
     @media print { body { margin: 8px; } .sheet { border: none; padding: 0; } }
-  </style>
+  
+.md-toast-3d,
+#toast.md-toast-3d {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 20px !important;
+  transform: translateX(-50%) !important;
+  width: fit-content !important;
+  min-width: 180px !important;
+  max-width: min(92vw, 420px) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 56px !important;
+  padding: 10px 16px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  z-index: 9999 !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22) !important;
+}
+.md-toast-3d.is-hiding,
+#toast.md-toast-3d.is-hiding {
+  opacity: 0 !important;
+  transform: translateX(-50%) translateY(10px) !important;
+}
+</style>
 </head>
 <body>
   <div class="sheet">
