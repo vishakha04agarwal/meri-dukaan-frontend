@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && !window.__mdGestureListenerAdded) {
   window.__mdUserInteracted = false;
   const markInteracted = () => {
     window.__mdUserInteracted = true;
-      if (window.__mdAudioCtx && typeof window.__mdAudioCtx.resume === "function") { window.__mdAudioCtx.resume().catch(() => {}); }
+      if (window.__mdAudioCtx && typeof window.__mdAudioCtx.resume === "function") { window.__mdAudioCtx.resume().catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); }); }
     }
   };
   window.addEventListener('pointerdown', markInteracted, { passive: true });
@@ -720,6 +720,8 @@ function App() {
   const [toastClosing, setToastClosing] = useState(false);
   const toastHideTimerRef = useRef(null);
   const toastClearTimerRef = useRef(null);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const [syncStatus, setSyncStatus] = useState('');
 
   const [store, setStore] = useState(() => {
     try {
@@ -1006,7 +1008,7 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
       const res = await fetch(`${API_BASE}/api/auth/staff/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inviteCode: inviteCode.trim(), password: staffNewPass })
+        body: JSON.stringify({ inviteCode: inviteCode.trim(), invite_code: inviteCode.trim(), password: staffNewPass  })
       });
       const data = await res.json();
       if (!res.ok) return setAuthError(data.error || 'Staff register failed.');
@@ -1130,7 +1132,7 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ active: nextActive })
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
     showToast(nextActive ? 'Active' : 'Inactive');
   };
@@ -1150,7 +1152,7 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
       const res = await fetch(`${API_BASE}/api/auth/staff/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inviteCode: cleanCode, password: joinInviteForm.password })
+        body: JSON.stringify({ inviteCode: cleanCode, invite_code: cleanCode, password: joinInviteForm.password  })
       });
       const data = await res.json();
       if (!res.ok) return showToast(data.error || 'à¤‡à¤¨à¤µà¤¾à¤‡à¤Ÿ à¤œà¥‰à¤‡à¤¨ à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ पाया');
@@ -1212,9 +1214,12 @@ const handleSaveShopSettings = async (e) => {
         },
         body: JSON.stringify({
           shopName: nextName,
+          shop_name: nextName,
           shopPhone: cleanPhone,
+          phone: cleanPhone,
           shopWhatsapp: cleanWa,
           upiId: cleanUpi,
+          upi_id: cleanUpi,
           shopIconDataUrl: shopSettingsForm.shopIconDataUrl || '',
           qrDataUrl: shopSettingsForm.qrDataUrl || ''
         })
@@ -1279,7 +1284,7 @@ const handleSaveShopSettings = async (e) => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify(newIt)
-        }).catch(() => {});
+        }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
       }
     }
     setCart(prev => [...prev, { key: uid(), id: savedId, varId: null, name: nm, varLabel: '', qty: qy, price: pr, cost: 0 }]);
@@ -1349,7 +1354,7 @@ const handleSaveShopSettings = async (e) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(billObj)
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
 
     setCart([]);
@@ -1440,7 +1445,7 @@ const handleSaveShopSettings = async (e) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(slip)
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
 
     setRetSourceBill(null);
@@ -1483,7 +1488,7 @@ const handleSaveShopSettings = async (e) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(itemObj)
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
     setNewItemForm({ name: '', barcode: '', price: '', cost: '', stock: '', low: '5', expiryDate: '', varLabel: '', varPrice: '', varStock: '' });
     showToast('Saved');
@@ -1528,7 +1533,7 @@ const handleSaveShopSettings = async (e) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(buyObj)
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
 
     setBuyForm({ itemId: it.id, qty: '', cost: '', sup: '', contactName: '', contactPhone: '' });
@@ -1570,7 +1575,7 @@ const handleSaveShopSettings = async (e) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ...payObj, billIds })
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
     setSelectedKhata(null);
     showToast('Settled');
@@ -1783,6 +1788,30 @@ const handleSaveShopSettings = async (e) => {
 
 
   
+  
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      setSyncStatus(tr('ऑनलाइन — डेटा सिंक हो रहा है...', 'Online — syncing data...'));
+      if (token) {
+        syncFromServer(true).then(() => {
+          setSyncStatus(tr('सिंक पूर्ण', 'Synced'));
+        });
+      }
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      setSyncStatus(tr('ऑफलाइन मोड — इंटरनेट आने पर सिंक होगा', 'Offline mode — will sync when online'));
+      showToast(tr('इंटरनेट बंद है — ऑफलाइन मोड में काम जारी है', 'Offline — working in offline mode'));
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [token, lang]);
+
   const handleLogout = () => {
     setToken('');
     setSession(null);
@@ -1898,7 +1927,7 @@ const handleSaveShopSettings = async (e) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ key: settleModalParty.key, amount: amt, mode, date: nowTs, billIds: updatedBillIds })
-      }).catch(() => {});
+      }).catch(() => { if (typeof showToast === 'function') showToast(tr('सर्वर सिंक में देरी — लोकल डेटा सुरक्षित है', 'Server sync delayed — saved locally')); });
     }
 
     setSettleModalParty(null);
@@ -2148,6 +2177,9 @@ const handleSaveShopSettings = async (e) => {
         >
           <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•ान', 'Meri Dukaan')}</div>
           <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `📞 ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('à¤¸à¥à¤Ÿाफ', 'Staff') : tr('मालिक', 'Owner')})</div>
+          <div className="text-[10px] font-bold opacity-85 truncate">
+            {syncStatus || (!isOnline ? tr('ऑफलाइन', 'Offline') : tr('ऑनलाइन', 'Online'))}
+          </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title={tr('à¤¸à¤¿à¤‚à¤•', 'Sync')}><RefreshCw size={14} /></button>
