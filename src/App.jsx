@@ -2282,14 +2282,14 @@ const handleSaveShopSettings = async (e) => {
               <div className="grid grid-cols-2 gap-2">
                 <input className="inp-3d" placeholder={tr('आइटम नाम *', 'Item name *')} value={newItemForm.name} onChange={e => setNewItemForm(p => ({ ...p, name: e.target.value }))} />
                 <input className="inp-3d" placeholder={tr('बारकोड', 'Barcode')} value={newItemForm.barcode} onChange={e => setNewItemForm(p => ({ ...p, barcode: e.target.value }))} />
-                <input type="number" className="inp-3d" placeholder={tr('à¤¬à¤¿à¤•à¥à¤°à¥€ दर (₹)', 'Sale price (₹)')} value={newItemForm.price} onChange={e => setNewItemForm(p => ({ ...p, price: e.target.value }))} />
+                <input type="number" className="inp-3d" placeholder={tr('बिक्री दर (₹)', 'Sale price (₹)')} value={newItemForm.price} onChange={e => setNewItemForm(p => ({ ...p, price: e.target.value }))} />
                 <input type="number" className="inp-3d" placeholder={tr('स्टॉक मात्रा', 'Stock qty')} value={newItemForm.stock} onChange={e => setNewItemForm(p => ({ ...p, stock: e.target.value }))} />
               </div>
               <button type="submit" className="btn-3d btn-pri w-full py-2.5">{tr('स्टॉक à¤¸à¥‡व à¤•à¤°à¥‡à¤‚', 'Save Item')}</button>
             </form>
 
             <div className="card-3d space-y-2 text-xs">
-              <input className="inp-3d" placeholder={tr('स्टॉक à¤–à¥‹à¤œà¥‡à¤‚...', 'Search stock...')} value={stockQ} onChange={e => setStockQ(e.target.value)} />
+              <input className="inp-3d" placeholder={tr('स्टॉक खोजें...', 'Search stock...')} value={stockQ} onChange={e => setStockQ(e.target.value)} />
               {filteredStock.map(it => (
                 <div key={it.id} className="kv-row border-b border-slate-500/10 py-1.5">
                   <div>
