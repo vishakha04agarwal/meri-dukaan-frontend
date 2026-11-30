@@ -9,10 +9,10 @@ const LS_KEYS = {
 };
 
 const RETURN_REASONS = [
-  'साइज / पैक बदलना',
-  'पसंद नहीं आया',
-  'डैमेज / एक्सपायरी',
-  'अन्य कारण'
+  'à¤¸à¤¾à¤‡à¤œ / à¤ªà¥ˆà¤• à¤¬à¤¦à¤²à¤¨à¤¾',
+  'à¤ªà¤¸à¤‚à¤¦ à¤¨à¤¹à¥€à¤‚ à¤†à¤¯à¤¾',
+  'à¤¡à¥ˆà¤®à¥‡à¤œ / à¤à¤•à¥à¤¸à¤ªà¤¾à¤¯à¤°à¥€',
+  'à¤…à¤¨à¥à¤¯ à¤•à¤¾à¤°à¤£'
 ];
 
 const DEFAULT_PACK_PRESETS = ['100 g', '250 g', '1 kg', '5 kg'];
@@ -420,7 +420,7 @@ export default function MockupSmartDrawer({
       /\D/g,
       ''
     );
-    const msg = `नमस्ते ${activeKhataCustomer.name}, ${shopName} पर आपका ₹${selectedDueTotal} बकाया है। कृपया UPI से भुगतान करें: ${upiDeepLink}`;
+    const msg = `à¤¨à¤®à¤¸à¥à¤¤à¥‡ ${activeKhataCustomer.name}, ${shopName} à¤ªà¤° à¤†à¤ªà¤•à¤¾ â‚¹${selectedDueTotal} à¤¬à¤•à¤¾à¤¯à¤¾ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ UPI à¤¸à¥‡ à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤•à¤°à¥‡à¤‚: ${upiDeepLink}`;
     const target = phone.length === 10 ? `91${phone}` : phone;
     window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, '_blank');
   }
@@ -496,7 +496,7 @@ export default function MockupSmartDrawer({
           cursor: 'pointer'
         }}
       >
-        POS & गल्ला टूल्स
+        POS & à¤—à¤²à¥à¤²à¤¾ à¤Ÿà¥‚à¤²à¥à¤¸
       </button>
 
       {open && (
@@ -565,19 +565,19 @@ export default function MockupSmartDrawer({
                     cursor: 'pointer'
                   }}
                 >
-                  ✕
+                  âœ•
                 </button>
               </div>
 
               <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 4px' }}>
                 {[
                   ['return', 'Return / Exchange'],
-                  ['variants', 'पैक / Variants'],
-                  ['hold', `होल्ड बिल (${heldBills.length})`],
-                  ['change', 'छुट्टे कैलकुलेटर'],
-                  ['supplier', 'Supplier / कॉल'],
-                  ['khata', 'खाता QR / सेटल'],
-                  ['reports', 'गल्ला & PDF']
+                  ['variants', 'à¤ªà¥ˆà¤• / Variants'],
+                  ['hold', `à¤¹à¥‹à¤²à¥à¤¡ à¤¬à¤¿à¤² (${heldBills.length})`],
+                  ['change', 'à¤›à¥à¤Ÿà¥à¤Ÿà¥‡ à¤•à¥ˆà¤²à¤•à¥à¤²à¥‡à¤Ÿà¤°'],
+                  ['supplier', 'Supplier / à¤•à¥‰à¤²'],
+                  ['khata', 'à¤–à¤¾à¤¤à¤¾ QR / à¤¸à¥‡à¤Ÿà¤²'],
+                  ['reports', 'à¤—à¤²à¥à¤²à¤¾ & PDF']
                 ].map(([key, label]) => (
                   <button
                     key={key}
@@ -605,12 +605,12 @@ export default function MockupSmartDrawer({
               {tab === 'return' && (
                 <div>
                   <label style={{ fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    पुराना बिल नंबर खोजें
+                    à¤ªà¥à¤°à¤¾à¤¨à¤¾ à¤¬à¤¿à¤² à¤¨à¤‚à¤¬à¤° à¤–à¥‹à¤œà¥‡à¤‚
                   </label>
                   <input
                     value={billSearch}
                     onChange={(e) => setBillSearch(e.target.value)}
-                    placeholder="Bill No. टाइप करें..."
+                    placeholder="Bill No. à¤Ÿà¤¾à¤‡à¤ª à¤•à¤°à¥‡à¤‚..."
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', marginBottom: 8 }}
                   />
                   {matchedBills.length > 0 && (
@@ -626,7 +626,7 @@ export default function MockupSmartDrawer({
                         const id = b.id || b.no || b.billNo || i;
                         return (
                           <option key={id} value={id}>
-                            #{b.no || b.billNo || id} — ₹{b.total || 0}
+                            #{b.no || b.billNo || id} â€” â‚¹{b.total || 0}
                           </option>
                         );
                       })}
@@ -652,7 +652,7 @@ export default function MockupSmartDrawer({
                         <div>
                           <div style={{ fontWeight: 600 }}>{line.name || 'Item'}</div>
                           <div style={{ color: '#64748b', fontSize: 12 }}>
-                            बिका: {maxQ} × ₹{line.price || 0}
+                            à¤¬à¤¿à¤•à¤¾: {maxQ} Ã— â‚¹{line.price || 0}
                           </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -677,7 +677,7 @@ export default function MockupSmartDrawer({
                   })}
 
                   <label style={{ fontWeight: 600, display: 'block', margin: '10px 0 4px' }}>
-                    वापसी का कारण
+                    à¤µà¤¾à¤ªà¤¸à¥€ à¤•à¤¾ à¤•à¤¾à¤°à¤£
                   </label>
                   <select
                     value={retReason}
@@ -697,10 +697,10 @@ export default function MockupSmartDrawer({
                       onChange={(e) => setExPickId(e.target.value)}
                       style={{ flex: 1, padding: 8, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     >
-                      <option value="">-- बदलकर नया आइटम जोड़ें (Optional) --</option>
+                      <option value="">-- à¤¬à¤¦à¤²à¤•à¤° à¤¨à¤¯à¤¾ à¤†à¤‡à¤Ÿà¤® à¤œà¥‹à¤¡à¤¼à¥‡à¤‚ (Optional) --</option>
                       {availableItems.map((it) => (
                         <option key={it.id} value={it.id}>
-                          {it.name} (₹{it.price || 0})
+                          {it.name} (â‚¹{it.price || 0})
                         </option>
                       ))}
                     </select>
@@ -723,7 +723,7 @@ export default function MockupSmartDrawer({
                         fontWeight: 600
                       }}
                     >
-                      + जोड़ें
+                      + à¤œà¥‹à¤¡à¤¼à¥‡à¤‚
                     </button>
                   </div>
 
@@ -739,8 +739,8 @@ export default function MockupSmartDrawer({
                         marginBottom: 4
                       }}
                     >
-                      <span>बदला: {ex.name} × {ex.qty}</span>
-                      <strong>₹{ex.price * ex.qty}</strong>
+                      <span>à¤¬à¤¦à¤²à¤¾: {ex.name} Ã— {ex.qty}</span>
+                      <strong>â‚¹{ex.price * ex.qty}</strong>
                     </div>
                   ))}
 
@@ -753,14 +753,14 @@ export default function MockupSmartDrawer({
                       border: '1px solid #cbd5e1'
                     }}
                   >
-                    <div>Return Credit: ₹{returnSummary.retCredit}</div>
-                    <div>Exchange Total: ₹{returnSummary.exTotal}</div>
+                    <div>Return Credit: â‚¹{returnSummary.retCredit}</div>
+                    <div>Exchange Total: â‚¹{returnSummary.exTotal}</div>
                     <div style={{ fontWeight: 700, fontSize: 15, marginTop: 4, color: '#0f766e' }}>
                       {returnSummary.netDiff < 0
-                        ? `ग्राहक को वापस दें (Refund): ₹${Math.abs(returnSummary.netDiff)}`
+                        ? `à¤—à¥à¤°à¤¾à¤¹à¤• à¤•à¥‹ à¤µà¤¾à¤ªà¤¸ à¤¦à¥‡à¤‚ (Refund): â‚¹${Math.abs(returnSummary.netDiff)}`
                         : returnSummary.netDiff > 0
-                        ? `ग्राहक से लें (Extra Collect): ₹${returnSummary.netDiff}`
-                        : 'बराबर हिसाब (Settled ₹0)'}
+                        ? `à¤—à¥à¤°à¤¾à¤¹à¤• à¤¸à¥‡ à¤²à¥‡à¤‚ (Extra Collect): â‚¹${returnSummary.netDiff}`
+                        : 'à¤¬à¤°à¤¾à¤¬à¤° à¤¹à¤¿à¤¸à¤¾à¤¬ (Settled â‚¹0)'}
                     </div>
                   </div>
 
@@ -779,12 +779,12 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    {retSaving ? 'सेव हो रहा है...' : 'Credit Note (RET) बनाएं व स्टॉक अपडेट करें'}
+                    {retSaving ? 'à¤¸à¥‡à¤µ à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ...' : 'Credit Note (RET) à¤¬à¤¨à¤¾à¤à¤‚ à¤µ à¤¸à¥à¤Ÿà¥‰à¤• à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤•à¤°à¥‡à¤‚'}
                   </button>
 
                   {returnsList.length > 0 && (
                     <div style={{ marginTop: 14 }}>
-                      <strong>हाल की Return / Exchange पर्चियां</strong>
+                      <strong>à¤¹à¤¾à¤² à¤•à¥€ Return / Exchange à¤ªà¤°à¥à¤šà¤¿à¤¯à¤¾à¤‚</strong>
                       {returnsList.slice(0, 6).map((s) => (
                         <div
                           key={s.id}
@@ -795,11 +795,11 @@ export default function MockupSmartDrawer({
                             justifyContent: 'space-between'
                           }}
                         >
-                          <span><b>{s.id}</b> (Bill #{s.origBillNo}) — {s.reason}</span>
+                          <span><b>{s.id}</b> (Bill #{s.origBillNo}) â€” {s.reason}</span>
                           <span>
                             {s.netDiff < 0
-                              ? `Refund ₹${Math.abs(s.netDiff)}`
-                              : `Collect ₹${s.netDiff}`}
+                              ? `Refund â‚¹${Math.abs(s.netDiff)}`
+                              : `Collect â‚¹${s.netDiff}`}
                           </span>
                         </div>
                       ))}
@@ -811,7 +811,7 @@ export default function MockupSmartDrawer({
               {tab === 'variants' && (
                 <div>
                   <label style={{ fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    आइटम चुनें (1 kg, 5 kg, 100 g, 250 g पैक सेट करें)
+                    à¤†à¤‡à¤Ÿà¤® à¤šà¥à¤¨à¥‡à¤‚ (1 kg, 5 kg, 100 g, 250 g à¤ªà¥ˆà¤• à¤¸à¥‡à¤Ÿ à¤•à¤°à¥‡à¤‚)
                   </label>
                   <select
                     value={varItemId}
@@ -845,7 +845,7 @@ export default function MockupSmartDrawer({
                         type="number"
                         value={v.price}
                         onChange={(e) => updateVariantField(idx, 'price', e.target.value)}
-                        placeholder="Price ₹"
+                        placeholder="Price â‚¹"
                         style={{ padding: 7, borderRadius: 8, border: '1px solid #cbd5e1' }}
                       />
                       <input
@@ -877,7 +877,7 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    पैक साइज़ सेव करें
+                    à¤ªà¥ˆà¤• à¤¸à¤¾à¤‡à¤œà¤¼ à¤¸à¥‡à¤µ à¤•à¤°à¥‡à¤‚
                   </button>
                 </div>
               )}
@@ -888,7 +888,7 @@ export default function MockupSmartDrawer({
                     <input
                       value={holdLabel}
                       onChange={(e) => setHoldLabel(e.target.value)}
-                      placeholder="ग्राहक का नाम / पहचान..."
+                      placeholder="à¤—à¥à¤°à¤¾à¤¹à¤• à¤•à¤¾ à¤¨à¤¾à¤® / à¤ªà¤¹à¤šà¤¾à¤¨..."
                       style={{ flex: 1, padding: 9, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     />
                     <button
@@ -903,12 +903,12 @@ export default function MockupSmartDrawer({
                         fontWeight: 700
                       }}
                     >
-                      चालू कार्ट होल्ड करें
+                      à¤šà¤¾à¤²à¥‚ à¤•à¤¾à¤°à¥à¤Ÿ à¤¹à¥‹à¤²à¥à¤¡ à¤•à¤°à¥‡à¤‚
                     </button>
                   </div>
 
                   {heldBills.length === 0 ? (
-                    <div style={{ color: '#64748b' }}>अभी कोई होल्ड बिल नहीं है।</div>
+                    <div style={{ color: '#64748b' }}>à¤…à¤­à¥€ à¤•à¥‹à¤ˆ à¤¹à¥‹à¤²à¥à¤¡ à¤¬à¤¿à¤² à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤</div>
                   ) : (
                     heldBills.map((hb) => (
                       <div
@@ -923,7 +923,7 @@ export default function MockupSmartDrawer({
                           alignItems: 'center'
                         }}
                       >
-                        <div><strong>{hb.label}</strong> ({hb.lines.length} items) — ₹{hb.total}</div>
+                        <div><strong>{hb.label}</strong> ({hb.lines.length} items) â€” â‚¹{hb.total}</div>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button
                             type="button"
@@ -943,7 +943,7 @@ export default function MockupSmartDrawer({
                             onClick={() => setHeldBills((p) => p.filter((x) => x.id !== hb.id))}
                             style={{ padding: '6px 8px', borderRadius: 8 }}
                           >
-                            हटाएं
+                            à¤¹à¤Ÿà¤¾à¤à¤‚
                           </button>
                         </div>
                       </div>
@@ -954,15 +954,15 @@ export default function MockupSmartDrawer({
 
               {tab === 'change' && (
                 <div>
-                  <label style={{ fontWeight: 600 }}>बिल राशि (₹)</label>
+                  <label style={{ fontWeight: 600 }}>à¤¬à¤¿à¤² à¤°à¤¾à¤¶à¤¿ (â‚¹)</label>
                   <input
                     type="number"
                     value={billAmt}
                     onChange={(e) => setBillAmt(e.target.value)}
-                    placeholder="उदा. 340"
+                    placeholder="à¤‰à¤¦à¤¾. 340"
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', margin: '4px 0 10px' }}
                   />
-                  <label style={{ fontWeight: 600 }}>ग्राहक से मिले नकद (₹)</label>
+                  <label style={{ fontWeight: 600 }}>à¤—à¥à¤°à¤¾à¤¹à¤• à¤¸à¥‡ à¤®à¤¿à¤²à¥‡ à¤¨à¤•à¤¦ (â‚¹)</label>
                   <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
                     {[100, 200, 500, 2000].map((note) => (
                       <button
@@ -978,7 +978,7 @@ export default function MockupSmartDrawer({
                           fontWeight: 700
                         }}
                       >
-                        ₹{note}
+                        â‚¹{note}
                       </button>
                     ))}
                   </div>
@@ -986,7 +986,7 @@ export default function MockupSmartDrawer({
                     type="number"
                     value={cashTendered}
                     onChange={(e) => setCashTendered(e.target.value)}
-                    placeholder="कस्टम नकद राशि..."
+                    placeholder="à¤•à¤¸à¥à¤Ÿà¤® à¤¨à¤•à¤¦ à¤°à¤¾à¤¶à¤¿..."
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', marginBottom: 12 }}
                   />
                   <div
@@ -1000,7 +1000,7 @@ export default function MockupSmartDrawer({
                       color: '#065f46'
                     }}
                   >
-                    वापस करने वाले छुट्टे: ₹{changeBack}
+                    à¤µà¤¾à¤ªà¤¸ à¤•à¤°à¤¨à¥‡ à¤µà¤¾à¤²à¥‡ à¤›à¥à¤Ÿà¥à¤Ÿà¥‡: â‚¹{changeBack}
                   </div>
                 </div>
               )}
@@ -1031,14 +1031,14 @@ export default function MockupSmartDrawer({
                       type="number"
                       value={supForm.amount}
                       onChange={(e) => setSupForm({ ...supForm, amount: e.target.value })}
-                      placeholder="Purchase Amount (₹)"
+                      placeholder="Purchase Amount (â‚¹)"
                       style={{ padding: 9, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     />
                     <button
                       type="submit"
                       style={{ padding: 10, borderRadius: 10, border: 'none', background: '#0f766e', color: '#fff', fontWeight: 700 }}
                     >
-                      Purchase & Supplier सेव करें
+                      Purchase & Supplier à¤¸à¥‡à¤µ à¤•à¤°à¥‡à¤‚
                     </button>
                   </form>
 
@@ -1064,7 +1064,7 @@ export default function MockupSmartDrawer({
                         >
                           <div>
                             <strong>{agency}</strong>
-                            {person ? ` (${person})` : ''} — ₹{row.amount || row.total || 0}
+                            {person ? ` (${person})` : ''} â€” â‚¹{row.amount || row.total || 0}
                           </div>
                           {phone && (
                             <a
@@ -1080,7 +1080,7 @@ export default function MockupSmartDrawer({
                                 fontSize: 12
                               }}
                             >
-                              कॉल करें
+                              à¤•à¥‰à¤² à¤•à¤°à¥‡à¤‚
                             </a>
                           )}
                         </div>
@@ -1101,7 +1101,7 @@ export default function MockupSmartDrawer({
                       <div><b>Agency:</b> {selectedSupplierRow.agency}</div>
                       <div><b>Contact:</b> {selectedSupplierRow.person || '-'}</div>
                       <div><b>Phone:</b> {selectedSupplierRow.phone || '-'}</div>
-                      <div><b>Amount:</b> ₹{selectedSupplierRow.amount}</div>
+                      <div><b>Amount:</b> â‚¹{selectedSupplierRow.amount}</div>
                     </div>
                   )}
                 </div>
@@ -1119,7 +1119,7 @@ export default function MockupSmartDrawer({
                   >
                     {availableCustomers.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} (बकाया: ₹{c.udhar || c.due || 0})
+                        {c.name} (à¤¬à¤•à¤¾à¤¯à¤¾: â‚¹{c.udhar || c.due || 0})
                       </option>
                     ))}
                   </select>
@@ -1146,7 +1146,7 @@ export default function MockupSmartDrawer({
                           />{' '}
                           Bill #{b.no || bid}
                         </span>
-                        <strong>₹{b.due || b.balance || b.total}</strong>
+                        <strong>â‚¹{b.due || b.balance || b.total}</strong>
                       </label>
                     );
                   })}
@@ -1155,7 +1155,7 @@ export default function MockupSmartDrawer({
                     type="number"
                     value={customSettleAmt}
                     onChange={(e) => setCustomSettleAmt(e.target.value)}
-                    placeholder="या कस्टम जमा राशि लिखें (₹)..."
+                    placeholder="à¤¯à¤¾ à¤•à¤¸à¥à¤Ÿà¤® à¤œà¤®à¤¾ à¤°à¤¾à¤¶à¤¿ à¤²à¤¿à¤–à¥‡à¤‚ (â‚¹)..."
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', marginBottom: 10 }}
                   />
 
@@ -1165,7 +1165,7 @@ export default function MockupSmartDrawer({
                       alt="Dynamic UPI QR"
                       style={{ width: 150, height: 150, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     />
-                    <div style={{ fontWeight: 700, marginTop: 4 }}>Dynamic UPI QR: ₹{selectedDueTotal}</div>
+                    <div style={{ fontWeight: 700, marginTop: 4 }}>Dynamic UPI QR: â‚¹{selectedDueTotal}</div>
                   </div>
 
                   <div style={{ display: 'flex', gap: 8 }}>
@@ -1190,7 +1190,7 @@ export default function MockupSmartDrawer({
                         fontWeight: 700
                       }}
                     >
-                      ₹{selectedDueTotal} सेटल करें
+                      â‚¹{selectedDueTotal} à¤¸à¥‡à¤Ÿà¤² à¤•à¤°à¥‡à¤‚
                     </button>
                     <button
                       type="button"
@@ -1222,20 +1222,20 @@ export default function MockupSmartDrawer({
                     }}
                   >
                     <h4 style={{ margin: '0 0 8px' }}>
-                      {shopName} — आज का गल्ला व सेल्स रिपोर्ट ({new Date().toLocaleDateString('en-IN')})
+                      {shopName} â€” à¤†à¤œ à¤•à¤¾ à¤—à¤²à¥à¤²à¤¾ à¤µ à¤¸à¥‡à¤²à¥à¤¸ à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ ({new Date().toLocaleDateString('en-IN')})
                     </h4>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                       <div style={{ padding: 8, background: '#f8fafc', borderRadius: 8 }}>
-                        Cash बिक्री: <b>₹{todayStats.cashSales}</b>
+                        Cash à¤¬à¤¿à¤•à¥à¤°à¥€: <b>â‚¹{todayStats.cashSales}</b>
                       </div>
                       <div style={{ padding: 8, background: '#f8fafc', borderRadius: 8 }}>
-                        UPI बिक्री: <b>₹{todayStats.upiSales}</b>
+                        UPI à¤¬à¤¿à¤•à¥à¤°à¥€: <b>â‚¹{todayStats.upiSales}</b>
                       </div>
                       <div style={{ padding: 8, background: '#f8fafc', borderRadius: 8 }}>
-                        नया उधार: <b>₹{todayStats.newUdhar}</b>
+                        à¤¨à¤¯à¤¾ à¤‰à¤§à¤¾à¤°: <b>â‚¹{todayStats.newUdhar}</b>
                       </div>
                       <div style={{ padding: 8, background: '#fef2f2', borderRadius: 8 }}>
-                        Refunds: <b>₹{todayStats.refundsOut}</b>
+                        Refunds: <b>â‚¹{todayStats.refundsOut}</b>
                       </div>
                     </div>
                     <div
@@ -1249,7 +1249,7 @@ export default function MockupSmartDrawer({
                         color: '#065f46'
                       }}
                     >
-                      Net Cash in Drawer (गल्ला): ₹{todayStats.netCashInDrawer}
+                      Net Cash in Drawer (à¤—à¤²à¥à¤²à¤¾): â‚¹{todayStats.netCashInDrawer}
                     </div>
                   </div>
 
@@ -1267,7 +1267,7 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    गल्ला रिपोर्ट PDF डाउनलोड करें
+                    à¤—à¤²à¥à¤²à¤¾ à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ PDF à¤¡à¤¾à¤‰à¤¨à¤²à¥‹à¤¡ à¤•à¤°à¥‡à¤‚
                   </button>
                 </div>
               )}
