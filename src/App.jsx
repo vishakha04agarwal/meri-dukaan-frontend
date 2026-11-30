@@ -579,14 +579,6 @@ async function requestCameraForScan(onAllowed, onDenied, onManualBarcode) {
     }
   } catch {}
 
-  const confirmAsk = window.confirm(
-    'Barcode scan karne ke liye Camera permission chahiye. Kya aap camera permission dena chahte hain?'
-  );
-  if (!confirmAsk) {
-    askManual('Aapne camera permission nahi di, isliye camera open nahi kiya gaya.');
-    return;
-  }
-
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment' }
