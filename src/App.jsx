@@ -166,7 +166,7 @@ function formatBillWhatsAppMessage(bill, shopInfo) {
     const p = +l.price || 0;
     const amt = q * p;
     const pack = l.varLabel ? ` (${l.varLabel})` : '';
-    return `${idx + 1}. ${l.name}${pack}\n   मात्रा: ${q} Ã— ₹${fmt(p)} = ₹${fmt(amt)}`;
+    return `${idx + 1}. ${l.name}${pack}\n   मात्रा: ${q} × ₹${fmt(p)} = ₹${fmt(amt)}`;
   });
 
   const parts = [
@@ -217,7 +217,7 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
 <html lang="hi">
 <head>
   <meta charset="utf-8" />
-  <title>बिल #${bill.no ?? ''} â€” ${shopName}</title>
+  <title>बिल #${bill.no ?? ''} — ${shopName}</title>
   <style>
     body { font-family: "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }
     .sheet { max-width: 640px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px; }
@@ -567,7 +567,7 @@ function BottomSheetDrawer({ onClose, children, extraClass = '' }) {
             onClick={handleClose}
             className="btn-3d !py-1 !px-2.5 text-xs font-extrabold relative z-30"
           >
-            âœ•
+            ✕
           </button>
         </div>
         {bodyChildren}
@@ -2278,7 +2278,7 @@ const handleSaveShopSettings = async (e) => {
         {tab === 'stock' && (
           <div className="space-y-3">
             <form onSubmit={handleAddStockItem} className="card-3d space-y-2 text-xs">
-              <div className="font-extrabold text-sm">{tr('नया स्टॉक à¤†à¤‡à¤Ÿम K!<G', 'Add Stock Item')}</div>
+              <div className="font-extrabold text-sm">{tr('नया स्टॉक आइटम जोड़ें', 'Add Stock Item')}</div>
               <div className="grid grid-cols-2 gap-2">
                 <input className="inp-3d" placeholder={tr('आइटम नाम *', 'Item name *')} value={newItemForm.name} onChange={e => setNewItemForm(p => ({ ...p, name: e.target.value }))} />
                 <input className="inp-3d" placeholder={tr('बारकोड', 'Barcode')} value={newItemForm.barcode} onChange={e => setNewItemForm(p => ({ ...p, barcode: e.target.value }))} />
@@ -2405,7 +2405,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="card-3d space-y-2.5">
               <div className="font-extrabold text-sm">{tr('भाषा और थीम', 'Language & Theme')}</div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setLang('hi')} className={`chip justify-center py-2 ${lang === 'hi' ? 'on' : ''}`}>हिन्द६ (Hindi)</button>
+                <button type="button" onClick={() => setLang('hi')} className={`chip justify-center py-2 ${lang === 'hi' ? 'on' : ''}`}>हिन्दी (Hindi)</button>
                 <button type="button" onClick={() => setLang('en')} className={`chip justify-center py-2 ${lang === 'en' ? 'on' : ''}`}>English</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
