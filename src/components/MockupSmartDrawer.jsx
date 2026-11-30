@@ -9,10 +9,10 @@ const LS_KEYS = {
 };
 
 const RETURN_REASONS = [
-  'à¤¸à¤¾à¤‡à¤œ / à¤ªà¥ˆà¤• à¤¬à¤¦à¤²à¤¨à¤¾',
-  'à¤ªà¤¸à¤‚à¤¦ à¤¨à¤¹à¥€à¤‚ à¤†à¤¯à¤¾',
-  'à¤¡à¥ˆà¤®à¥‡à¤œ / à¤à¤•à¥à¤¸à¤ªà¤¾à¤¯à¤°à¥€',
-  'à¤…à¤¨à¥à¤¯ à¤•à¤¾à¤°à¤£'
+  'Ã Â¤Â¸Ã Â¤Â¾Ã Â¤â€¡Ã Â¤Å“ / Ã Â¤ÂªÃ Â¥Ë†Ã Â¤â€¢ Ã Â¤Â¬Ã Â¤Â¦Ã Â¤Â²Ã Â¤Â¨Ã Â¤Â¾',
+  'Ã Â¤ÂªÃ Â¤Â¸Ã Â¤â€šÃ Â¤Â¦ Ã Â¤Â¨Ã Â¤Â¹Ã Â¥â‚¬Ã Â¤â€š Ã Â¤â€ Ã Â¤Â¯Ã Â¤Â¾',
+  'Ã Â¤Â¡Ã Â¥Ë†Ã Â¤Â®Ã Â¥â€¡Ã Â¤Å“ / Ã Â¤ÂÃ Â¤â€¢Ã Â¥ÂÃ Â¤Â¸Ã Â¤ÂªÃ Â¤Â¾Ã Â¤Â¯Ã Â¤Â°Ã Â¥â‚¬',
+  'Ã Â¤â€¦Ã Â¤Â¨Ã Â¥ÂÃ Â¤Â¯ Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â°Ã Â¤Â£'
 ];
 
 const DEFAULT_PACK_PRESETS = ['100 g', '250 g', '1 kg', '5 kg'];
@@ -420,7 +420,7 @@ export default function MockupSmartDrawer({
       /\D/g,
       ''
     );
-    const msg = `à¤¨à¤®à¤¸à¥à¤¤à¥‡ ${activeKhataCustomer.name}, ${shopName} à¤ªà¤° à¤†à¤ªà¤•à¤¾ â‚¹${selectedDueTotal} à¤¬à¤•à¤¾à¤¯à¤¾ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ UPI à¤¸à¥‡ à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤•à¤°à¥‡à¤‚: ${upiDeepLink}`;
+    const msg = `Ã Â¤Â¨Ã Â¤Â®Ã Â¤Â¸Ã Â¥ÂÃ Â¤Â¤Ã Â¥â€¡ ${activeKhataCustomer.name}, ${shopName} Ã Â¤ÂªÃ Â¤Â° Ã Â¤â€ Ã Â¤ÂªÃ Â¤â€¢Ã Â¤Â¾ Ã¢â€šÂ¹${selectedDueTotal} Ã Â¤Â¬Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â¯Ã Â¤Â¾ Ã Â¤Â¹Ã Â¥Ë†Ã Â¥Â¤ Ã Â¤â€¢Ã Â¥Æ’Ã Â¤ÂªÃ Â¤Â¯Ã Â¤Â¾ UPI Ã Â¤Â¸Ã Â¥â€¡ Ã Â¤Â­Ã Â¥ÂÃ Â¤â€”Ã Â¤Â¤Ã Â¤Â¾Ã Â¤Â¨ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š: ${upiDeepLink}`;
     const target = phone.length === 10 ? `91${phone}` : phone;
     window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, '_blank');
   }
@@ -483,9 +483,9 @@ export default function MockupSmartDrawer({
         style={{
           position: 'fixed',
           right: 14,
-          bottom: 78,
+          bottom: 96,
           zIndex: 9990,
-          background: 'linear-gradient(135deg, #0f766e, #115e59)',
+          background: '#2563eb',
           color: '#fff',
           border: 'none',
           borderRadius: 999,
@@ -496,7 +496,7 @@ export default function MockupSmartDrawer({
           cursor: 'pointer'
         }}
       >
-        POS & à¤—à¤²à¥à¤²à¤¾ à¤Ÿà¥‚à¤²à¥à¤¸
+        POS & Ã Â¤â€”Ã Â¤Â²Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾ Ã Â¤Å¸Ã Â¥â€šÃ Â¤Â²Ã Â¥ÂÃ Â¤Â¸
       </button>
 
       {open && (
@@ -565,19 +565,19 @@ export default function MockupSmartDrawer({
                     cursor: 'pointer'
                   }}
                 >
-                  âœ•
+                  Ã¢Å“â€¢
                 </button>
               </div>
 
               <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 4px' }}>
                 {[
                   ['return', 'Return / Exchange'],
-                  ['variants', 'à¤ªà¥ˆà¤• / Variants'],
-                  ['hold', `à¤¹à¥‹à¤²à¥à¤¡ à¤¬à¤¿à¤² (${heldBills.length})`],
-                  ['change', 'à¤›à¥à¤Ÿà¥à¤Ÿà¥‡ à¤•à¥ˆà¤²à¤•à¥à¤²à¥‡à¤Ÿà¤°'],
-                  ['supplier', 'Supplier / à¤•à¥‰à¤²'],
-                  ['khata', 'à¤–à¤¾à¤¤à¤¾ QR / à¤¸à¥‡à¤Ÿà¤²'],
-                  ['reports', 'à¤—à¤²à¥à¤²à¤¾ & PDF']
+                  ['variants', 'Ã Â¤ÂªÃ Â¥Ë†Ã Â¤â€¢ / Variants'],
+                  ['hold', `Ã Â¤Â¹Ã Â¥â€¹Ã Â¤Â²Ã Â¥ÂÃ Â¤Â¡ Ã Â¤Â¬Ã Â¤Â¿Ã Â¤Â² (${heldBills.length})`],
+                  ['change', 'Ã Â¤â€ºÃ Â¥ÂÃ Â¤Å¸Ã Â¥ÂÃ Â¤Å¸Ã Â¥â€¡ Ã Â¤â€¢Ã Â¥Ë†Ã Â¤Â²Ã Â¤â€¢Ã Â¥ÂÃ Â¤Â²Ã Â¥â€¡Ã Â¤Å¸Ã Â¤Â°'],
+                  ['supplier', 'Supplier / Ã Â¤â€¢Ã Â¥â€°Ã Â¤Â²'],
+                  ['khata', 'Ã Â¤â€“Ã Â¤Â¾Ã Â¤Â¤Ã Â¤Â¾ QR / Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Å¸Ã Â¤Â²'],
+                  ['reports', 'Ã Â¤â€”Ã Â¤Â²Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾ & PDF']
                 ].map(([key, label]) => (
                   <button
                     key={key}
@@ -605,12 +605,12 @@ export default function MockupSmartDrawer({
               {tab === 'return' && (
                 <div>
                   <label style={{ fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    à¤ªà¥à¤°à¤¾à¤¨à¤¾ à¤¬à¤¿à¤² à¤¨à¤‚à¤¬à¤° à¤–à¥‹à¤œà¥‡à¤‚
+                    Ã Â¤ÂªÃ Â¥ÂÃ Â¤Â°Ã Â¤Â¾Ã Â¤Â¨Ã Â¤Â¾ Ã Â¤Â¬Ã Â¤Â¿Ã Â¤Â² Ã Â¤Â¨Ã Â¤â€šÃ Â¤Â¬Ã Â¤Â° Ã Â¤â€“Ã Â¥â€¹Ã Â¤Å“Ã Â¥â€¡Ã Â¤â€š
                   </label>
                   <input
                     value={billSearch}
                     onChange={(e) => setBillSearch(e.target.value)}
-                    placeholder="Bill No. à¤Ÿà¤¾à¤‡à¤ª à¤•à¤°à¥‡à¤‚..."
+                    placeholder="Bill No. Ã Â¤Å¸Ã Â¤Â¾Ã Â¤â€¡Ã Â¤Âª Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š..."
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', marginBottom: 8 }}
                   />
                   {matchedBills.length > 0 && (
@@ -626,7 +626,7 @@ export default function MockupSmartDrawer({
                         const id = b.id || b.no || b.billNo || i;
                         return (
                           <option key={id} value={id}>
-                            #{b.no || b.billNo || id} â€” â‚¹{b.total || 0}
+                            #{b.no || b.billNo || id} Ã¢â‚¬â€ Ã¢â€šÂ¹{b.total || 0}
                           </option>
                         );
                       })}
@@ -652,7 +652,7 @@ export default function MockupSmartDrawer({
                         <div>
                           <div style={{ fontWeight: 600 }}>{line.name || 'Item'}</div>
                           <div style={{ color: '#64748b', fontSize: 12 }}>
-                            à¤¬à¤¿à¤•à¤¾: {maxQ} Ã— â‚¹{line.price || 0}
+                            Ã Â¤Â¬Ã Â¤Â¿Ã Â¤â€¢Ã Â¤Â¾: {maxQ} Ãƒâ€” Ã¢â€šÂ¹{line.price || 0}
                           </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -677,7 +677,7 @@ export default function MockupSmartDrawer({
                   })}
 
                   <label style={{ fontWeight: 600, display: 'block', margin: '10px 0 4px' }}>
-                    à¤µà¤¾à¤ªà¤¸à¥€ à¤•à¤¾ à¤•à¤¾à¤°à¤£
+                    Ã Â¤ÂµÃ Â¤Â¾Ã Â¤ÂªÃ Â¤Â¸Ã Â¥â‚¬ Ã Â¤â€¢Ã Â¤Â¾ Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â°Ã Â¤Â£
                   </label>
                   <select
                     value={retReason}
@@ -697,10 +697,10 @@ export default function MockupSmartDrawer({
                       onChange={(e) => setExPickId(e.target.value)}
                       style={{ flex: 1, padding: 8, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     >
-                      <option value="">-- à¤¬à¤¦à¤²à¤•à¤° à¤¨à¤¯à¤¾ à¤†à¤‡à¤Ÿà¤® à¤œà¥‹à¤¡à¤¼à¥‡à¤‚ (Optional) --</option>
+                      <option value="">-- Ã Â¤Â¬Ã Â¤Â¦Ã Â¤Â²Ã Â¤â€¢Ã Â¤Â° Ã Â¤Â¨Ã Â¤Â¯Ã Â¤Â¾ Ã Â¤â€ Ã Â¤â€¡Ã Â¤Å¸Ã Â¤Â® Ã Â¤Å“Ã Â¥â€¹Ã Â¤Â¡Ã Â¤Â¼Ã Â¥â€¡Ã Â¤â€š (Optional) --</option>
                       {availableItems.map((it) => (
                         <option key={it.id} value={it.id}>
-                          {it.name} (â‚¹{it.price || 0})
+                          {it.name} (Ã¢â€šÂ¹{it.price || 0})
                         </option>
                       ))}
                     </select>
@@ -723,7 +723,7 @@ export default function MockupSmartDrawer({
                         fontWeight: 600
                       }}
                     >
-                      + à¤œà¥‹à¤¡à¤¼à¥‡à¤‚
+                      + Ã Â¤Å“Ã Â¥â€¹Ã Â¤Â¡Ã Â¤Â¼Ã Â¥â€¡Ã Â¤â€š
                     </button>
                   </div>
 
@@ -739,8 +739,8 @@ export default function MockupSmartDrawer({
                         marginBottom: 4
                       }}
                     >
-                      <span>à¤¬à¤¦à¤²à¤¾: {ex.name} Ã— {ex.qty}</span>
-                      <strong>â‚¹{ex.price * ex.qty}</strong>
+                      <span>Ã Â¤Â¬Ã Â¤Â¦Ã Â¤Â²Ã Â¤Â¾: {ex.name} Ãƒâ€” {ex.qty}</span>
+                      <strong>Ã¢â€šÂ¹{ex.price * ex.qty}</strong>
                     </div>
                   ))}
 
@@ -753,14 +753,14 @@ export default function MockupSmartDrawer({
                       border: '1px solid #cbd5e1'
                     }}
                   >
-                    <div>Return Credit: â‚¹{returnSummary.retCredit}</div>
-                    <div>Exchange Total: â‚¹{returnSummary.exTotal}</div>
+                    <div>Return Credit: Ã¢â€šÂ¹{returnSummary.retCredit}</div>
+                    <div>Exchange Total: Ã¢â€šÂ¹{returnSummary.exTotal}</div>
                     <div style={{ fontWeight: 700, fontSize: 15, marginTop: 4, color: '#0f766e' }}>
                       {returnSummary.netDiff < 0
-                        ? `à¤—à¥à¤°à¤¾à¤¹à¤• à¤•à¥‹ à¤µà¤¾à¤ªà¤¸ à¤¦à¥‡à¤‚ (Refund): â‚¹${Math.abs(returnSummary.netDiff)}`
+                        ? `Ã Â¤â€”Ã Â¥ÂÃ Â¤Â°Ã Â¤Â¾Ã Â¤Â¹Ã Â¤â€¢ Ã Â¤â€¢Ã Â¥â€¹ Ã Â¤ÂµÃ Â¤Â¾Ã Â¤ÂªÃ Â¤Â¸ Ã Â¤Â¦Ã Â¥â€¡Ã Â¤â€š (Refund): Ã¢â€šÂ¹${Math.abs(returnSummary.netDiff)}`
                         : returnSummary.netDiff > 0
-                        ? `à¤—à¥à¤°à¤¾à¤¹à¤• à¤¸à¥‡ à¤²à¥‡à¤‚ (Extra Collect): â‚¹${returnSummary.netDiff}`
-                        : 'à¤¬à¤°à¤¾à¤¬à¤° à¤¹à¤¿à¤¸à¤¾à¤¬ (Settled â‚¹0)'}
+                        ? `Ã Â¤â€”Ã Â¥ÂÃ Â¤Â°Ã Â¤Â¾Ã Â¤Â¹Ã Â¤â€¢ Ã Â¤Â¸Ã Â¥â€¡ Ã Â¤Â²Ã Â¥â€¡Ã Â¤â€š (Extra Collect): Ã¢â€šÂ¹${returnSummary.netDiff}`
+                        : 'Ã Â¤Â¬Ã Â¤Â°Ã Â¤Â¾Ã Â¤Â¬Ã Â¤Â° Ã Â¤Â¹Ã Â¤Â¿Ã Â¤Â¸Ã Â¤Â¾Ã Â¤Â¬ (Settled Ã¢â€šÂ¹0)'}
                     </div>
                   </div>
 
@@ -779,12 +779,12 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    {retSaving ? 'à¤¸à¥‡à¤µ à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ...' : 'Credit Note (RET) à¤¬à¤¨à¤¾à¤à¤‚ à¤µ à¤¸à¥à¤Ÿà¥‰à¤• à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤•à¤°à¥‡à¤‚'}
+                    {retSaving ? 'Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Âµ Ã Â¤Â¹Ã Â¥â€¹ Ã Â¤Â°Ã Â¤Â¹Ã Â¤Â¾ Ã Â¤Â¹Ã Â¥Ë†...' : 'Credit Note (RET) Ã Â¤Â¬Ã Â¤Â¨Ã Â¤Â¾Ã Â¤ÂÃ Â¤â€š Ã Â¤Âµ Ã Â¤Â¸Ã Â¥ÂÃ Â¤Å¸Ã Â¥â€°Ã Â¤â€¢ Ã Â¤â€¦Ã Â¤ÂªÃ Â¤Â¡Ã Â¥â€¡Ã Â¤Å¸ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š'}
                   </button>
 
                   {returnsList.length > 0 && (
                     <div style={{ marginTop: 14 }}>
-                      <strong>à¤¹à¤¾à¤² à¤•à¥€ Return / Exchange à¤ªà¤°à¥à¤šà¤¿à¤¯à¤¾à¤‚</strong>
+                      <strong>Ã Â¤Â¹Ã Â¤Â¾Ã Â¤Â² Ã Â¤â€¢Ã Â¥â‚¬ Return / Exchange Ã Â¤ÂªÃ Â¤Â°Ã Â¥ÂÃ Â¤Å¡Ã Â¤Â¿Ã Â¤Â¯Ã Â¤Â¾Ã Â¤â€š</strong>
                       {returnsList.slice(0, 6).map((s) => (
                         <div
                           key={s.id}
@@ -795,11 +795,11 @@ export default function MockupSmartDrawer({
                             justifyContent: 'space-between'
                           }}
                         >
-                          <span><b>{s.id}</b> (Bill #{s.origBillNo}) â€” {s.reason}</span>
+                          <span><b>{s.id}</b> (Bill #{s.origBillNo}) Ã¢â‚¬â€ {s.reason}</span>
                           <span>
                             {s.netDiff < 0
-                              ? `Refund â‚¹${Math.abs(s.netDiff)}`
-                              : `Collect â‚¹${s.netDiff}`}
+                              ? `Refund Ã¢â€šÂ¹${Math.abs(s.netDiff)}`
+                              : `Collect Ã¢â€šÂ¹${s.netDiff}`}
                           </span>
                         </div>
                       ))}
@@ -811,7 +811,7 @@ export default function MockupSmartDrawer({
               {tab === 'variants' && (
                 <div>
                   <label style={{ fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    à¤†à¤‡à¤Ÿà¤® à¤šà¥à¤¨à¥‡à¤‚ (1 kg, 5 kg, 100 g, 250 g à¤ªà¥ˆà¤• à¤¸à¥‡à¤Ÿ à¤•à¤°à¥‡à¤‚)
+                    Ã Â¤â€ Ã Â¤â€¡Ã Â¤Å¸Ã Â¤Â® Ã Â¤Å¡Ã Â¥ÂÃ Â¤Â¨Ã Â¥â€¡Ã Â¤â€š (1 kg, 5 kg, 100 g, 250 g Ã Â¤ÂªÃ Â¥Ë†Ã Â¤â€¢ Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Å¸ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š)
                   </label>
                   <select
                     value={varItemId}
@@ -845,7 +845,7 @@ export default function MockupSmartDrawer({
                         type="number"
                         value={v.price}
                         onChange={(e) => updateVariantField(idx, 'price', e.target.value)}
-                        placeholder="Price â‚¹"
+                        placeholder="Price Ã¢â€šÂ¹"
                         style={{ padding: 7, borderRadius: 8, border: '1px solid #cbd5e1' }}
                       />
                       <input
@@ -877,7 +877,7 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    à¤ªà¥ˆà¤• à¤¸à¤¾à¤‡à¤œà¤¼ à¤¸à¥‡à¤µ à¤•à¤°à¥‡à¤‚
+                    Ã Â¤ÂªÃ Â¥Ë†Ã Â¤â€¢ Ã Â¤Â¸Ã Â¤Â¾Ã Â¤â€¡Ã Â¤Å“Ã Â¤Â¼ Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Âµ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š
                   </button>
                 </div>
               )}
@@ -888,7 +888,7 @@ export default function MockupSmartDrawer({
                     <input
                       value={holdLabel}
                       onChange={(e) => setHoldLabel(e.target.value)}
-                      placeholder="à¤—à¥à¤°à¤¾à¤¹à¤• à¤•à¤¾ à¤¨à¤¾à¤® / à¤ªà¤¹à¤šà¤¾à¤¨..."
+                      placeholder="Ã Â¤â€”Ã Â¥ÂÃ Â¤Â°Ã Â¤Â¾Ã Â¤Â¹Ã Â¤â€¢ Ã Â¤â€¢Ã Â¤Â¾ Ã Â¤Â¨Ã Â¤Â¾Ã Â¤Â® / Ã Â¤ÂªÃ Â¤Â¹Ã Â¤Å¡Ã Â¤Â¾Ã Â¤Â¨..."
                       style={{ flex: 1, padding: 9, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     />
                     <button
@@ -903,12 +903,12 @@ export default function MockupSmartDrawer({
                         fontWeight: 700
                       }}
                     >
-                      à¤šà¤¾à¤²à¥‚ à¤•à¤¾à¤°à¥à¤Ÿ à¤¹à¥‹à¤²à¥à¤¡ à¤•à¤°à¥‡à¤‚
+                      Ã Â¤Å¡Ã Â¤Â¾Ã Â¤Â²Ã Â¥â€š Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â°Ã Â¥ÂÃ Â¤Å¸ Ã Â¤Â¹Ã Â¥â€¹Ã Â¤Â²Ã Â¥ÂÃ Â¤Â¡ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š
                     </button>
                   </div>
 
                   {heldBills.length === 0 ? (
-                    <div style={{ color: '#64748b' }}>à¤…à¤­à¥€ à¤•à¥‹à¤ˆ à¤¹à¥‹à¤²à¥à¤¡ à¤¬à¤¿à¤² à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤</div>
+                    <div style={{ color: '#64748b' }}>Ã Â¤â€¦Ã Â¤Â­Ã Â¥â‚¬ Ã Â¤â€¢Ã Â¥â€¹Ã Â¤Ë† Ã Â¤Â¹Ã Â¥â€¹Ã Â¤Â²Ã Â¥ÂÃ Â¤Â¡ Ã Â¤Â¬Ã Â¤Â¿Ã Â¤Â² Ã Â¤Â¨Ã Â¤Â¹Ã Â¥â‚¬Ã Â¤â€š Ã Â¤Â¹Ã Â¥Ë†Ã Â¥Â¤</div>
                   ) : (
                     heldBills.map((hb) => (
                       <div
@@ -923,7 +923,7 @@ export default function MockupSmartDrawer({
                           alignItems: 'center'
                         }}
                       >
-                        <div><strong>{hb.label}</strong> ({hb.lines.length} items) â€” â‚¹{hb.total}</div>
+                        <div><strong>{hb.label}</strong> ({hb.lines.length} items) Ã¢â‚¬â€ Ã¢â€šÂ¹{hb.total}</div>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button
                             type="button"
@@ -943,7 +943,7 @@ export default function MockupSmartDrawer({
                             onClick={() => setHeldBills((p) => p.filter((x) => x.id !== hb.id))}
                             style={{ padding: '6px 8px', borderRadius: 8 }}
                           >
-                            à¤¹à¤Ÿà¤¾à¤à¤‚
+                            Ã Â¤Â¹Ã Â¤Å¸Ã Â¤Â¾Ã Â¤ÂÃ Â¤â€š
                           </button>
                         </div>
                       </div>
@@ -954,15 +954,15 @@ export default function MockupSmartDrawer({
 
               {tab === 'change' && (
                 <div>
-                  <label style={{ fontWeight: 600 }}>à¤¬à¤¿à¤² à¤°à¤¾à¤¶à¤¿ (â‚¹)</label>
+                  <label style={{ fontWeight: 600 }}>Ã Â¤Â¬Ã Â¤Â¿Ã Â¤Â² Ã Â¤Â°Ã Â¤Â¾Ã Â¤Â¶Ã Â¤Â¿ (Ã¢â€šÂ¹)</label>
                   <input
                     type="number"
                     value={billAmt}
                     onChange={(e) => setBillAmt(e.target.value)}
-                    placeholder="à¤‰à¤¦à¤¾. 340"
+                    placeholder="Ã Â¤â€°Ã Â¤Â¦Ã Â¤Â¾. 340"
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', margin: '4px 0 10px' }}
                   />
-                  <label style={{ fontWeight: 600 }}>à¤—à¥à¤°à¤¾à¤¹à¤• à¤¸à¥‡ à¤®à¤¿à¤²à¥‡ à¤¨à¤•à¤¦ (â‚¹)</label>
+                  <label style={{ fontWeight: 600 }}>Ã Â¤â€”Ã Â¥ÂÃ Â¤Â°Ã Â¤Â¾Ã Â¤Â¹Ã Â¤â€¢ Ã Â¤Â¸Ã Â¥â€¡ Ã Â¤Â®Ã Â¤Â¿Ã Â¤Â²Ã Â¥â€¡ Ã Â¤Â¨Ã Â¤â€¢Ã Â¤Â¦ (Ã¢â€šÂ¹)</label>
                   <div style={{ display: 'flex', gap: 6, margin: '6px 0' }}>
                     {[100, 200, 500, 2000].map((note) => (
                       <button
@@ -978,7 +978,7 @@ export default function MockupSmartDrawer({
                           fontWeight: 700
                         }}
                       >
-                        â‚¹{note}
+                        Ã¢â€šÂ¹{note}
                       </button>
                     ))}
                   </div>
@@ -986,7 +986,7 @@ export default function MockupSmartDrawer({
                     type="number"
                     value={cashTendered}
                     onChange={(e) => setCashTendered(e.target.value)}
-                    placeholder="à¤•à¤¸à¥à¤Ÿà¤® à¤¨à¤•à¤¦ à¤°à¤¾à¤¶à¤¿..."
+                    placeholder="Ã Â¤â€¢Ã Â¤Â¸Ã Â¥ÂÃ Â¤Å¸Ã Â¤Â® Ã Â¤Â¨Ã Â¤â€¢Ã Â¤Â¦ Ã Â¤Â°Ã Â¤Â¾Ã Â¤Â¶Ã Â¤Â¿..."
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', marginBottom: 12 }}
                   />
                   <div
@@ -1000,7 +1000,7 @@ export default function MockupSmartDrawer({
                       color: '#065f46'
                     }}
                   >
-                    à¤µà¤¾à¤ªà¤¸ à¤•à¤°à¤¨à¥‡ à¤µà¤¾à¤²à¥‡ à¤›à¥à¤Ÿà¥à¤Ÿà¥‡: â‚¹{changeBack}
+                    Ã Â¤ÂµÃ Â¤Â¾Ã Â¤ÂªÃ Â¤Â¸ Ã Â¤â€¢Ã Â¤Â°Ã Â¤Â¨Ã Â¥â€¡ Ã Â¤ÂµÃ Â¤Â¾Ã Â¤Â²Ã Â¥â€¡ Ã Â¤â€ºÃ Â¥ÂÃ Â¤Å¸Ã Â¥ÂÃ Â¤Å¸Ã Â¥â€¡: Ã¢â€šÂ¹{changeBack}
                   </div>
                 </div>
               )}
@@ -1031,14 +1031,14 @@ export default function MockupSmartDrawer({
                       type="number"
                       value={supForm.amount}
                       onChange={(e) => setSupForm({ ...supForm, amount: e.target.value })}
-                      placeholder="Purchase Amount (â‚¹)"
+                      placeholder="Purchase Amount (Ã¢â€šÂ¹)"
                       style={{ padding: 9, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     />
                     <button
                       type="submit"
                       style={{ padding: 10, borderRadius: 10, border: 'none', background: '#0f766e', color: '#fff', fontWeight: 700 }}
                     >
-                      Purchase & Supplier à¤¸à¥‡à¤µ à¤•à¤°à¥‡à¤‚
+                      Purchase & Supplier Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Âµ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š
                     </button>
                   </form>
 
@@ -1064,7 +1064,7 @@ export default function MockupSmartDrawer({
                         >
                           <div>
                             <strong>{agency}</strong>
-                            {person ? ` (${person})` : ''} â€” â‚¹{row.amount || row.total || 0}
+                            {person ? ` (${person})` : ''} Ã¢â‚¬â€ Ã¢â€šÂ¹{row.amount || row.total || 0}
                           </div>
                           {phone && (
                             <a
@@ -1080,7 +1080,7 @@ export default function MockupSmartDrawer({
                                 fontSize: 12
                               }}
                             >
-                              à¤•à¥‰à¤² à¤•à¤°à¥‡à¤‚
+                              Ã Â¤â€¢Ã Â¥â€°Ã Â¤Â² Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š
                             </a>
                           )}
                         </div>
@@ -1101,7 +1101,7 @@ export default function MockupSmartDrawer({
                       <div><b>Agency:</b> {selectedSupplierRow.agency}</div>
                       <div><b>Contact:</b> {selectedSupplierRow.person || '-'}</div>
                       <div><b>Phone:</b> {selectedSupplierRow.phone || '-'}</div>
-                      <div><b>Amount:</b> â‚¹{selectedSupplierRow.amount}</div>
+                      <div><b>Amount:</b> Ã¢â€šÂ¹{selectedSupplierRow.amount}</div>
                     </div>
                   )}
                 </div>
@@ -1119,7 +1119,7 @@ export default function MockupSmartDrawer({
                   >
                     {availableCustomers.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} (à¤¬à¤•à¤¾à¤¯à¤¾: â‚¹{c.udhar || c.due || 0})
+                        {c.name} (Ã Â¤Â¬Ã Â¤â€¢Ã Â¤Â¾Ã Â¤Â¯Ã Â¤Â¾: Ã¢â€šÂ¹{c.udhar || c.due || 0})
                       </option>
                     ))}
                   </select>
@@ -1146,7 +1146,7 @@ export default function MockupSmartDrawer({
                           />{' '}
                           Bill #{b.no || bid}
                         </span>
-                        <strong>â‚¹{b.due || b.balance || b.total}</strong>
+                        <strong>Ã¢â€šÂ¹{b.due || b.balance || b.total}</strong>
                       </label>
                     );
                   })}
@@ -1155,7 +1155,7 @@ export default function MockupSmartDrawer({
                     type="number"
                     value={customSettleAmt}
                     onChange={(e) => setCustomSettleAmt(e.target.value)}
-                    placeholder="à¤¯à¤¾ à¤•à¤¸à¥à¤Ÿà¤® à¤œà¤®à¤¾ à¤°à¤¾à¤¶à¤¿ à¤²à¤¿à¤–à¥‡à¤‚ (â‚¹)..."
+                    placeholder="Ã Â¤Â¯Ã Â¤Â¾ Ã Â¤â€¢Ã Â¤Â¸Ã Â¥ÂÃ Â¤Å¸Ã Â¤Â® Ã Â¤Å“Ã Â¤Â®Ã Â¤Â¾ Ã Â¤Â°Ã Â¤Â¾Ã Â¤Â¶Ã Â¤Â¿ Ã Â¤Â²Ã Â¤Â¿Ã Â¤â€“Ã Â¥â€¡Ã Â¤â€š (Ã¢â€šÂ¹)..."
                     style={{ width: '100%', padding: 9, borderRadius: 10, border: '1px solid #cbd5e1', marginBottom: 10 }}
                   />
 
@@ -1165,7 +1165,7 @@ export default function MockupSmartDrawer({
                       alt="Dynamic UPI QR"
                       style={{ width: 150, height: 150, borderRadius: 10, border: '1px solid #cbd5e1' }}
                     />
-                    <div style={{ fontWeight: 700, marginTop: 4 }}>Dynamic UPI QR: â‚¹{selectedDueTotal}</div>
+                    <div style={{ fontWeight: 700, marginTop: 4 }}>Dynamic UPI QR: Ã¢â€šÂ¹{selectedDueTotal}</div>
                   </div>
 
                   <div style={{ display: 'flex', gap: 8 }}>
@@ -1190,7 +1190,7 @@ export default function MockupSmartDrawer({
                         fontWeight: 700
                       }}
                     >
-                      â‚¹{selectedDueTotal} à¤¸à¥‡à¤Ÿà¤² à¤•à¤°à¥‡à¤‚
+                      Ã¢â€šÂ¹{selectedDueTotal} Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Å¸Ã Â¤Â² Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š
                     </button>
                     <button
                       type="button"
@@ -1222,20 +1222,20 @@ export default function MockupSmartDrawer({
                     }}
                   >
                     <h4 style={{ margin: '0 0 8px' }}>
-                      {shopName} â€” à¤†à¤œ à¤•à¤¾ à¤—à¤²à¥à¤²à¤¾ à¤µ à¤¸à¥‡à¤²à¥à¤¸ à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ ({new Date().toLocaleDateString('en-IN')})
+                      {shopName} Ã¢â‚¬â€ Ã Â¤â€ Ã Â¤Å“ Ã Â¤â€¢Ã Â¤Â¾ Ã Â¤â€”Ã Â¤Â²Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾ Ã Â¤Âµ Ã Â¤Â¸Ã Â¥â€¡Ã Â¤Â²Ã Â¥ÂÃ Â¤Â¸ Ã Â¤Â°Ã Â¤Â¿Ã Â¤ÂªÃ Â¥â€¹Ã Â¤Â°Ã Â¥ÂÃ Â¤Å¸ ({new Date().toLocaleDateString('en-IN')})
                     </h4>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                       <div style={{ padding: 8, background: '#f8fafc', borderRadius: 8 }}>
-                        Cash à¤¬à¤¿à¤•à¥à¤°à¥€: <b>â‚¹{todayStats.cashSales}</b>
+                        Cash Ã Â¤Â¬Ã Â¤Â¿Ã Â¤â€¢Ã Â¥ÂÃ Â¤Â°Ã Â¥â‚¬: <b>Ã¢â€šÂ¹{todayStats.cashSales}</b>
                       </div>
                       <div style={{ padding: 8, background: '#f8fafc', borderRadius: 8 }}>
-                        UPI à¤¬à¤¿à¤•à¥à¤°à¥€: <b>â‚¹{todayStats.upiSales}</b>
+                        UPI Ã Â¤Â¬Ã Â¤Â¿Ã Â¤â€¢Ã Â¥ÂÃ Â¤Â°Ã Â¥â‚¬: <b>Ã¢â€šÂ¹{todayStats.upiSales}</b>
                       </div>
                       <div style={{ padding: 8, background: '#f8fafc', borderRadius: 8 }}>
-                        à¤¨à¤¯à¤¾ à¤‰à¤§à¤¾à¤°: <b>â‚¹{todayStats.newUdhar}</b>
+                        Ã Â¤Â¨Ã Â¤Â¯Ã Â¤Â¾ Ã Â¤â€°Ã Â¤Â§Ã Â¤Â¾Ã Â¤Â°: <b>Ã¢â€šÂ¹{todayStats.newUdhar}</b>
                       </div>
                       <div style={{ padding: 8, background: '#fef2f2', borderRadius: 8 }}>
-                        Refunds: <b>â‚¹{todayStats.refundsOut}</b>
+                        Refunds: <b>Ã¢â€šÂ¹{todayStats.refundsOut}</b>
                       </div>
                     </div>
                     <div
@@ -1249,7 +1249,7 @@ export default function MockupSmartDrawer({
                         color: '#065f46'
                       }}
                     >
-                      Net Cash in Drawer (à¤—à¤²à¥à¤²à¤¾): â‚¹{todayStats.netCashInDrawer}
+                      Net Cash in Drawer (Ã Â¤â€”Ã Â¤Â²Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾): Ã¢â€šÂ¹{todayStats.netCashInDrawer}
                     </div>
                   </div>
 
@@ -1267,7 +1267,7 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    à¤—à¤²à¥à¤²à¤¾ à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ PDF à¤¡à¤¾à¤‰à¤¨à¤²à¥‹à¤¡ à¤•à¤°à¥‡à¤‚
+                    Ã Â¤â€”Ã Â¤Â²Ã Â¥ÂÃ Â¤Â²Ã Â¤Â¾ Ã Â¤Â°Ã Â¤Â¿Ã Â¤ÂªÃ Â¥â€¹Ã Â¤Â°Ã Â¥ÂÃ Â¤Å¸ PDF Ã Â¤Â¡Ã Â¤Â¾Ã Â¤â€°Ã Â¤Â¨Ã Â¤Â²Ã Â¥â€¹Ã Â¤Â¡ Ã Â¤â€¢Ã Â¤Â°Ã Â¥â€¡Ã Â¤â€š
                   </button>
                 </div>
               )}
