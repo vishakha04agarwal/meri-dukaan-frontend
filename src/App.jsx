@@ -554,6 +554,11 @@ function BottomSheetDrawer({ onClose, children, extraClass = '' }) {
 }
 }
 
+const safeStoreEqual = (a, b) => {
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+};
+
+
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
