@@ -4,6 +4,18 @@ import "./lib/dukaanAudio.js";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Receipt, Boxes, ShoppingBag, BookOpen, BarChart3, Settings, Globe, Sun, Moon, Palette, LogOut, RefreshCw } from 'lucide-react';
 
+const makeEmptyData = () => ({
+  items: [],
+  bills: [],
+  returns: [],
+  buys: [],
+  pays: [],
+  held: [],
+  staff: []
+});
+
+
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-backend.onrender.com').replace(/\/+$/, '');
 const TOKEN_KEY = 'meridukaan_token_v1';
 const SESSION_KEY = 'meridukaan_session_v1';
@@ -449,9 +461,6 @@ async function lookupBarcodeProduct(code, apiBase) {
   return null;
 }
 
-function makeEmptyData() {
-  return { items: [], bills: [], returns: [], buys: [], pays: [], staff: [], seq: 1, retSeq: 1 };
-}
 
 function makeSeedData() {
   return makeEmptyData();
