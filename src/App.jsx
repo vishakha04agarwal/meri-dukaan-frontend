@@ -1776,34 +1776,16 @@ const handleSaveShopSettings = async (e) => {
 
           {authTab === 'login' && (
             <form onSubmit={handleLogin} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setRole('owner')} className={`btn-3d text-xs py-2 ${role === 'owner' ? 'btn-pri' : ''}`}>{'मालिक (Owner)'}</button>
-                <button type="button" onClick={() => setRole('staff')} className={`btn-3d text-xs py-2 ${role === 'staff' ? 'btn-pri' : ''}`}>{'स्टाफ (Staff)'}</button>
+              <div>
+                <label className="fld-lbl">{'\u092e\u094b\u092c\u093e\u0907\u0932 \u0928\u0902\u092c\u0930'}</label>
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={phone} onChange={e => setPhone(onlyTenDigits(e.target.value))} />
               </div>
               <div>
-                <label className="fld-lbl">{'मोबाइल नंबर'}</label>
-                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={phone} onChange={e => setPhone(e.target.value)} />
+                <label className="fld-lbl">{'\u092a\u093e\u0938\u0935\u0930\u094d\u0921'}</label>
+                <input type="password" className="inp-3d" placeholder="********" value={password} onChange={e => setPassword(e.target.value)} />
               </div>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setLoginMethod('password')} className={`chip flex-1 justify-center ${loginMethod === 'password' ? 'on' : ''}`}>{'पासवर्ड'}</button>
-                <button type="button" onClick={() => setLoginMethod('otp')} className={`chip flex-1 justify-center ${loginMethod === 'otp' ? 'on' : ''}`}>OTP</button>
-              </div>
-              {loginMethod === 'password' ? (
-                <div>
-                  <label className="fld-lbl">{'पासवर्ड'}</label>
-                  <input type="password" className="inp-3d" placeholder="********" value={password} onChange={e => setPassword(e.target.value)} />
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input type="text" maxLength={6} className="inp-3d flex-1" placeholder="6-अंक OTP डालें" value={otp} onChange={e => setOtp(e.target.value)} />
-                    <button type="button" onClick={handleSendOtp} disabled={authLoading} className="btn-3d px-3 text-xs shrink-0">{authLoading ? '...' : 'OTP भेजें'}</button>
-                  </div>
-                  {sentOtpHint && <div className="text-[11px] font-bold text-emerald-600">OTP: {sentOtpHint}</div>}
-                </div>
-              )}
               <button type="submit" disabled={authLoading} className="btn-3d btn-pri w-full py-3 text-sm">
-                {authLoading ? '...' : 'लॉगिन करें'}
+                {authLoading ? '...' : '\u0932\u0949\u0917\u093f\u0928 \u0915\u0930\u0947\u0902'}
               </button>
             </form>
           )}
