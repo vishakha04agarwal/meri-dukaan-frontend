@@ -738,21 +738,7 @@ export default function App() {
         qrDataUrl: mergedQr
       };
     });
-  }, [
-    session?.shopName,
-    session?.shop_name,
-    session?.phone,
-    session?.mobile,
-    session?.shopPhone,
-    session?.upiId,
-    session?.upi_id,
-    session?.qrDataUrl,
-    activeUser?.shopName,
-    activeUser?.phone,
-    activeUser?.shopPhone,
-    activeUser?.upiId,
-    activeUser?.qrDataUrl
-  ]);
+  }, [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl]);
 
   useEffect(() => {
     const src = session || activeUser || {};
@@ -782,21 +768,7 @@ export default function App() {
         qrDataUrl: mergedQr
       };
     });
-  }, [
-    session?.shopName,
-    session?.shop_name,
-    session?.phone,
-    session?.mobile,
-    session?.shopPhone,
-    session?.upiId,
-    session?.upi_id,
-    session?.qrDataUrl,
-    activeUser?.shopName,
-    activeUser?.phone,
-    activeUser?.shopPhone,
-    activeUser?.upiId,
-    activeUser?.qrDataUrl
-  ]);
+  }, [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl]);
 
   const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
   const can = (k) => k === 'collect' || activeUser.role === 'owner' || !activeUser.role || !!(activeUser.permissions && activeUser.permissions[k]);
