@@ -598,3 +598,20 @@ select.sel-theme optgroup {
     inset 0 1px 0 rgba(251, 146, 60, 0.2);
 }
 /* === MERI DUKAAN 3D LIGHT ORANGE TOAST END === */
+
+/* MD_DARK_MODE_RULES */
+html.dark, body.dark, [data-theme="dark"] {
+  background-color: #0b1120 !important;
+  color: #f8fafc !important;
+}
+html.dark .bg-white, body.dark .bg-white, [data-theme="dark"] .bg-white {
+  background-color: #111827 !important;
+  color: #f8fafc !important;
+}
+html.dark .text-slate-900, body.dark .text-slate-900, [data-theme="dark"] .text-slate-900,
+html.dark .text-gray-900, body.dark .text-gray-900, [data-theme="dark"] .text-gray-900 {
+  color: #f8fafc !important;
+}
+html.dark .border-slate-200, body.dark .border-slate-200, [data-theme="dark"] .border-slate-200 {
+  border-color: #334155 !important;
+}

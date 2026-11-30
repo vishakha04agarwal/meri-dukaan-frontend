@@ -1,3 +1,4 @@
+import { getSavedLanguage, saveLanguagePreference, getSavedDarkMode, applyDarkModePreference } from './utils/appPreferences';
 
 if (typeof window !== 'undefined' && typeof window.markInteracted !== 'function') {
   window.markInteracted = function markInteracted() {
@@ -638,6 +639,10 @@ export default function App() {
   const [payType, setPayType] = useState(() => readSavedCartDraft()?.payType || 'paid');
   const [partAmt, setPartAmt] = useState(() => readSavedCartDraft()?.partAmt || '');
   const [payMode, setPayMode] = useState(() => readSavedCartDraft()?.payMode || '\u0928\u0915\u0926');
+
+  useEffect(() => {
+    applyDarkModePreference(getSavedDarkMode(false));
+  }, []);
 
   useEffect(() => {
     try {
