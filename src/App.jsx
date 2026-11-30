@@ -702,228 +702,92 @@ export default function App() {
   };
 
   useEffect(() => {
-    try { localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(store)); } catch {}
-  }, [store]);
+    const src = session || activeUser || {};
+    const nextShopName = src.shopName || src.shop_name || '';
+    const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
+    const nextUpiId = src.upiId || src.upi_id || '';
+    const nextQr = src.qrDataUrl || '';
 
-  useEffect(() => {
-    const pal = PALS.find(x => x[0] === palName) || PALS[0];
-    document.documentElement.style.setProperty('--pri', pal[1]);
-    document.documentElement.style.setProperty('--pri2', pal[2]);
-    document.documentElement.style.setProperty('--pri-glow', pal[3]);
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  }, [palName, dark]);
-
-  useEffect(() => {
-    if (session) {
-      const autoPhone = normPhone(session.shopPhone || session.phone || session.owner_phone || '');
-      setShopSettingsForm(prev => ({
+    setShopSettingsForm(prev => {
+      const mergedName = prev.shopName || nextShopName;
+      const mergedPhone = prev.shopPhone || nextShopPhone;
+      const mergedUpi = prev.upiId || nextUpiId;
+      const mergedQr = prev.qrDataUrl || nextQr;
+      if (
+        prev.shopName === mergedName &&
+        prev.shopPhone === mergedPhone &&
+        prev.upiId === mergedUpi &&
+        prev.qrDataUrl === mergedQr
+      ) {
+        return prev;
+      }
+      return {
         ...prev,
-        shopName: session.shopName || session.shop_name || prev.shopName || '',
-        shopPhone: autoPhone || prev.shopPhone || '',
-        shopWhatsapp: normPhone(session.shopWhatsapp || session.whatsapp || '') || autoPhone || prev.shopWhatsapp || '',
-        upiId: session.upiId ?? session.upi_id ?? prev.upiId ?? '',
-        qrDataUrl: session.qrDataUrl ?? '' ?? prev.qrDataUrl ?? '',
-        shopIconDataUrl: session.shopIconDataUrl ?? '' ?? prev.shopIconDataUrl ?? ''
-      }));
-    }
-  }, [session]);
+        shopName: mergedName,
+        shopPhone: mergedPhone,
+        upiId: mergedUpi,
+        qrDataUrl: mergedQr
+      };
+    });
+  }, [
+    session?.shopName,
+    session?.shop_name,
+    session?.phone,
+    session?.mobile,
+    session?.shopPhone,
+    session?.upiId,
+    session?.upi_id,
+    session?.qrDataUrl,
+    activeUser?.shopName,
+    activeUser?.phone,
+    activeUser?.shopPhone,
+    activeUser?.upiId,
+    activeUser?.qrDataUrl
+  ]);
 
   useEffect(() => {
-    const checkMidnight = () => {
-      if (!session && !token) return;
-      if (!session || session.loginDateKey !== getTodayKey()) {
-        localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(LOCAL_DATA_KEY);
-      setStore(makeEmptyData());
-        setToken('');
-        setSession(null);
-        setAuthError(lang === 'en' ? 'Session expired at 12:00 AM. Please login again.' : '\u0930\u093e\u0924 12:00 \u092c\u091c\u0947 \u0938\u0947\u0936\u0928 \u0938\u092e\u093e\u092a\u094d\u0924 \u0939\u094b \u0917\u092f\u093e \u0939\u0948\u0964 \u0915\u0943\u092a\u092f\u093e \u0926\u094b\u092c\u093e\u0930\u093e \u0932\u0949\u0917\u093f\u0928 \u0915\u0930\u0947\u0902\u0964');
+    const src = session || activeUser || {};
+    const nextShopName = src.shopName || src.shop_name || '';
+    const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
+    const nextUpiId = src.upiId || src.upi_id || '';
+    const nextQr = src.qrDataUrl || '';
+
+    setShopSettingsForm(prev => {
+      const mergedName = prev.shopName || nextShopName;
+      const mergedPhone = prev.shopPhone || nextShopPhone;
+      const mergedUpi = prev.upiId || nextUpiId;
+      const mergedQr = prev.qrDataUrl || nextQr;
+      if (
+        prev.shopName === mergedName &&
+        prev.shopPhone === mergedPhone &&
+        prev.upiId === mergedUpi &&
+        prev.qrDataUrl === mergedQr
+      ) {
+        return prev;
       }
-    };
-    checkMidnight();
-    const timer = setInterval(checkMidnight, 15000);
-    return () => clearInterval(timer);
-  }, [session, token, lang]);
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(tr => tr.stop());
-      streamRef.current = null;
-    }
-  };
-
-  const applyScannedBarcode = async (code) => {
-    const clean = String(code || '').trim();
-    if (!clean) return;
-    playScanBeep();
-    setScannerOpen(false);
-    stopCamera();
-
-    if (scannerTarget === 'stock') {
-      setStockQ(clean);
-      setNewItemForm(p => ({ ...p, barcode: clean }));
-      const foundExisting = store.items.find(it => (it.barcode || '') === clean || (it.variants || []).some(vr => (vr.barcode || '') === clean));
-      if (foundExisting) {
-        showToast(`स्टॉक मिला: ${foundExisting.name} (${clean})`);
-        return;
-      }
-      setScanBusy(true);
-      const info = await lookupBarcodeProduct(clean, API_BASE);
-      setScanBusy(false);
-      if (info?.name) {
-        setNewItemForm(p => ({
-          ...p,
-          barcode: clean,
-          name: p.name || info.name,
-          price: p.price || info.price || ''
-        }));
-        showToast(`प्रोडक्ट मिला: ${info.name}`);
-      } else {
-        showToast(`बारकोड ${clean} — विवरण भरें`);
-      }
-      return;
-    }
-
-    const foundItem = store.items.find(it =>
-      (it.barcode || '') === clean || (it.variants || []).some(vr => (vr.barcode || '') === clean)
-    );
-    if (foundItem) {
-      const foundVar = (foundItem.variants || []).find(vr => (vr.barcode || '') === clean) || null;
-      if (foundItem.variants?.length && !foundVar) setVariantItem(foundItem);
-      else addToCart(foundItem, foundVar);
-      return;
-    }
-
-    setScanBusy(true);
-    const info = await lookupBarcodeProduct(clean, API_BASE);
-    setScanBusy(false);
-    if (info?.name) {
-      setQuickAddForm(p => ({
-        ...p,
-        barcode: clean,
-        name: info.name,
-        price: info.price ? String(info.price) : p.price
-      }));
-      showToast(`प्रोडक्ट मिला: ${info.name}`);
-    } else {
-      setQuickAddForm(p => ({ ...p, barcode: clean }));
-      showToast(`नया बारकोड: ${clean}`);
-    }
-  };
-
-  useEffect(() => {
-    if (!scannerOpen) {
-      stopCamera();
-      setScanHint('');
-      return;
-    }
-    let intervalId = null;
-    let active = true;
-
-    (async () => {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) {
-          setScanHint('कैमरा उपलब्ध नहीं — फ़ोटो चुनें या कोड लिखें');
-          return;
-        }
-        setScanHint('कैमरा चालू हो रहा है...');
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
-        });
-        if (!active) {
-          stream.getTracks().forEach(t => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-        setScanHint('बारकोड को फ्रेम में रखें या फ़ोटो लें');
-
-        intervalId = setInterval(async () => {
-          if (!active || !videoRef.current || videoRef.current.readyState < 2) return;
-          const code = await decodeBarcodeFromSource(videoRef.current);
-          if (code && active) {
-            clearInterval(intervalId);
-            active = false;
-            applyScannedBarcode(code);
-          }
-        }, 450);
-      } catch {
-        setScanHint('कैमरा अनुमति नहीं मिली — फ़ोटो चुनें या कोड डालें');
-      }
-    })();
-
-    return () => {
-      active = false;
-      if (intervalId) clearInterval(intervalId);
-      stopCamera();
-    };
-  }, [scannerOpen]);
-
-  const syncFromServer = async (quiet = false) => {
-    if (!token || !session) return;
-    try {
-      await fetch(`${API_BASE}/api/sync/push`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(store)
-      }).catch(() => null);
-
-      const r = await fetch(`${API_BASE}/api/sync`, { headers: { Authorization: `Bearer ${token}` } });
-      if (r.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(SESSION_KEY);
-        setToken('');
-        setSession(null);
-        return;
-      }
-      if (!r.ok) return;
-      const data = await r.json();
-      if (data.shop) {
-        setShopSettingsForm(prev => ({
-          ...prev,
-          shopName: data.shop.shopName || prev.shopName || '',
-          shopPhone: normPhone(data.shop.shopPhone || prev.shopPhone || ''),
-          shopWhatsapp: normPhone(data.shop.shopWhatsapp || data.shop.shopPhone || prev.shopWhatsapp || ''),
-          upiId: data.shop.upiId ?? '',
-          shopIconDataUrl: data.shop.shopIconDataUrl ?? '',
-          qrDataUrl: data.shop.qrDataUrl ?? ''
-        }));
-        setSession(prev => {
-          if (!prev) return prev;
-          const nextSess = {
-            ...prev,
-            shopName: data.shop.shopName || prev.shopName,
-            phone: normPhone(data.shop.shopPhone || prev.phone),
-            shopPhone: normPhone(data.shop.shopPhone || prev.phone),
-            shopWhatsapp: normPhone(data.shop.shopWhatsapp || data.shop.shopPhone || prev.phone),
-            upiId: data.shop.upiId ?? '',
-            shopIconDataUrl: data.shop.shopIconDataUrl ?? '',
-            qrDataUrl: data.shop.qrDataUrl ?? ''
-          };
-          try { localStorage.setItem(SESSION_KEY, JSON.stringify(nextSess)); } catch {}
-          return nextSess;
-        });
-      }
-      setStore(prev => ({
+      return {
         ...prev,
-        items: Array.isArray(data.items) ? data.items : [],
-        bills: Array.isArray(data.bills) ? data.bills : [],
-        returns: Array.isArray(data.returns) ? data.returns : prev.returns,
-        buys: Array.isArray(data.buys) ? data.buys : [],
-        pays: Array.isArray(data.pays) ? data.pays : prev.pays,
-        staff: Array.isArray(data.staff) ? data.staff : []
-      }));
-      if (!quiet) showToast('Synced');
-    } catch {}
-  };
-
-  useEffect(() => {
-    if (token && session) syncFromServer(true);
-  }, [token, session?.shopId]);
+        shopName: mergedName,
+        shopPhone: mergedPhone,
+        upiId: mergedUpi,
+        qrDataUrl: mergedQr
+      };
+    });
+  }, [
+    session?.shopName,
+    session?.shop_name,
+    session?.phone,
+    session?.mobile,
+    session?.shopPhone,
+    session?.upiId,
+    session?.upi_id,
+    session?.qrDataUrl,
+    activeUser?.shopName,
+    activeUser?.phone,
+    activeUser?.shopPhone,
+    activeUser?.upiId,
+    activeUser?.qrDataUrl
+  ]);
 
   const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
   const can = (k) => k === 'collect' || activeUser.role === 'owner' || !activeUser.role || !!(activeUser.permissions && activeUser.permissions[k]);
