@@ -222,9 +222,9 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
         <tr>
           <th>#</th>
           <th>${isEn ? 'Item' : 'à¤†à¤‡à¤Ÿà¤®'}</th>
-          <th style="text-align:right;">à¤®à¤¾à¤¤à¥à¤°à¤¾</th>
-          <th style="text-align:right;">à¤¦à¤°</th>
-          <th style="text-align:right;">à¤°à¤¾à¤¶à¤¿</th>
+          <th style="text-align:right;">मात्रा</th>
+          <th style="text-align:right;">दर</th>
+          <th style="text-align:right;">राशि</th>
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>
@@ -582,8 +582,46 @@ export default function App() {
   const [tab, setTab] = useState('bill');
   const [billMode, setBillMode] = useState('sale');
   const [palName, setPalName] = useState('\u0915\u0947\u0938\u0930\u0940');
-  const [dark, setDark] = useState(false);
-  const [lang, setLang] = useState('hi');
+  const [dark, setDarkState] = useState(() => {
+    try {
+      const saved = localStorage.getItem('md_app_dark_v1') ?? localStorage.getItem('darkMode');
+      return saved === 'true' || saved === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setDark = (nextDark) => {
+    const val = typeof nextDark === 'function' ? nextDark(dark) : nextDark;
+    const isDark = Boolean(val);
+    setDarkState(isDark);
+    try {
+      localStorage.setItem('md_app_dark_v1', isDark ? 'true' : 'false');
+      localStorage.setItem('darkMode', isDark ? 'true' : 'false');
+      document.documentElement.classList.toggle('dark', isDark);
+      document.body.classList.toggle('dark', isDark);
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      document.body.style.backgroundColor = isDark ? '#0b1120' : '#f8fafc';
+      document.body.style.color = isDark ? '#f8fafc' : '#0f172a';
+    } catch {}
+  };
+  const [lang, setLangState] = useState(() => {
+    try {
+      return localStorage.getItem('md_app_lang_v1') || localStorage.getItem('lang') || 'hi';
+    } catch {
+      return 'hi';
+    }
+  });
+  const setLang = (nextLang) => {
+    const val = typeof nextLang === 'function' ? nextLang(lang) : nextLang;
+    const norm = val === 'en' ? 'en' : 'hi';
+    setLangState(norm);
+    try {
+      localStorage.setItem('md_app_lang_v1', norm);
+      localStorage.setItem('lang', norm);
+      document.documentElement.setAttribute('lang', norm);
+    } catch {}
+  };
   const [toastMsg, setToastMsg] = useState('');
   const [toastClosing, setToastClosing] = useState(false);
   const toastHideTimerRef = useRef(null);
@@ -1447,11 +1485,11 @@ const handleSaveShopSettings = async (e) => {
     <div class="box"><div class="lbl">${isEn ? 'Net Cash in Drawer' : 'à¤—à¤²à¥à¤²à¥‡ à¤®à¥‡à¤‚ à¤¶à¥à¤¦à¥à¤§ à¤¨à¤•à¤¦'}</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
   </div>
 
-  <h3>à¤¬à¤¿à¤² à¤µà¤¿à¤µà¤°à¤£ (${filteredBills.length})</h3>
+  <h3>बिल विवरण (${filteredBills.length})</h3>
   <table>
     <thead>
       <tr>
-        <th>à¤¬à¤¿à¤² #</th>
+        <th>बिल #</th>
         <th>à¤¤à¤¾à¤°à¥€à¤–/à¤¸à¤®à¤¯</th>
         <th>${isEn ? 'Customer' : 'à¤—à¥à¤°à¤¾à¤¹à¤•'}</th>
         <th>${isEn ? 'Item' : 'à¤†à¤‡à¤Ÿà¤®'}</th>
@@ -1468,7 +1506,7 @@ const handleSaveShopSettings = async (e) => {
   <table>
     <thead>
       <tr>
-        <th>à¤¸à¥à¤²à¤¿à¤ª #</th>
+        <th>स्लिप #</th>
         <th>à¤¤à¤¾à¤°à¥€à¤–/à¤¸à¤®à¤¯</th>
         <th>${isEn ? 'Customer' : 'à¤—à¥à¤°à¤¾à¤¹à¤•'}</th>
         <th>à¤•à¤¾à¤°à¤£</th>
@@ -2130,7 +2168,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="card-3d space-y-2.5">
               <div className="font-extrabold text-sm">{tr('à¤­à¤¾à¤·à¤¾ à¤”à¤° à¤¥à¥€à¤®', 'Language & Theme')}</div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setLang('hi')} className={`chip justify-center py-2 ${lang === 'hi' ? 'on' : ''}`}>à¤¹à¤¿à¤¨à¥à¤¦à¥€ (Hindi)</button>
+                <button type="button" onClick={() => setLang('hi')} className={`chip justify-center py-2 ${lang === 'hi' ? 'on' : ''}`}>हिन्द६ (Hindi)</button>
                 <button type="button" onClick={() => setLang('en')} className={`chip justify-center py-2 ${lang === 'en' ? 'on' : ''}`}>English</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2247,7 +2285,7 @@ const handleSaveShopSettings = async (e) => {
       {selectedBillDetail && (
         <BottomSheetDrawer onClose={() => setSelectedBillDetail(null)} extraClass="space-y-3 text-xs">
           <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base m-0">à¤¬à¤¿à¤² à¤µà¤¿à¤µà¤°à¤£ #{selectedBillDetail.no ?? ''}</h3>
+            <h3 className="font-extrabold text-base m-0">बिल विवरण #{selectedBillDetail.no ?? ''}</h3>
             <button type="button" onClick={() => setSelectedBillDetail(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">âœ•</button>
           </div>
           <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'à¤—à¥à¤°à¤¾à¤¹à¤•'}</span><span className="font-bold">{selectedBillDetail.name || 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•'} ({selectedBillDetail.phone || 'â€”'})</span></div>
