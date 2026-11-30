@@ -390,7 +390,7 @@ async function decodeBarcodeFromSource(sourceElOrUrl) {
         { sx: 0.2, sy: 0.15, sw: 0.6, sh: 0.7 }
       ];
       for (const c of crops) {
-        const cropCanvas = document.createElement('canvas');
+          const cropCanvas = document.createElement('canvas');
         cropCanvas.width = 960;
         cropCanvas.height = 640;
         const cCtx = cropCanvas.getContext('2d');
@@ -551,7 +551,6 @@ const safeStoreEqual = (a, b) => {
   try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
 };
 
-export default 
 async function requestCameraForScan(onAllowed, onDenied, onManualBarcode) {
   const askManual = (reasonMsg) => {
     if (typeof onDenied === 'function') onDenied(reasonMsg);
@@ -603,6 +602,25 @@ async function requestCameraForScan(onAllowed, onDenied, onManualBarcode) {
         : 'Camera start nahi ho paya. Kripya dubara koshish karein.'
     );
   }
+}
+
+
+function toSafeReactChild(val) {
+  if (val === null || val === undefined || typeof val === 'boolean') return '';
+  if (typeof val === 'string' || typeof val === 'number') return val;
+  if (val && typeof val.then === 'function') return '';
+  if (Array.isArray(val)) return val.map(toSafeReactChild);
+  return String(val);
+}
+
+
+function safeChild(v) {
+  if (v === null || v === undefined || typeof v === 'boolean') return '';
+  if (typeof v === 'string' || typeof v === 'number') return v;
+  if (v && typeof v.then === 'function') return '';
+  if (Array.isArray(v)) return v.map(safeChild);
+  if (typeof v === 'object' && v.$typeof) return v;
+  return String(v);
 }
 
 function App() {
@@ -2473,6 +2491,10 @@ const handleSaveShopSettings = async (e) => {
   />
 </div>
   );
+}
+
+export default App;
+
 
   // === MERI DUKAAN 3D UI HELPERS START ===
   if (typeof window !== 'undefined' && !window.__meriDukaan3dSyncInstalled) {
@@ -2514,7 +2536,7 @@ const mo = new MutationObserver(() => {
     sync3dUi();
     mo.observe(document.body, { childList: true, subtree: true });
   }
-}
+
 // === MERI DUKAAN 3D UI HELPERS END ===
 
 // === MERI DUKAAN AUTH & SYNC LOOP GUARD START ===
