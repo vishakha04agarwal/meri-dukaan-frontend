@@ -31,6 +31,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://meri-dukaan-back
 const TOKEN_KEY = 'meridukaan_token_v1';
 const SESSION_KEY = 'meridukaan_session_v1';
 const LOCAL_DATA_KEY = 'meridukaan_pos_data_v1';
+const CART_DRAFT_KEY = 'meridukaan_active_cart_v1';
 
 const PALS = [
   ['\u0915\u0947\u0938\u0930\u0940', '#ff6b00', '#ff9e00', 'rgba(255, 107, 0, 0.30)'],
@@ -596,14 +597,47 @@ export default function App() {
     return makeEmptyData();
   });
 
-  const [cart, setCart] = useState([]);
+  const readSavedCartDraft = () => {
+    try {
+      const raw = localStorage.getItem(CART_DRAFT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const [cart, setCart] = useState(() => {
+    const d = readSavedCartDraft();
+    return Array.isArray(d?.cart) ? d.cart : [];
+  });
   const [searchQ, setSearchQ] = useState('');
   const [quickAddForm, setQuickAddForm] = useState({ name: '', barcode: '', price: '', qty: '1', saveStock: true });
-  const [cust, setCust] = useState({ n: '', p: '' });
-  const [disc, setDisc] = useState({ t: '\u20b9', v: 0 });
-  const [payType, setPayType] = useState('paid');
-  const [partAmt, setPartAmt] = useState('');
-  const [payMode, setPayMode] = useState('\u0928\u0915\u0926');
+  const [cust, setCust] = useState(() => {
+    const d = readSavedCartDraft();
+    return d?.cust && typeof d.cust === 'object' ? { n: d.cust.n || '', p: d.cust.p || '' } : { n: '', p: '' };
+  });
+  const [disc, setDisc] = useState(() => {
+    const d = readSavedCartDraft();
+    return d?.disc && typeof d.disc === 'object' ? { t: d.disc.t || '\u20b9', v: Number(d.disc.v) || 0 } : { t: '\u20b9', v: 0 };
+  });
+  const [payType, setPayType] = useState(() => readSavedCartDraft()?.payType || 'paid');
+  const [partAmt, setPartAmt] = useState(() => readSavedCartDraft()?.partAmt || '');
+  const [payMode, setPayMode] = useState(() => readSavedCartDraft()?.payMode || '\u0928\u0915\u0926');
+
+  useEffect(() => {
+    try {
+      if (!cart.length && !cust.n && !cust.p && !Number(disc.v) && !partAmt) {
+        localStorage.removeItem(CART_DRAFT_KEY);
+        return;
+      }
+      localStorage.setItem(
+        CART_DRAFT_KEY,
+        JSON.stringify({ cart, cust, disc, payType, partAmt, payMode, updatedAt: Date.now() })
+      );
+    } catch {}
+  }, [cart, cust, disc, payType, partAmt, payMode]);
   const [tendered, setTendered] = useState('');
   const [heldBills, setHeldBills] = useState([]);
   const [variantItem, setVariantItem] = useState(null);
@@ -1526,6 +1560,7 @@ const handleSaveShopSettings = async (e) => {
     try {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(CART_DRAFT_KEY);
     } catch {}
   };
 
