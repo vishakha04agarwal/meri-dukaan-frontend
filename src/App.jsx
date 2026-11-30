@@ -197,8 +197,8 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
       ${discVal > 0 ? `<div><span>डिस्काउंट</span><span>- ${inr(discVal)}</span></div>` : ''}
       <div class="grand"><span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span><span>${inr(totalVal)}</span></div>
       <div><span>पेमेंट मोड</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
-      <div style="color:#047857;"><span>जमा राशि</span><b>${inr(paidVal)}</b></div>
-      <div style="color:#be123c;"><span>बाकी उधार</span><b>${inr(dueVal)}</b></div>
+      <div style="color:#047857;"><span>{tr('जमा राशि', 'Paid Amount')}</span><b>${inr(paidVal)}</b></div>
+      <div style="color:#be123c;"><span>{tr('बाकी उधार', 'Pending Due')}</span><b>${inr(dueVal)}</b></div>
     </div>
   </div>
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
@@ -1722,6 +1722,97 @@ const handleSaveShopSettings = async (e) => {
     showToast(lang === 'en' ? 'Payment recorded' : 'जमा दर्ज हो गया');
   };
 
+  
+  const handleExportPdfReport = () => {
+    const shopTitle = shopSettingsForm.shopName || activeUser.shopName || 'Meri Dukaan';
+    const shopMob = displayShopPhone || '—';
+    const upiVal = shopSettingsForm.upiId || activeUser.upiId || '—';
+    const totalSales = (store.bills || []).reduce((s, b) => s + (+b.total || 0), 0);
+    const totalDue = (ledger || []).reduce((s, p) => s + Math.max(0, +p.due || 0), 0);
+    const billRows = (store.bills || []).slice(0, 50).map(b =>
+      `<tr><td>#${b.no || ''}</td><td>${b.name || 'Cash'}</td><td>${b.phone || '—'}</td><td>${b.mode || 'Cash'}</td><td>₹${fmt(b.total)}</td><td>₹${fmt(b.paid)}</td></tr>`
+    ).join('');
+    const itemRows = (store.items || []).slice(0, 50).map(it =>
+      `<tr><td>${it.name || ''}</td><td>${it.barcode || '—'}</td><td>₹${fmt(it.price)}</td><td>${it.stock ?? 0}</td></tr>`
+    ).join('');
+
+    const printWin = window.open('', '_blank', 'width=860,height=680');
+    if (!printWin) {
+      return showToast(tr('पॉपअप ब्लॉक है, कृपया अनुमति दें', 'Popup blocked, please allow popups'));
+    }
+    printWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${shopTitle} - PDF</title>
+      <style>body{font-family:sans-serif;padding:20px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f3f4f6}</style>
+      </head><body>
+      <h1>${shopTitle}</h1>
+      <div>Phone: ${shopMob} | UPI: ${upiVal}</div>
+      <div>Total Bills: ${(store.bills || []).length} | Total Sales: ₹${fmt(totalSales)} | Pending Due: ₹${fmt(totalDue)}</div>
+      <h3>Bills</h3><table><thead><tr><th>No</th><th>Customer</th><th>Phone</th><th>Mode</th><th>Total</th><th>Paid</th></tr></thead><tbody>${billRows || '<tr><td colspan="6">No bills</td></tr>'}</tbody></table>
+      <h3>Items</h3><table><thead><tr><th>Item</th><th>Barcode</th><th>Price</th><th>Stock</th></tr></thead><tbody>${itemRows || '<tr><td colspan="4">No items</td></tr>'}</tbody></table>
+      <script>window.onload=function(){window.print();};</script></body></html>`);
+    printWin.document.close();
+    showToast(tr('PDF प्रिंट व्यू खोला गया', 'PDF print view opened'));
+  };
+
+  const handleImportDataFile = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const lower = (file.name || '').toLowerCase();
+      if (lower.endsWith('.json')) {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const payload = parsed.state || parsed;
+        setStore(prev => ({
+          ...prev,
+          items: Array.isArray(payload.items) ? payload.items : prev.items,
+          bills: Array.isArray(payload.bills) ? payload.bills : prev.bills,
+          returns: Array.isArray(payload.returns) ? payload.returns : prev.returns,
+          buys: Array.isArray(payload.buys) ? payload.buys : prev.buys,
+          pays: Array.isArray(payload.pays) ? payload.pays : prev.pays,
+          held: Array.isArray(payload.held) ? payload.held : prev.held
+        }));
+        return showToast(tr('डेटा सफलतापूर्वक इम्पोर्ट हुआ', 'Data imported successfully'));
+      }
+      const buf = await file.arrayBuffer();
+      const rawText = new TextDecoder('latin1').decode(buf);
+      const matches = [...rawText.matchAll(/\(([^()\\]{2,120})\)/g)].map(m => m[1].trim()).filter(Boolean);
+      const parsedItems = [];
+      for (const line of matches) {
+        const parts = line.split('|').map(s => s.trim());
+        if (parts.length >= 2 && !Number.isNaN(Number(parts[1]))) {
+          parsedItems.push({
+            id: 'imp-' + uid(),
+            name: parts[0],
+            price: Number(parts[1]) || 0,
+            stock: Number(parts[2]) || 0,
+            low: 5,
+            variants: []
+          });
+        }
+      }
+      if (parsedItems.length) {
+        setStore(prev => ({ ...prev, items: [...parsedItems, ...prev.items] }));
+        return showToast(tr(`PDF से ${parsedItems.length} आइटम इम्पोर्ट हुए`, `Imported ${parsedItems.length} items from PDF`));
+      }
+      showToast(tr('PDF से स्ट्रक्चर्ड आइटम नहीं मिले (JSON बैकअप या "Name|Price|Stock" लाइन सपोर्टेड)', 'No structured lines found in PDF (JSON or "Name|Price|Stock" supported)'));
+    } catch (_) {
+      showToast(tr('फ़ाइल पढ़ने में समस्या आई', 'Failed to read import file'));
+    }
+  };
+
+  const handleQrUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      setShopSettingsForm(prev => ({ ...prev, qrDataUrl: dataUrl }));
+      showToast(tr('QR कोड लोड हो गया', 'QR code loaded'));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const cashIn = filteredBills.filter(b => (b.mode || 'नकद') === 'नकद').reduce((a, b) => a + (+b.paid || 0), 0);
   const upiIn = filteredBills.filter(b => b.mode === 'UPI').reduce((a, b) => a + (+b.paid || 0), 0);
   const udharOut = filteredBills.reduce((a, b) => a + Math.max(0, (+b.total || 0) - (+b.paid || 0)), 0);
@@ -1843,14 +1934,14 @@ const handleSaveShopSettings = async (e) => {
     <div id="app-shell" className="pb-20">
       <header className="pos-header sticky top-0 z-30 px-3 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName}</div>
-          <div className="text-[11px] opacity-75 truncate">{activeUser.userName} ({activeUser.role === 'staff' ? 'Staff' : 'Owner'})</div>
+          <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('मेरी दुकान', 'Meri Dukaan')}</div>
+          <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `📞 ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('स्टाफ', 'Staff') : tr('मालिक', 'Owner')})</div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title="Sync"><RefreshCw size={14} /></button>
-          <button type="button" onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')} className="hd-btn text-[11px] font-bold">{lang === 'hi' ? 'EN' : 'हि'}</button>
-          <button type="button" onClick={() => setDark(d => !d)} className="hd-btn">{dark ? <Sun size={14} /> : <Moon size={14} />}</button>
-          <button type="button" onClick={handleLogout} className="hd-btn text-rose-500" title="Logout"><LogOut size={14} /></button>
+          <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title={tr('सिंक', 'Sync')}><RefreshCw size={14} /></button>
+          <button type="button" onClick={() => setLang(l => l === 'hi' ? 'en' : 'hi')} className="hd-btn text-[11px] font-bold">{lang === 'hi' ? 'EN' : 'हिं'}</button>
+          <button type="button" onClick={() => setDark(d => !d)} className="hd-btn" title={tr('थीम', 'Theme')}>{dark ? <Sun size={14} /> : <Moon size={14} />}</button>
+          <button type="button" onClick={handleLogout} className="hd-btn text-rose-500" title={tr('लॉगआउट', 'Logout')}><LogOut size={14} /></button>
         </div>
       </header>
 
@@ -2018,17 +2109,62 @@ const handleSaveShopSettings = async (e) => {
         )}
 
         {tab === 'settings' && (
-          <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5 text-xs">
-            <div className="font-extrabold text-sm">{tr('दुकान सेटिंग्स', 'Shop Settings')}</div>
-            <input className="inp-3d" placeholder={tr('दुकान का नाम', 'Shop Name')} value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm(p => ({ ...p, shopName: e.target.value }))} />
-            <input className="inp-3d" placeholder="UPI ID" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm(p => ({ ...p, upiId: e.target.value }))} />
-            <div className="flex flex-wrap gap-1.5">
-              {PALS.map(([nm]) => (
-                <button key={nm} type="button" onClick={() => setPalName(nm)} className={`chip ${palName === nm ? 'on' : ''}`}>{nm}</button>
-              ))}
+          <div className="space-y-3 text-xs">
+            <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5">
+              <div className="font-extrabold text-sm">{tr('दुकान सेटिंग्स', 'Shop Settings')}</div>
+              <div>
+                <label className="fld-lbl">{tr('दुकान का नाम', 'Shop Name')}</label>
+                <input className="inp-3d" placeholder={tr('दुकान का नाम', 'Shop Name')} value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm(p => ({ ...p, shopName: e.target.value }))} />
+              </div>
+              <div>
+                <label className="fld-lbl">{tr('मोबाइल नंबर', 'Mobile Number')}</label>
+                <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm(p => ({ ...p, shopPhone: onlyTenDigits(e.target.value) }))} />
+              </div>
+              <div>
+                <label className="fld-lbl">UPI ID</label>
+                <input className="inp-3d" placeholder="shop@upi" value={shopSettingsForm.upiId} onChange={e => setShopSettingsForm(p => ({ ...p, upiId: e.target.value }))} />
+              </div>
+              <div>
+                <label className="fld-lbl">{tr('UPI QR कोड अपलोड करें', 'Upload UPI QR Code')}</label>
+                <input type="file" accept="image/*" onChange={handleQrUpload} className="inp-3d text-[11px]" />
+                {shopSettingsForm.qrDataUrl && (
+                  <div className="mt-2 flex items-center gap-3">
+                    <img src={shopSettingsForm.qrDataUrl} alt="QR Preview" className="w-20 h-20 object-contain rounded-xl border border-slate-500/20 bg-white p-1" />
+                    <button type="button" onClick={() => setShopSettingsForm(p => ({ ...p, qrDataUrl: '' }))} className="btn-3d !py-1 !px-2 text-[11px] text-rose-500">{tr('हटाएं', 'Remove')}</button>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {PALS.map(([nm]) => (
+                  <button key={nm} type="button" onClick={() => setPalName(nm)} className={`chip ${palName === nm ? 'on' : ''}`}>{nm}</button>
+                ))}
+              </div>
+              <button type="submit" className="btn-3d btn-pri w-full py-2.5">{tr('सेटिंग सेव करें', 'Save Settings')}</button>
+            </form>
+
+            <div className="card-3d space-y-2.5">
+              <div className="font-extrabold text-sm">{tr('भाषा और थीम', 'Language & Theme')}</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setLang('hi')} className={`chip justify-center py-2 ${lang === 'hi' ? 'on' : ''}`}>हिन्दी (Hindi)</button>
+                <button type="button" onClick={() => setLang('en')} className={`chip justify-center py-2 ${lang === 'en' ? 'on' : ''}`}>English</button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setDark(false)} className={`chip justify-center py-2 ${!dark ? 'on' : ''}`}>{tr('लाइट मोड', 'Light Mode')}</button>
+                <button type="button" onClick={() => setDark(true)} className={`chip justify-center py-2 ${dark ? 'on' : ''}`}>{tr('डार्क मोड', 'Dark Mode')}</button>
+              </div>
             </div>
-            <button type="submit" className="btn-3d btn-pri w-full py-2.5">{tr('सेटिंग सेव करें', 'Save Settings')}</button>
-          </form>
+
+            <div className="card-3d space-y-2">
+              <div className="font-extrabold text-sm">{tr('डेटा PDF एक्सपोर्ट / इम्पोर्ट', 'Data PDF Export / Import')}</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={handleExportPdfReport} className="btn-3d btn-pri py-2 text-xs">{tr('PDF एक्सपोर्ट करें', 'Export PDF')}</button>
+                <label className="btn-3d py-2 text-xs text-center cursor-pointer">
+                  {tr('PDF / डेटा इम्पोर्ट', 'Import PDF / Data')}
+                  <input type="file" accept=".pdf,.json" onChange={handleImportDataFile} className="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
         )}
       </main>
 
@@ -2061,7 +2197,7 @@ const handleSaveShopSettings = async (e) => {
 
       {upiPayModalOpen && (
         <BottomSheetDrawer onClose={() => setUpiPayModalOpen(false)} extraClass="space-y-3 text-center">
-          <h3 className="font-extrabold text-base m-0">UPI से भुगतान करें</h3>
+          <h3 className="font-extrabold text-base m-0">{tr('UPI से भुगतान करें', 'Pay via UPI')}</h3>
           <div className="text-xs opacity-75">दुकान: {shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान'}</div>
           <div className="p-2.5 rounded-2xl border border-slate-500/20 font-extrabold text-sm select-all" style={{ background: 'var(--pri-soft)' }}>
             {shopSettingsForm.upiId || activeUser.upiId || 'UPI ID सेटिंग्स में डालें'}
@@ -2073,7 +2209,7 @@ const handleSaveShopSettings = async (e) => {
           ) : (
             <div className="text-xs opacity-65">QR कोड सेटिंग्स में अपलोड किया जा सकता है।</div>
           )}
-          <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d btn-pri w-full py-2.5 text-xs">भुगतान पूरा / बंद करें</button>
+          <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('भुगतान पूरा / बंद करें', 'Done / Close')}</button>
         </BottomSheetDrawer>
       )}
 
@@ -2093,12 +2229,12 @@ const handleSaveShopSettings = async (e) => {
                 value={settleForm.amount}
                 onChange={e => setSettleForm(p => ({ ...p, amount: e.target.value }))}
               />
-              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(Math.round((+settleModalParty.due || 0) / 2)) }))} className="btn-3d !px-2.5 text-[11px]">आधा</button>
-              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(+settleModalParty.due || 0) }))} className="btn-3d !px-2.5 text-[11px]">पूरा</button>
+              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(Math.round((+settleModalParty.due || 0) / 2)) }))} className="btn-3d !px-2.5 text-[11px]">{tr('आधा', 'Half')}</button>
+              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(+settleModalParty.due || 0) }))} className="btn-3d !px-2.5 text-[11px]">{tr('पूरा', 'Full')}</button>
             </div>
           </div>
           <div>
-            <label className="fld-lbl">पेमेंट तरीका चुनें</label>
+            <label className="fld-lbl">{tr('पेमेंट तरीका चुनें', 'Select payment mode')}</label>
             <div className="grid grid-cols-2 gap-2">
               {['नकद', 'UPI'].map(m => (
                 <button
@@ -2129,10 +2265,10 @@ const handleSaveShopSettings = async (e) => {
             <button type="button" onClick={() => setSelectedBillDetail(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">✕</button>
           </div>
           <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'ग्राहक'}</span><span className="font-bold">{selectedBillDetail.name || 'नकद ग्राहक'} ({selectedBillDetail.phone || '—'})</span></div>
-          <div className="kv-row"><span>पेमेंट तरीका</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
+          <div className="kv-row"><span>{tr('पेमेंट तरीका', 'Payment Mode')}</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
           <div className="kv-row"><span>{lang === 'en' ? 'Total Bill' : 'कुल बिल'}</span><span className="font-extrabold">₹{fmt(selectedBillDetail.total)}</span></div>
-          <div className="kv-row"><span>जमा राशि</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
-          <div className="kv-row"><span>बाकी उधार</span><span className="font-extrabold text-rose-700">₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
+          <div className="kv-row"><span>{tr('जमा राशि', 'Paid Amount')}</span><span className="font-bold text-emerald-700">₹{fmt(selectedBillDetail.paid)}</span></div>
+          <div className="kv-row"><span>{tr('बाकी उधार', 'Pending Due')}</span><span className="font-extrabold text-rose-700">₹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
           <div className="border-t border-slate-500/15 pt-2 space-y-1">
             <div className="font-extrabold">आइटम्स</div>
             {(selectedBillDetail.lines || []).map((ln, idx) => (
