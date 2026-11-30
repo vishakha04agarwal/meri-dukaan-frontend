@@ -1697,6 +1697,58 @@ const handleSaveShopSettings = async (e) => {
     } catch {}
   };
 
+  
+  const isEnUi = lang === 'en';
+  const lbl = isEnUi
+    ? {
+        phone: 'Phone',
+        upi: 'UPI',
+        totalBills: 'Total Bills',
+        totalSales: 'Total Sales',
+        pendingDue: 'Pending Due',
+        billsHeading: 'Bills',
+        billNo: 'Bill No',
+        customer: 'Customer',
+        walkIn: 'Walk-in Customer',
+        mode: 'Mode',
+        cash: 'Cash',
+        total: 'Total',
+        paid: 'Paid',
+        noBills: 'No bills available',
+        itemsHeading: 'Stock Items',
+        item: 'Item',
+        barcode: 'Barcode',
+        price: 'Price',
+        stock: 'Stock',
+        noItems: 'No items available',
+        popupBlocked: 'Popup blocked, please allow popups',
+        opened: 'PDF print view opened'
+      }
+    : {
+        phone: 'मोबाइल',
+        upi: 'UPI',
+        totalBills: 'कुल बिल',
+        totalSales: 'कुल बिक्री',
+        pendingDue: 'बाकी उधार',
+        billsHeading: 'बिल विवरण',
+        billNo: 'बिल #',
+        customer: 'ग्राहक',
+        walkIn: 'नकद ग्राहक',
+        mode: 'माध्यम',
+        cash: 'नकद',
+        total: 'कुल',
+        paid: 'जमा',
+        noBills: 'कोई बिल उपलब्ध नहीं है',
+        itemsHeading: 'स्टॉक आइटम',
+        item: 'आइटम',
+        barcode: 'बारकोड',
+        price: 'दर',
+        stock: 'स्टॉक',
+        noItems: 'कोई आइटम उपलब्ध नहीं है',
+        popupBlocked: 'पॉपअप ब्लॉक है, कृपया अनुमति दें',
+        opened: 'PDF प्रिंट व्यू खोला गया'
+      };
+
   const displayShopPhone = normPhone(shopSettingsForm.shopPhone || activeUser.shopPhone || activeUser.phone || '');
 
   const handleConfirmPartialSettle = () => {
