@@ -1,3 +1,4 @@
+import HelpGuideDrawer from './components/HelpGuideDrawer';
 import { getSavedLanguage, saveLanguagePreference, getSavedDarkMode, applyDarkModePreference } from './utils/appPreferences';
 
 if (typeof window !== 'undefined' && typeof window.markInteracted !== 'function') {
@@ -702,6 +703,7 @@ export default function App() {
   const [settleForm, setSettleForm] = useState({ amount: '', mode: 'à¤¨à¤•à¤¦' });
   const [lastCreatedBill, setLastCreatedBill] = useState(null);
   const [upiPayModalOpen, setUpiPayModalOpen] = useState(false);
+  const [helpGuideOpen, setHelpGuideOpen] = useState(false);
   const [billPayMode, setBillPayMode] = useState('à¤¨à¤•à¤¦');
   const [billPaidAmount, setBillPaidAmount] = useState('');
   const swipeStartYRef = useRef(null);
@@ -2133,6 +2135,15 @@ const handleSaveShopSettings = async (e) => {
 
         {tab === 'settings' && (
           <div className="space-y-3 text-xs">
+            <div className="card-3d space-y-2">
+              <div className="font-extrabold text-sm">{tr('एप्लिकेशन हेल्प गाइड', 'Application Help Guide')}</div>
+              <div className="text-[11px] opacity-75">
+                {tr('हर फीचर के अलग पेज में देखें कि बिल, स्टॉक, खाता और रिपोर्ट कैसे चलाएं।', 'Open feature-wise sub-pages for billing, stock, khata, and reports.')}
+              </div>
+              <button type="button" onClick={() => setHelpGuideOpen(true)} className="btn-3d btn-pri w-full py-2.5 text-xs">
+                {tr('हेल्प गाइड खोलें', 'Open Help Guide')}
+              </button>
+            </div>
             <form onSubmit={handleSaveShopSettings} className="card-3d space-y-2.5">
               <div className="font-extrabold text-sm">{tr('à¤¦à¥à¤•à¤¾à¤¨ à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤—à¥à¤¸', 'Shop Settings')}</div>
               <div>
@@ -2274,6 +2285,7 @@ const handleSaveShopSettings = async (e) => {
           </div>
           {settleForm.mode === 'UPI' && (shopSettingsForm.upiId || shopSettingsForm.qrDataUrl) && (
             <div className="p-2 rounded-xl border border-slate-500/20 text-center bg-white text-slate-900 space-y-1">
+
               {shopSettingsForm.upiId && <div className="font-extrabold text-xs">UPI ID: {shopSettingsForm.upiId}</div>}
               {shopSettingsForm.qrDataUrl && <img src={shopSettingsForm.qrDataUrl} alt="UPI QR" className="w-28 h-28 mx-auto object-contain" />}
             </div>
@@ -2321,6 +2333,7 @@ const handleSaveShopSettings = async (e) => {
       )}
 
       {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
+  <HelpGuideDrawer open={helpGuideOpen} onClose={() => setHelpGuideOpen(false)} lang={lang} />
   <MockupSmartDrawer
     bills={store.bills}
     items={store.items}
