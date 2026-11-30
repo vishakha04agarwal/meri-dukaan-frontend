@@ -1303,6 +1303,86 @@ const handleSaveShopSettings = async (e) => {
     return { sub, disc: dVal, total: Math.max(0, sub - dVal) };
   }, [cart, disc, activeUser]);
 
+
+  useEffect(() => {
+    try {
+      const savedHeld = JSON.parse(localStorage.getItem(MD_HELD_KEY) || '[]');
+      if (Array.isArray(savedHeld) && savedHeld.length) {
+        setHeldBills(savedHeld);
+      } else if (Array.isArray(store.held) && store.held.length) {
+        setHeldBills(store.held);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MD_HELD_KEY, JSON.stringify(heldBills));
+    } catch {}
+  }, [heldBills]);
+
+  const handleHoldCurrentBill = () => {
+    if (!cart.length) return showToast(tr('पहले कार्ट में आइटम जोड़ें', 'Add items to cart first'));
+    const heldEntry = {
+      id: 'held-' + uid(),
+      time: Date.now(),
+      lines: cart,
+      cu: { n: cust.n || '', p: cust.p || '' },
+      dc: { t: disc.t || '₹', v: Number(disc.v) || 0 },
+      total: totals.total
+    };
+    setHeldBills(prev => [heldEntry, ...prev]);
+    setStore(prev => ({ ...prev, held: [heldEntry, ...(prev.held || [])] }));
+    setCart([]);
+    setCust({ n: '', p: '' });
+    setDisc({ t: '₹', v: 0 });
+    setPayType('paid');
+    setPartAmt('');
+    setTendered('');
+    try { localStorage.removeItem(CART_DRAFT_KEY); } catch {}
+
+    if (token) {
+      fetch(`${API_BASE}/api/held`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(heldEntry)
+      }).catch(() => {
+        showToast(tr('होल्ड बिल लोकल में सेव — सर्वर सिंक बाद में होगा', 'Held locally — will sync later'));
+      });
+    }
+    showToast(tr('बिल होल्ड कर दिया गया', 'Bill parked on hold'));
+  };
+
+  const handleResumeHeldBill = (hBill) => {
+    if (!hBill) return;
+    const lines = Array.isArray(hBill.lines) ? hBill.lines : [];
+    setCart(lines.map((l, idx) => ({ ...l, key: l.key || ('res-' + Date.now() + '-' + idx) })));
+    setCust({ n: hBill.cu?.n || '', p: hBill.cu?.p || '' });
+    setDisc({ t: hBill.dc?.t || '₹', v: Number(hBill.dc?.v) || 0 });
+    setTendered('');
+    setHeldBills(prev => prev.filter(x => x.id !== hBill.id));
+    setStore(prev => ({ ...prev, held: (prev.held || []).filter(x => x.id !== hBill.id) }));
+    if (token && hBill.id) {
+      fetch(`${API_BASE}/api/held/${encodeURIComponent(hBill.id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => {});
+    }
+    showToast(tr('होल्ड बिल कार्ट में लाया गया', 'Held bill resumed'));
+  };
+
+  const handleDeleteHeldBill = (hId) => {
+    setHeldBills(prev => prev.filter(x => x.id !== hId));
+    setStore(prev => ({ ...prev, held: (prev.held || []).filter(x => x.id !== hId) }));
+    if (token && hId) {
+      fetch(`${API_BASE}/api/held/${encodeURIComponent(hId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => {});
+    }
+    showToast(tr('होल्ड बिल हटाया गया', 'Held bill removed'));
+  };
+
   const handleCreateBill = async () => {
     if (!cart.length) return showToast('Add items first');
     const paid = payType === 'paid' ? totals.total : (payType === 'udhar' ? 0 : Math.min(+partAmt || 0, totals.total));
