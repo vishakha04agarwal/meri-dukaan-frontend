@@ -2316,117 +2316,7 @@ const handleSaveShopSettings = async (e) => {
           )}
         </div>
         
-      {returnDrawerOpen && (
-        <BottomSheetDrawer onClose={() => setReturnDrawerOpen(false)} extraClass="space-y-3 text-xs">
-          <div className="font-extrabold text-sm">{tr('रिटर्न व एक्सचेंज (RET)', 'Return & Exchange (RET)')}</div>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              className="inp-3d flex-1"
-              placeholder={tr('पुराना बिल नंबर (जैसे 1)', 'Old Bill No (e.g. 1)')}
-              value={retBillNoInput}
-              onChange={e => setRetBillNoInput(e.target.value)}
-            />
-            <button type="button" onClick={handleFindReturnBill} className="btn-3d btn-pri px-3 text-xs">
-              {tr('खोजें', 'Find')}
-            </button>
-          </div>
 
-          {retSourceBill && (
-            <div className="space-y-2.5 border-t border-slate-500/15 pt-2">
-              <div className="kv-row font-bold">
-                <span>{tr('बिल', 'Bill')} #{retSourceBill.no}</span>
-                <span>{retSourceBill.name || tr('नकद ग्राहक', 'Walk-in')} · {inr(retSourceBill.total)}</span>
-              </div>
-
-              <div className="space-y-1.5">
-                {(retSourceBill.lines || []).map((ln, idx) => (
-                  <div key={idx} className="kv-row border-b border-slate-500/10 py-1 gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold truncate">{ln.name} {ln.varLabel ? '(' + ln.varLabel + ')' : ''}</div>
-                      <div className="text-[11px] opacity-70">{tr('बेचा गया', 'Sold')}: {ln.qty} × {inr(ln.price)}</div>
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      max={ln.qty}
-                      className="inp-3d !w-20 text-center"
-                      placeholder="0"
-                      value={retQtys[idx] ?? ''}
-                      onChange={e => setRetQtys(p => ({ ...p, [idx]: e.target.value }))}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div>
-                <label className="fld-lbl">{tr('रिटर्न कारण', 'Return Reason')}</label>
-                <select className="inp-3d" value={retReason} onChange={e => setRetReason(e.target.value)}>
-                  <option value="साइज / पैक बदलना">साइज / पैक बदलना</option>
-                  <option value="पसंद नहीं आया">पसंद नहीं आया</option>
-                  <option value="डैमेज / एक्सपायरी">डैमेज / एक्सपायरी</option>
-                  <option value="अन्य कारण">अन्य कारण</option>
-                </select>
-              </div>
-
-              <div className="p-2 rounded-xl border border-slate-500/15 space-y-2">
-                <div className="font-bold">{tr('एक्सचेंज आइटम (वैकल्पिक)', 'Optional Exchange Item')}</div>
-                <div className="flex gap-2">
-                  <select
-                    className="inp-3d flex-1"
-                    value={retExItemId || (store.items[0]?.id || '')}
-                    onChange={e => setRetExItemId(e.target.value)}
-                  >
-                    {store.items.map(it => (
-                      <option key={it.id} value={it.id}>{it.name} ({inr(it.price)})</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const chosen = store.items.find(x => x.id === (retExItemId || store.items[0]?.id));
-                      if (!chosen) return;
-                      setRetExCart(prev => [...prev, { id: chosen.id, varId: null, name: chosen.name, qty: 1, price: +chosen.price || 0 }]);
-                    }}
-                    className="btn-3d !px-3 text-xs"
-                  >
-                    + {tr('जोड़ें', 'Add')}
-                  </button>
-                </div>
-                {retExCart.length > 0 && (
-                  <div className="space-y-1">
-                    {retExCart.map((ex, i) => (
-                      <div key={i} className="kv-row text-[11px]">
-                        <span>{ex.name} × {ex.qty}</span>
-                        <span className="font-bold">{inr(ex.qty * ex.price)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="p-2 rounded-xl border border-slate-500/20 space-y-1">
-                <div className="kv-row"><span>{tr('रिटर्न क्रेडिट', 'Return Credit')}</span><span className="font-bold">{inr(retSummary.retCredit)}</span></div>
-                <div className="kv-row"><span>{tr('एक्सचेंज राशि', 'Exchange Total')}</span><span className="font-bold">{inr(retSummary.exTotal)}</span></div>
-                <div className="kv-row font-extrabold pt-1 border-t border-slate-500/15">
-                  <span>{retSummary.netDiff < 0 ? tr('ग्राहक को वापसी (Refund)', 'Refund to Customer') : tr('अतिरिक्त देय (Extra Collect)', 'Extra to Collect')}</span>
-                  <span className={retSummary.netDiff < 0 ? 'text-rose-600' : 'text-emerald-600'}>
-                    {inr(Math.abs(retSummary.netDiff))}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => { handleIssueReturnSlip(); setReturnDrawerOpen(false); }}
-                className="btn-3d btn-pri w-full py-2.5 text-xs"
-              >
-                {tr('रिटर्न स्लिप जारी करें', 'Issue Return Slip')}
-              </button>
-            </div>
-          )}
-        </BottomSheetDrawer>
-      )}
 
       {activeReturnModal && (
         <BottomSheetDrawer onClose={() => setActiveReturnModal(null)} extraClass="space-y-2.5 text-xs">
@@ -2531,7 +2421,7 @@ const handleSaveShopSettings = async (e) => {
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
                   <span className="font-extrabold text-sm">{tr('बिल कार्ट', 'Bill Cart')} ({cart.length})</span>
-                  <button type="button" onClick={() => setReturnDrawerOpen(true)} className="chip !py-1 !px-2.5 text-[11px]">
+                  <button type="button" onClick={() => setBillMode('return')} className="chip !py-1 !px-2.5 text-[11px]">
                     {tr('रिटर्न / एक्सचेंज', 'Return / Exchange')}
                   </button>
                 </div>
@@ -2985,6 +2875,117 @@ const handleSaveShopSettings = async (e) => {
 
       {toastMsg && <div id="toast" role="status" aria-live="polite" className={`md-toast-3d ${toastClosing ? 'is-hiding' : ''}`}>{toastMsg}</div>}
   <HelpGuideDrawer open={helpGuideOpen} onClose={() => setHelpGuideOpen(false)} lang={lang} />
+      {returnDrawerOpen && (
+        <BottomSheetDrawer onClose={() => setReturnDrawerOpen(false)} extraClass="space-y-3 text-xs">
+          <div className="font-extrabold text-sm">{tr('रिटर्न व एक्सचेंज (RET)', 'Return & Exchange (RET)')}</div>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              className="inp-3d flex-1"
+              placeholder={tr('पुराना बिल नंबर (जैसे 1)', 'Old Bill No (e.g. 1)')}
+              value={retBillNoInput}
+              onChange={e => setRetBillNoInput(e.target.value)}
+            />
+            <button type="button" onClick={handleFindReturnBill} className="btn-3d btn-pri px-3 text-xs">
+              {tr('खोजें', 'Find')}
+            </button>
+          </div>
+
+          {retSourceBill && (
+            <div className="space-y-2.5 border-t border-slate-500/15 pt-2">
+              <div className="kv-row font-bold">
+                <span>{tr('बिल', 'Bill')} #{retSourceBill.no}</span>
+                <span>{retSourceBill.name || tr('नकद ग्राहक', 'Walk-in')} · {inr(retSourceBill.total)}</span>
+              </div>
+
+              <div className="space-y-1.5">
+                {(retSourceBill.lines || []).map((ln, idx) => (
+                  <div key={idx} className="kv-row border-b border-slate-500/10 py-1 gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{ln.name} {ln.varLabel ? '(' + ln.varLabel + ')' : ''}</div>
+                      <div className="text-[11px] opacity-70">{tr('बेचा गया', 'Sold')}: {ln.qty} × {inr(ln.price)}</div>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      max={ln.qty}
+                      className="inp-3d !w-20 text-center"
+                      placeholder="0"
+                      value={retQtys[idx] ?? ''}
+                      onChange={e => setRetQtys(p => ({ ...p, [idx]: e.target.value }))}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="fld-lbl">{tr('रिटर्न कारण', 'Return Reason')}</label>
+                <select className="inp-3d" value={retReason} onChange={e => setRetReason(e.target.value)}>
+                  <option value="साइज / पैक बदलना">साइज / पैक बदलना</option>
+                  <option value="पसंद नहीं आया">पसंद नहीं आया</option>
+                  <option value="डैमेज / एक्सपायरी">डैमेज / एक्सपायरी</option>
+                  <option value="अन्य कारण">अन्य कारण</option>
+                </select>
+              </div>
+
+              <div className="p-2 rounded-xl border border-slate-500/15 space-y-2">
+                <div className="font-bold">{tr('एक्सचेंज आइटम (वैकल्पिक)', 'Optional Exchange Item')}</div>
+                <div className="flex gap-2">
+                  <select
+                    className="inp-3d flex-1"
+                    value={retExItemId || (store.items[0]?.id || '')}
+                    onChange={e => setRetExItemId(e.target.value)}
+                  >
+                    {store.items.map(it => (
+                      <option key={it.id} value={it.id}>{it.name} ({inr(it.price)})</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = store.items.find(x => x.id === (retExItemId || store.items[0]?.id));
+                      if (!chosen) return;
+                      setRetExCart(prev => [...prev, { id: chosen.id, varId: null, name: chosen.name, qty: 1, price: +chosen.price || 0 }]);
+                    }}
+                    className="btn-3d !px-3 text-xs"
+                  >
+                    + {tr('जोड़ें', 'Add')}
+                  </button>
+                </div>
+                {retExCart.length > 0 && (
+                  <div className="space-y-1">
+                    {retExCart.map((ex, i) => (
+                      <div key={i} className="kv-row text-[11px]">
+                        <span>{ex.name} × {ex.qty}</span>
+                        <span className="font-bold">{inr(ex.qty * ex.price)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-2 rounded-xl border border-slate-500/20 space-y-1">
+                <div className="kv-row"><span>{tr('रिटर्न क्रेडिट', 'Return Credit')}</span><span className="font-bold">{inr(retSummary.retCredit)}</span></div>
+                <div className="kv-row"><span>{tr('एक्सचेंज राशि', 'Exchange Total')}</span><span className="font-bold">{inr(retSummary.exTotal)}</span></div>
+                <div className="kv-row font-extrabold pt-1 border-t border-slate-500/15">
+                  <span>{retSummary.netDiff < 0 ? tr('ग्राहक को वापसी (Refund)', 'Refund to Customer') : tr('अतिरिक्त देय (Extra Collect)', 'Extra to Collect')}</span>
+                  <span className={retSummary.netDiff < 0 ? 'text-rose-600' : 'text-emerald-600'}>
+                    {inr(Math.abs(retSummary.netDiff))}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => { handleIssueReturnSlip(); setReturnDrawerOpen(false); }}
+                className="btn-3d btn-pri w-full py-2.5 text-xs"
+              >
+                {tr('रिटर्न स्लिप जारी करें', 'Issue Return Slip')}
+              </button>
+            </div>
+          )}
+        </BottomSheetDrawer>
+      )}
   <SmartPosDrawer
     bills={store.bills}
     items={store.items}
