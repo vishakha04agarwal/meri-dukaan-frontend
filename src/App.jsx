@@ -58,9 +58,7 @@ function buildQrDataUrl(upiId, payeeName, amount, note) {
     return qr.createDataURL(5, 2);
   } catch {
     return '';
-  }
 }
-
 
 
 function onlyTenDigits(val) {
@@ -545,6 +543,8 @@ function BottomSheetDrawer({ onClose, children, extraClass = '' }) {
     </div>
   );
 }
+}
+
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
@@ -1516,7 +1516,7 @@ const handleSaveShopSettings = async (e) => {
     showToast('Settled');
   };
 
-  const handleDownloadReportPdf = () => {
+  const buildLocalizedPdfReport = () => {
     const shopTitle = shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान';
     const shopPh = displayShopPhone || '';
     const filterLabelMap = {
@@ -1757,35 +1757,33 @@ const handleSaveShopSettings = async (e) => {
   };
 
   
-  const handleExportPdfReport = () => {
-    const shopTitle = shopSettingsForm.shopName || activeUser.shopName || 'Meri Dukaan';
-    const shopMob = displayShopPhone || '—';
-    const upiVal = shopSettingsForm.upiId || activeUser.upiId || '—';
-    const totalSales = (store.bills || []).reduce((s, b) => s + (+b.total || 0), 0);
-    const totalDue = (ledger || []).reduce((s, p) => s + Math.max(0, +p.due || 0), 0);
+
     const billRows = (store.bills || []).slice(0, 50).map(b =>
-      `<tr><td>#${b.no || ''}</td><td>${b.name || 'Cash'}</td><td>${b.phone || '—'}</td><td>${b.mode || 'Cash'}</td><td>₹${fmt(b.total)}</td><td>₹${fmt(b.paid)}</td></tr>`
+      `<tr><td>#${b.no || ''}</td><td>${b.name || lbl.walkIn}</td><td>${b.phone || '—'}</td><td>${b.mode || lbl.cash}</td><td>₹${fmt(b.total)}</td><td>₹${fmt(b.paid)}</td></tr>`
     ).join('');
+
     const itemRows = (store.items || []).slice(0, 50).map(it =>
       `<tr><td>${it.name || ''}</td><td>${it.barcode || '—'}</td><td>₹${fmt(it.price)}</td><td>${it.stock ?? 0}</td></tr>`
     ).join('');
 
     const printWin = window.open('', '_blank', 'width=860,height=680');
     if (!printWin) {
-      return showToast(tr('पॉपअप ब्लॉक है, कृपया अनुमति दें', 'Popup blocked, please allow popups'));
+      return showToast(lbl.popupBlocked);
     }
-    printWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${shopTitle} - PDF</title>
+
+    printWin.document.write(`<!doctype html><html lang="${isEn ? 'en' : 'hi'}"><head><meta charset="utf-8"><title>${shopTitle} - PDF</title>
       <style>body{font-family:sans-serif;padding:20px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f3f4f6}</style>
       </head><body>
       <h1>${shopTitle}</h1>
-      <div>Phone: ${shopMob} | UPI: ${upiVal}</div>
-      <div>Total Bills: ${(store.bills || []).length} | Total Sales: ₹${fmt(totalSales)} | Pending Due: ₹${fmt(totalDue)}</div>
-      <h3>Bills</h3><table><thead><tr><th>No</th><th>Customer</th><th>Phone</th><th>Mode</th><th>Total</th><th>Paid</th></tr></thead><tbody>${billRows || '<tr><td colspan="6">No bills</td></tr>'}</tbody></table>
-      <h3>Items</h3><table><thead><tr><th>Item</th><th>Barcode</th><th>Price</th><th>Stock</th></tr></thead><tbody>${itemRows || '<tr><td colspan="4">No items</td></tr>'}</tbody></table>
+      <div>${lbl.phone}: ${shopMob} | ${lbl.upi}: ${upiVal}</div>
+      <div>${lbl.totalBills}: ${(store.bills || []).length} | ${lbl.totalSales}: ₹${fmt(totalSales)} | ${lbl.pendingDue}: ₹${fmt(totalDue)}</div>
+      <h3>${lbl.billsHeading}</h3><table><thead><tr><th>${lbl.billNo}</th><th>${lbl.customer}</th><th>${lbl.phone}</th><th>${lbl.mode}</th><th>${lbl.total}</th><th>${lbl.paid}</th></tr></thead><tbody>${billRows || `<tr><td colspan="6">${lbl.noBills}</td></tr>`}</tbody></table>
+      <h3>${lbl.itemsHeading}</h3><table><thead><tr><th>${lbl.item}</th><th>${lbl.barcode}</th><th>${lbl.price}</th><th>${lbl.stock}</th></tr></thead><tbody>${itemRows || `<tr><td colspan="4">${lbl.noItems}</td></tr>`}</tbody></table>
       <script>window.onload=function(){window.print();};</script></body></html>`);
     printWin.document.close();
-    showToast(tr('PDF प्रिंट व्यू खोला गया', 'PDF print view opened'));
-  };
+    showToast(lbl.opened);
+  ;
+  const handleExportPdfReport = buildLocalizedPdfReport;
 
   
   const handleDownloadJsonBackup = () => {
@@ -2152,7 +2150,7 @@ const handleSaveShopSettings = async (e) => {
             <div className="card-3d space-y-2">
               <div className="flex justify-between items-center">
                 <span className="font-extrabold text-sm">{tr('रिपोर्ट व गल्ला', 'Reports & Cashbook')}</span>
-                <button type="button" onClick={handleDownloadReportPdf} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">PDF</button>
+                <button type="button" onClick={buildLocalizedPdfReport} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">PDF</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('नकद जमा', 'Cash In')}</div><div className="font-extrabold text-sm">{inr(cashIn)}</div></div>
