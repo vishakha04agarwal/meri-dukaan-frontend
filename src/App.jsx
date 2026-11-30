@@ -2309,7 +2309,7 @@ const handleSaveShopSettings = async (e) => {
         {tab === 'khata' && (
           <div className="card-3d space-y-2 text-xs">
             <div className="font-extrabold text-sm">{tr('उधारी खाता', 'Credit Ledger')}</div>
-            <input className="inp-3d" placeholder={tr('à¤—ग्राहक• à¤–à¥‹à¤œà¥‡à¤‚...', 'Search customer...')} value={khataQ} onChange={e => setKhataQ(e.target.value)} />
+            <input className="inp-3d" placeholder={tr('ग्राहक खोजें...', 'Search customer...')} value={khataQ} onChange={e => setKhataQ(e.target.value)} />
             {filteredLedger.map(p => (
               <div key={p.key} className="kv-row border-b border-slate-500/10 py-2">
                 <div>
