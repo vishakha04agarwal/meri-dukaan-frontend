@@ -2002,10 +2002,17 @@ const handleSaveShopSettings = async (e) => {
   return (
     <div id="app-shell" className="pb-20">
       <header className="pos-header sticky top-0 z-30 px-3 py-2.5 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => setTab('settings')} className="min-w-0 text-left flex-1 cursor-pointer bg-transparent border-0 p-0 text-inherit" title={tr('सेटिंग्स खोलें', 'Open Settings')}>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setTab('settings')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('settings'); } }}
+          className="min-w-0 cursor-pointer select-none"
+          title={tr('सेटिंग्स खोलें', 'Open Settings')}
+        >
           <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('मेरी दुकान', 'Meri Dukaan')}</div>
           <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `📞 ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('स्टाफ', 'Staff') : tr('मालिक', 'Owner')})</div>
-        </button>
+        </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title={tr('सिंक', 'Sync')}><RefreshCw size={14} /></button>
           <button type="button" onClick={handleLogout} className="hd-btn text-rose-500" title={tr('लॉगआउट', 'Logout')}><LogOut size={14} /></button>
