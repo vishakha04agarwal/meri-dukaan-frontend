@@ -715,7 +715,9 @@ export default function App() {
     }, safeDuration);
   };
 
-const shopSyncRef = useRef('');
+const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
+  const can = (k) => k === 'collect' || activeUser.role === 'owner' || !activeUser.role || !!(activeUser.permissions && activeUser.permissions[k]);
+  const shopSyncRef = useRef('');
   useEffect(() => {
     const src = session || activeUser || {};
     const nextShopName = src.shopName || src.shop_name || '';
@@ -749,8 +751,6 @@ const shopSyncRef = useRef('');
     });
   }, [session, activeUser]);
 
-  const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
-  const can = (k) => k === 'collect' || activeUser.role === 'owner' || !activeUser.role || !!(activeUser.permissions && activeUser.permissions[k]);
 
   const handleRegister = async (e) => {
     e.preventDefault();
