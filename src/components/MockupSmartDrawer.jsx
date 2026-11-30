@@ -516,7 +516,7 @@ export default function MockupSmartDrawer({
                 }}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: 15 }}>Smart POS & Khata Tools</strong>
+                <strong style={{ fontSize: 15 }}>स्मार्ट POS व खाता टूल्स</strong>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -538,13 +538,13 @@ export default function MockupSmartDrawer({
 
               <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 2px' }}>
                 {[
-                  ['return', 'Return / Exchange'],
-                  ['variants', 'Pack Variants'],
+                  ['return', 'रिटर्न / एक्सचेंज'],
+                  ['variants', 'पैक वेरिएंट'],
                   ['hold', `Hold (${heldBills.length})`],
-                  ['change', 'Change Calc'],
-                  ['supplier', 'Supplier Call'],
-                  ['khata', 'Khata QR'],
-                  ['reports', 'Galla PDF']
+                  ['change', 'खुला / छुट्टा'],
+                  ['supplier', 'सप्लायर कॉल'],
+                  ['khata', 'खाता QR'],
+                  ['reports', 'गल्ला PDF']
                 ].map(([key, label]) => (
                   <button
                     key={key}
@@ -803,7 +803,7 @@ export default function MockupSmartDrawer({
                       fontWeight: 700
                     }}
                   >
-                    Save Pack Variants
+                    Save पैक वेरिएंट
                   </button>
                 </div>
               )}

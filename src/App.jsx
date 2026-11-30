@@ -211,7 +211,7 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
         ${shopPhone ? `<div class="muted">à¤«à¤¼à¥‹à¤¨: ${shopPhone}</div>` : ''}
       </div>
       <div style="text-align:right;">
-        <div><b>à¤¬à¤¿à¤² #${bill.no ?? ''}</b></div>
+        <div><b>बिल #${bill.no ?? ''}</b></div>
         <div class="muted">${fmtDate(bill.date)}</div>
       </div>
     </div>
@@ -1611,11 +1611,11 @@ const handleSaveShopSettings = async (e) => {
         totalBills: 'à¤•à¥à¤² à¤¬à¤¿à¤²',
         totalSales: 'à¤•à¥à¤² à¤¬à¤¿à¤•à¥à¤°à¥€',
         pendingDue: 'à¤¬à¤¾à¤•à¥€ à¤‰à¤§à¤¾à¤°',
-        billsHeading: 'à¤¬à¤¿à¤² à¤µà¤¿à¤µà¤°à¤£',
-        billNo: 'à¤¬à¤¿à¤² #',
+        billsHeading: 'बिल विवरण',
+        billNo: 'बिल #',
         customer: 'à¤—à¥à¤°à¤¾à¤¹à¤•',
         walkIn: 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•',
-        mode: 'à¤®à¤¾à¤§à¥à¤¯à¤®',
+        mode: 'माध्यम',
         cash: 'à¤¨à¤•à¤¦',
         total: 'à¤•à¥à¤²',
         paid: 'à¤œà¤®à¤¾',
@@ -1623,7 +1623,7 @@ const handleSaveShopSettings = async (e) => {
         itemsHeading: 'à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿà¤®',
         item: 'à¤†à¤‡à¤Ÿà¤®',
         barcode: 'à¤¬à¤¾à¤°à¤•à¥‹à¤¡',
-        price: 'à¤¦à¤°',
+        price: 'दर',
         stock: 'à¤¸à¥à¤Ÿà¥‰à¤•',
         noItems: 'à¤•à¥‹à¤ˆ à¤†à¤‡à¤Ÿà¤® à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ',
         popupBlocked: 'à¤ªà¥‰à¤ªà¤…à¤ª à¤¬à¥à¤²à¥‰à¤• à¤¹à¥ˆ, à¤•à¥ƒà¤ªà¤¯à¤¾ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤¦à¥‡à¤‚',
@@ -1871,7 +1871,7 @@ const handleSaveShopSettings = async (e) => {
                 <input className="inp-3d" placeholder="shop@upi" value={upiId} onChange={e => setUpiId(e.target.value)} />
               </div>
               <div>
-                <label className="fld-lbl">{'à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ *'}</label>
+                <label className="fld-lbl">{'पासवर्ड *'}</label>
                 <input type="password" className="inp-3d" placeholder="********" value={password} onChange={e => setPassword(e.target.value)} />
               </div>
               <div>
@@ -1891,7 +1891,7 @@ const handleSaveShopSettings = async (e) => {
                 <input className="inp-3d" placeholder="INV-..." value={inviteCode} onChange={e => setInviteCode(e.target.value)} />
               </div>
               <div>
-                <label className="fld-lbl">{'à¤¨à¤¯à¤¾ à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ *'}</label>
+                <label className="fld-lbl">{'नया पासवर्ड *'}</label>
                 <input type="password" className="inp-3d" placeholder="********" value={staffNewPass} onChange={e => setStaffNewPass(e.target.value)} />
               </div>
               <button type="submit" disabled={authLoading} className="btn-3d btn-pri w-full py-3 text-sm">
@@ -1917,7 +1917,7 @@ const handleSaveShopSettings = async (e) => {
           title={tr('à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤—à¥à¤¸ à¤–à¥‹à¤²à¥‡à¤‚', 'Open Settings')}
         >
           <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•à¤¾à¤¨', 'Meri Dukaan')}</div>
-          <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `ðŸ“ž ${displayShopPhone}` : ''} {displayShopPhone ? 'Â·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('à¤¸à¥à¤Ÿà¤¾à¤«', 'Staff') : tr('à¤®à¤¾à¤²à¤¿à¤•', 'Owner')})</div>
+          <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `ðŸ“ž ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('à¤¸à¥à¤Ÿà¤¾à¤«', 'Staff') : tr('à¤®à¤¾à¤²à¤¿à¤•', 'Owner')})</div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title={tr('à¤¸à¤¿à¤‚à¤•', 'Sync')}><RefreshCw size={14} /></button>
@@ -2151,7 +2151,7 @@ const handleSaveShopSettings = async (e) => {
 
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-500/20 bg-inherit backdrop-blur px-2 py-1.5 grid grid-cols-5 gap-1 text-[11px]">
         {[
-          ['bill', Receipt, tr('à¤¬à¤¿à¤²', 'Bill')],
+          ['bill', Receipt, tr('बिल', 'Bill')],
           ['stock', Boxes, tr('à¤¸à¥à¤Ÿà¥‰à¤•', 'Stock')],
           ['khata', BookOpen, tr('à¤‰à¤§à¤¾à¤°à¥€', 'Khata')],
           ['report', BarChart3, tr('à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ', 'Report')],
@@ -2483,7 +2483,7 @@ function mdProcessReturnExchange({ origBill, itemsList, retQtys, reason, exchang
     id: 'RET-' + Date.now().toString(36).toUpperCase(),
     origBillNo: origBill.no || origBill.billNo || origBill.id,
     createdAt: Date.now(),
-    reason: reason || 'Return / Exchange',
+    reason: reason || 'रिटर्न / एक्सचेंज',
     returnedLines,
     exchangeLines: exLines,
     retCredit,
