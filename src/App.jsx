@@ -1515,6 +1515,7 @@ const handleSaveShopSettings = async (e) => {
 
   
   const isEnUi = lang === 'en';
+  const isEn = lang === 'en';
   const lbl = isEnUi
     ? {
         phone: 'Phone',
