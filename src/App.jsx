@@ -143,7 +143,7 @@ function validateStrongPassword(pw) {
   if (!/[a-z]/.test(s)) return 'पासवर्ड में कम से कम 1 छोटा अक्षर (a-z) ज़रूरी है';
   if (!/[A-Z]/.test(s)) return 'पासवर्ड में कम से कम 1 बड़ा अक्षर (A-Z) ज़रूरी है';
   if (!/[0-9]/.test(s)) return 'पासवर्ड में कम से कम 1 अंक (0-9) ज़रूरी है';
-  if (!/[^A-Za-z0-9]/.test(s)) return 'पासवर्ड à¤®à¥‡à¤‚ à¤•म à¤¸à¥‡ à¤•म 1 à¤¸à¥à¤ªà¥‡शल à¤•à¥ˆà¤°à¥‡à¤•à¥à¤Ÿर (!@#$) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
+  if (!/[^A-Za-z0-9]/.test(s)) return 'पासवर्ड में कम से कम 1 स्पेशल कैरेक्टर (!@#$) ज़रूरी है';
   return '';
 }
 
@@ -193,7 +193,7 @@ function formatBillWhatsAppMessage(bill, shopInfo) {
 
 async function downloadBillPdf(bill, shopInfo, notifyFn) {
   if (!bill) return;
-  const shopName = shopInfo?.shopName || 'à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•ान';
+  const shopName = shopInfo?.shopName || 'मेरी दुकान';
   const shopPhone = shopInfo?.shopPhone || '';
   const totalVal = +bill.total || 0;
   const paidVal = +bill.paid || 0;
@@ -231,27 +231,26 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     .sum div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
     .sum .grand { font-weight: 800; font-size: 13.5px; border-bottom: 1px solid #94a3b8; }
     @media print { body { margin: 8px; } .sheet { border: none; padding: 0; } }
-  
-</style>
+  </style>
 </head>
 <body>
   <div class="sheet">
     <div class="top">
       <div>
         <div class="shop">${shopName}</div>
-        ${shopPhone ? `<div class="muted">à¤«à¤¼à¥‹न: ${shopPhone}</div>` : ''}
+        ${shopPhone ? `<div class="muted">फ़ोन: ${shopPhone}</div>` : ''}
       </div>
       <div style="text-align:right;">
         <div><b>बिल #${bill.no ?? ''}</b></div>
         <div class="muted">${fmtDate(bill.date)}</div>
       </div>
     </div>
-    ${(bill.name || bill.phone) ? `<div style="margin-bottom:8px;"><b>à¤—ग्राहक•:</b> ${bill.name || 'à¤—ग्राहक•'}${bill.phone ? ' (' + bill.phone + ')' : ''}</div>` : ''}
+    ${(bill.name || bill.phone) ? `<div style="margin-bottom:8px;"><b>ग्राहक:</b> ${bill.name || 'ग्राहक'}${bill.phone ? ' (' + bill.phone + ')' : ''}</div>` : ''}
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>${isEn ? 'Item' : 'à¤†à¤‡à¤Ÿम'}</th>
+          <th>${isEn ? 'Item' : 'आइटम'}</th>
           <th style="text-align:right;">मात्रा</th>
           <th style="text-align:right;">दर</th>
           <th style="text-align:right;">राशि</th>
@@ -260,12 +259,12 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
       <tbody>${rowsHtml}</tbody>
     </table>
     <div class="sum">
-      <div><span>à¤‰प-à¤•ुल</span><span>${inr(subVal)}</span></div>
-      ${discVal > 0 ? `<div><span>à¤¡à¤¿à¤¸à¥à¤•à¤¾à¤‰à¤‚à¤Ÿ</span><span>- ${inr(discVal)}</span></div>` : ''}
+      <div><span>उप-कुल</span><span>${inr(subVal)}</span></div>
+      ${discVal > 0 ? `<div><span>डिस्काउंट</span><span>- ${inr(discVal)}</span></div>` : ''}
       <div class="grand"><span>${isEn ? 'Total Bill' : 'कुल बिल'}</span><span>${inr(totalVal)}</span></div>
-      <div><span>à¤ªà¥‡à¤®à¥‡à¤‚à¤Ÿ à¤®à¥‹ड</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
+      <div><span>पेमेंट मोड</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
       <div style="color:#047857;"><span>${isEn ? 'Paid Amount' : 'जमा राशि'}</span><b>${inr(paidVal)}</b></div>
-      <div style="color:#be123c;"><span>${isEn ? 'Pending Due' : 'à¤¬à¤¾à¤•à¥€ उधार'}</span><b>${inr(dueVal)}</b></div>
+      <div style="color:#be123c;"><span>${isEn ? 'Pending Due' : 'बाकी उधार'}</span><b>${inr(dueVal)}</b></div>
     </div>
   </div>
   <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };</script>
@@ -277,7 +276,7 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     win.document.open();
     win.document.write(html);
     win.document.close();
-    if (typeof notifyFn === 'function') notifyFn('बिल PDF à¤ªà¥à¤°à¤¿à¤‚à¤Ÿ à¤µà¥à¤¯à¥‚ à¤–ुला â€” Save as PDF à¤šà¥à¤¨à¥‡à¤‚');
+    if (typeof notifyFn === 'function') notifyFn('बिल PDF प्रिंट व्यू खुला — Save as PDF चुनें');
   } else if (typeof window !== 'undefined') {
     window.print();
   }
@@ -1144,7 +1143,7 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
     const rawCode = (joinInviteForm.code || '').trim();
     const codeMatch = rawCode.match(/invite=([^&]+)/i);
     const cleanCode = codeMatch ? decodeURIComponent(codeMatch[1]).trim() : rawCode;
-    if (!cleanCode) return showToast('à¤‡à¤¨à¤µà¤¾à¤‡à¤Ÿ à¤•à¥‹ड या à¤²à¤¿à¤‚à¤• à¤¡à¤¾à¤²à¥‡à¤‚');
+    if (!cleanCode) return showToast('इनवाइट कोड या लिंक डालें');
     const pwErr = validateStrongPassword(joinInviteForm.password);
     if (pwErr) return showToast(pwErr);
 
@@ -1155,7 +1154,7 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
         body: JSON.stringify({ inviteCode: cleanCode, invite_code: cleanCode, password: joinInviteForm.password  })
       });
       const data = await res.json();
-      if (!res.ok) return showToast(data.error || 'à¤‡à¤¨à¤µà¤¾à¤‡à¤Ÿ à¤œà¥‰à¤‡न à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ पाया');
+      if (!res.ok) return showToast(data.error || 'इनवाइट जॉइन नहीं हो पाया');
       setJoinInviteForm({ code: '', password: '' });
       showToast('à¤¸à¥à¤Ÿाफ à¤…à¤•à¤¾à¤‰à¤‚à¤Ÿ à¤à¤•à¥à¤Ÿिव à¤¹à¥‹ à¤—या! à¤…ब à¤¸à¥à¤Ÿाफ à¤®à¥‹à¤¬à¤¾à¤‡ल à¤”र पासवर्ड à¤¸à¥‡ à¤²à¥‰à¤—िन à¤•à¤°à¥‡à¤‚।');
     } catch {
@@ -1166,7 +1165,7 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!token) return showToast('à¤•à¥ƒपया à¤ªà¤¹à¤²à¥‡ à¤²à¥‰à¤—िन à¤•à¤°à¥‡à¤‚');
-    if (!changePwForm.currentPassword) return showToast('वर्तमान पासवर्ड à¤¡à¤¾à¤²à¥‡à¤‚');
+    if (!changePwForm.currentPassword) return showToast('वर्तमान पासवर्ड डालें');
     const pwErr = validateStrongPassword(changePwForm.newPassword);
     if (pwErr) return showToast(pwErr);
     if (changePwForm.newPassword !== changePwForm.confirmPassword) {
@@ -1187,9 +1186,9 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
       });
       const data = await res.json();
       setChangingPw(false);
-      if (!res.ok) return showToast(data.error || 'पासवर्ड à¤¨à¤¹à¥€à¤‚ बदल पाया');
+      if (!res.ok) return showToast(data.error || 'इनवाइट जॉइन नहीं हो पाया');
       setChangePwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      showToast(data.message || 'पासवर्ड à¤¸à¤«à¤²à¤¤à¤¾à¤ªà¥‚à¤°à¥à¤µà¤• बदल à¤—या');
+      showToast(data.message || 'पासवर्ड सफलतापूर्वक बदल गया');
     } catch {
       setChangingPw(false);
       showToast('सर्वर à¤¸à¥‡ à¤¸à¤‚à¤ªà¤°à¥à¤• à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ पाया');
@@ -1728,7 +1727,7 @@ const handleSaveShopSettings = async (e) => {
     <div>
       <div class="shop">${shopTitle}</div>
       ${shopPh ? `<div class="meta">à¤®à¥‹à¤¬à¤¾à¤‡ल: ${shopPh}</div>` : ''}
-      <div class="meta">à¤…वधि: ${rangeText}</div>
+      <div class="meta">अवधि: ${rangeText}</div>
     </div>
     <div class="meta" style="text-align:right;">
       <div>रिपोर्ट à¤¦à¤¿à¤¨à¤¾à¤‚à¤•</div>
@@ -1751,7 +1750,7 @@ const handleSaveShopSettings = async (e) => {
         <th>बिल #</th>
         <th>तारीख€à¤–/समय</th>
         <th>${isEn ? 'Customer' : 'à¤—ग्राहक•'}</th>
-        <th>${isEn ? 'Item' : 'à¤†à¤‡à¤Ÿम'}</th>
+        <th>${isEn ? 'Item' : 'आइटम'}</th>
         <th>à¤®à¥‹ड</th>
         <th style="text-align:right;">à¤•ुल</th>
         <th style="text-align:right;">जमा</th>
@@ -2559,7 +2558,7 @@ const handleSaveShopSettings = async (e) => {
           <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'à¤—ग्राहक•'}</span><span className="font-bold">{settleModalParty.name || 'à¤—ग्राहक•'} ({settleModalParty.phone || 'â€”'})</span></div>
           <div className="kv-row"><span>{lang === 'en' ? 'Total Due' : 'à¤•ुल à¤¬à¤¾à¤•à¥€ उधार'}</span><span className="font-extrabold text-rose-700">₹{fmt(settleModalParty.due)}</span></div>
           <div>
-            <label className="fld-lbl">à¤•ितना à¤…à¤®à¤¾à¤‰à¤‚à¤Ÿ जमा à¤¹à¥‹ रहा à¤¹à¥ˆ? (पूरा या '>/6?)</label>
+            <label className="fld-lbl">कितना अमाउंट जमा हो रहा है? (पूरा या आंशिक)</label>
             <div className="flex gap-1.5">
               <input
                 type="number"
