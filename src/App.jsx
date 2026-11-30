@@ -1626,7 +1626,7 @@ const handleSaveShopSettings = async (e) => {
 <html lang="hi">
 <head>
   <meta charset="utf-8" />
-  <title>à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ â€” ${shopTitle}</title>
+  <title>रिपोर्ट â€” ${shopTitle}</title>
   <style>
     body { font-family: "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #ea580c; padding-bottom: 10px; margin-bottom: 14px; }
@@ -1651,7 +1651,7 @@ const handleSaveShopSettings = async (e) => {
       <div class="meta">à¤…वधि: ${rangeText}</div>
     </div>
     <div class="meta" style="text-align:right;">
-      <div>à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ à¤¦à¤¿à¤¨à¤¾à¤‚à¤•</div>
+      <div>रिपोर्ट à¤¦à¤¿à¤¨à¤¾à¤‚à¤•</div>
       <div><b>${new Date().toLocaleString('en-IN')}</b></div>
     </div>
   </div>
@@ -1866,11 +1866,11 @@ const handleSaveShopSettings = async (e) => {
         total: 'à¤•ुल',
         paid: 'जमा',
         noBills: 'à¤•à¥‹à¤ˆ बिल à¤‰पलब्ध à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ',
-        itemsHeading: 'à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿम',
+        itemsHeading: 'स्टॉक à¤†à¤‡à¤Ÿम',
         item: 'à¤†à¤‡à¤Ÿम',
         barcode: 'बारकोड',
         price: 'दर',
-        stock: 'à¤¸à¥à¤Ÿà¥‰à¤•',
+        stock: 'स्टॉक',
         noItems: 'à¤•à¥‹à¤ˆ à¤†à¤‡à¤Ÿम à¤‰पलब्ध à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ',
         popupBlocked: 'à¤ªà¥‰à¤ªà¤…प à¤¬à¥à¤²à¥‰à¤• à¤¹à¥ˆ, à¤•à¥ƒपया à¤…नुमति à¤¦à¥‡à¤‚',
         opened: 'PDF à¤ªà¥à¤°à¤¿à¤‚à¤Ÿ à¤µà¥à¤¯à¥‚ à¤–à¥‹ला à¤—या'
@@ -2223,7 +2223,7 @@ const handleSaveShopSettings = async (e) => {
 
             <div className="card-3d space-y-2">
               <div className="flex justify-between items-center">
-                <span className="font-extrabold text-sm">{tr('बिल à¤•à¤¾à¤°à¥à¤Ÿ', 'Bill Cart')} ({cart.length})</span>
+                <span className="font-extrabold text-sm">{tr('बिल कार्ट', 'Bill Cart')} ({cart.length})</span>
                 {cart.length > 0 && <button type="button" onClick={() => setCart([])} className="text-xs text-rose-500 font-bold">{tr('साफ़ करें', 'Clear')}</button>}
               </div>
               {cart.length === 0 ? (
@@ -2278,23 +2278,23 @@ const handleSaveShopSettings = async (e) => {
         {tab === 'stock' && (
           <div className="space-y-3">
             <form onSubmit={handleAddStockItem} className="card-3d space-y-2 text-xs">
-              <div className="font-extrabold text-sm">{tr('नया à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿम K!<G', 'Add Stock Item')}</div>
+              <div className="font-extrabold text-sm">{tr('नया स्टॉक à¤†à¤‡à¤Ÿम K!<G', 'Add Stock Item')}</div>
               <div className="grid grid-cols-2 gap-2">
                 <input className="inp-3d" placeholder={tr('आइटम नाम *', 'Item name *')} value={newItemForm.name} onChange={e => setNewItemForm(p => ({ ...p, name: e.target.value }))} />
                 <input className="inp-3d" placeholder={tr('बारकोड', 'Barcode')} value={newItemForm.barcode} onChange={e => setNewItemForm(p => ({ ...p, barcode: e.target.value }))} />
                 <input type="number" className="inp-3d" placeholder={tr('à¤¬à¤¿à¤•à¥à¤°à¥€ दर (₹)', 'Sale price (₹)')} value={newItemForm.price} onChange={e => setNewItemForm(p => ({ ...p, price: e.target.value }))} />
-                <input type="number" className="inp-3d" placeholder={tr('à¤¸à¥à¤Ÿà¥‰à¤• मात्रा', 'Stock qty')} value={newItemForm.stock} onChange={e => setNewItemForm(p => ({ ...p, stock: e.target.value }))} />
+                <input type="number" className="inp-3d" placeholder={tr('स्टॉक मात्रा', 'Stock qty')} value={newItemForm.stock} onChange={e => setNewItemForm(p => ({ ...p, stock: e.target.value }))} />
               </div>
-              <button type="submit" className="btn-3d btn-pri w-full py-2.5">{tr('à¤¸à¥à¤Ÿà¥‰à¤• à¤¸à¥‡व à¤•à¤°à¥‡à¤‚', 'Save Item')}</button>
+              <button type="submit" className="btn-3d btn-pri w-full py-2.5">{tr('स्टॉक à¤¸à¥‡व à¤•à¤°à¥‡à¤‚', 'Save Item')}</button>
             </form>
 
             <div className="card-3d space-y-2 text-xs">
-              <input className="inp-3d" placeholder={tr('à¤¸à¥à¤Ÿà¥‰à¤• à¤–à¥‹à¤œà¥‡à¤‚...', 'Search stock...')} value={stockQ} onChange={e => setStockQ(e.target.value)} />
+              <input className="inp-3d" placeholder={tr('स्टॉक à¤–à¥‹à¤œà¥‡à¤‚...', 'Search stock...')} value={stockQ} onChange={e => setStockQ(e.target.value)} />
               {filteredStock.map(it => (
                 <div key={it.id} className="kv-row border-b border-slate-500/10 py-1.5">
                   <div>
                     <div className="font-bold">{it.name}</div>
-                    <div className="text-[11px] opacity-70">{tr('à¤¸à¥à¤Ÿà¥‰à¤•', 'Stock')}: {it.stock}</div>
+                    <div className="text-[11px] opacity-70">{tr('स्टॉक', 'Stock')}: {it.stock}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold">{inr(it.price)}</span>
@@ -2333,7 +2333,7 @@ const handleSaveShopSettings = async (e) => {
           <div className="space-y-3 text-xs">
             <div className="card-3d space-y-2">
               <div className="flex justify-between items-center">
-                <span className="font-extrabold text-sm">{tr('à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ व à¤—ल्ला', 'Reports & Cashbook')}</span>
+                <span className="font-extrabold text-sm">{tr('रिपोर्ट व à¤—ल्ला', 'Reports & Cashbook')}</span>
                 <button type="button" onClick={buildLocalizedPdfReport} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">PDF</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2432,9 +2432,9 @@ const handleSaveShopSettings = async (e) => {
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-500/20 bg-inherit backdrop-blur px-2 py-1.5 grid grid-cols-5 gap-1 text-[11px]">
         {[
           ['bill', Receipt, tr('बिल', 'Bill')],
-          ['stock', Boxes, tr('à¤¸à¥à¤Ÿà¥‰à¤•', 'Stock')],
+          ['stock', Boxes, tr('स्टॉक', 'Stock')],
           ['khata', BookOpen, tr('उधारी', 'Khata')],
-          ['report', BarChart3, tr('à¤°à¤¿à¤ªà¥‹à¤°à¥à¤Ÿ', 'Report')],
+          ['report', BarChart3, tr('रिपोर्ट', 'Report')],
           ['settings', Settings, tr('सेटिंग', 'Settings')]
         ].map(([k, Icon, lbl]) => (
           <button key={k} type="button" onClick={() => setTab(k)} className={`flex flex-col items-center py-1 rounded-xl font-bold ${tab === k ? 'btn-pri' : 'opacity-75'}`}>
