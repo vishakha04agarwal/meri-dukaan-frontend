@@ -143,7 +143,7 @@ function validateStrongPassword(pw) {
   if (!/[a-z]/.test(s)) return 'à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤®à¥‡à¤‚ à¤•à¤® à¤¸à¥‡ à¤•à¤® 1 à¤›à¥‹à¤Ÿà¤¾ à¤…à¤•à¥à¤·à¤° (a-z) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
   if (!/[A-Z]/.test(s)) return 'à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤®à¥‡à¤‚ à¤•à¤® à¤¸à¥‡ à¤•à¤® 1 à¤¬à¤¡à¤¼à¤¾ à¤…à¤•à¥à¤·à¤° (A-Z) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
   if (!/[0-9]/.test(s)) return 'à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤®à¥‡à¤‚ à¤•à¤® à¤¸à¥‡ à¤•à¤® 1 à¤…à¤‚à¤• (0-9) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
-  if (!/[^A-Za-z0-9]/.test(s)) return 'à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤®à¥‡à¤‚ à¤•à¤® à¤¸à¥‡ à¤•à¤® 1 à¤¸à¥à¤ªà¥‡à¤¶à¤² à¤•à¥ˆà¤°à¥‡à¤•à¥à¤Ÿà¤° (!@#$) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
+  if (!/[^A-Za-z0-9]/.test(s)) return 'à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤®à¥‡à¤‚ à¤•à¤® à¤¸à¥‡ à¤•à¤® 1 à¤¸à¥à¤ªà¥‡à¤¶à¤² à¤•à¥ˆà¤°à¥‡à¤•à¥à¤Ÿर (!@#$) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
   return '';
 }
 
@@ -166,7 +166,7 @@ function formatBillWhatsAppMessage(bill, shopInfo) {
     const p = +l.price || 0;
     const amt = q * p;
     const pack = l.varLabel ? ` (${l.varLabel})` : '';
-    return `${idx + 1}. ${l.name}${pack}\n   à¤®à¤¾à¤¤à¥à¤°à¤¾: ${q} Ã— â‚¹${fmt(p)} = â‚¹${fmt(amt)}`;
+    return `${idx + 1}. ${l.name}${pack}\n   मात्रा: ${q} Ã— â‚¹${fmt(p)} = â‚¹${fmt(amt)}`;
   });
 
   const parts = [
@@ -183,9 +183,9 @@ function formatBillWhatsAppMessage(bill, shopInfo) {
     `à¤‰à¤ª-à¤•à¥à¤²: â‚¹${fmt(subVal)}`,
     discVal > 0 ? `à¤¡à¤¿à¤¸à¥à¤•à¤¾à¤‰à¤‚à¤Ÿ: -â‚¹${fmt(discVal)}` : '',
     `*à¤•à¥à¤² बिल: â‚¹${fmt(totalVal)}*`,
-    `*à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤®à¤¾à¤§à¥à¤¯à¤®:* ${bill.mode || (dueVal > 0 ? 'à¤‰à¤§à¤¾à¤°' : 'à¤¨à¤•द')}`,
-    `*à¤œà¤®à¤¾ à¤°à¤¾à¤¶à¤¿ (Paid):* â‚¹${fmt(paidVal)}`,
-    `*à¤¬à¤¾à¤•à¥€ à¤‰à¤§à¤¾à¤° (Due):* â‚¹${fmt(dueVal)}`
+    `*à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤®à¤¾à¤§à¥à¤¯à¤®:* ${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}`,
+    `*à¤œमा राशि (Paid):* â‚¹${fmt(paidVal)}`,
+    `*à¤¬à¤¾à¤•à¥€ à¤‰धार (Due):* â‚¹${fmt(dueVal)}`
   ].filter(Boolean);
 
   return parts.join('\n');
@@ -262,8 +262,8 @@ async function downloadBillPdf(bill, shopInfo, notifyFn) {
     <div class="sum">
       <div><span>à¤‰à¤ª-à¤•ुल</span><span>${inr(subVal)}</span></div>
       ${discVal > 0 ? `<div><span>à¤¡à¤¿à¤¸à¥à¤•à¤¾à¤‰à¤‚à¤Ÿ</span><span>- ${inr(discVal)}</span></div>` : ''}
-      <div class="grand"><span>${isEn ? 'Total Bill' : 'à¤•ुल बिल'}</span><span>${inr(totalVal)}</span></div>
-      <div><span>à¤ªà¥‡à¤®à¥‡à¤‚à¤Ÿ à¤®à¥‹à¤¡</span><b>${bill.mode || (dueVal > 0 ? 'à¤‰à¤§à¤¾à¤°' : 'à¤¨à¤•द')}</b></div>
+      <div class="grand"><span>${isEn ? 'Total Bill' : 'कुल बिल'}</span><span>${inr(totalVal)}</span></div>
+      <div><span>à¤ªà¥‡à¤®à¥‡à¤‚à¤Ÿ à¤®à¥‹à¤¡</span><b>${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}</b></div>
       <div style="color:#047857;"><span>${isEn ? 'Paid Amount' : 'à¤œमा राशि'}</span><b>${inr(paidVal)}</b></div>
       <div style="color:#be123c;"><span>${isEn ? 'Pending Due' : 'à¤¬à¤¾à¤•à¥€ à¤‰धार'}</span><b>${inr(dueVal)}</b></div>
     </div>
@@ -793,11 +793,11 @@ function App() {
   const [variantItem, setVariantItem] = useState(null);
   const [selectedBillDetail, setSelectedBillDetail] = useState(null);
   const [settleModalParty, setSettleModalParty] = useState(null);
-  const [settleForm, setSettleForm] = useState({ amount: '', mode: 'à¤¨à¤•द' });
+  const [settleForm, setSettleForm] = useState({ amount: '', mode: 'नकद' });
   const [lastCreatedBill, setLastCreatedBill] = useState(null);
   const [upiPayModalOpen, setUpiPayModalOpen] = useState(false);
   const [helpGuideOpen, setHelpGuideOpen] = useState(false);
-  const [billPayMode, setBillPayMode] = useState('à¤¨à¤•द');
+  const [billPayMode, setBillPayMode] = useState('नकद');
   const [billPaidAmount, setBillPaidAmount] = useState('');
   const swipeStartYRef = useRef(null);
   const [drawerDragY, setDrawerDragY] = useState(0);
@@ -1584,7 +1584,7 @@ const handleSaveShopSettings = async (e) => {
       yesterday: 'à¤•ल (Yesterday)',
       '7d': 'à¤ªà¤¿à¤›à¤²à¥‡ 7 दिन',
       month: 'à¤ªà¤¿à¤›à¤²à¤¾ à¤®à¤¹à¥€ना',
-      custom: `à¤•à¤¸à¥à¤Ÿà¤® (${customDates.from || ''} à¤¸à¥‡ ${customDates.to || ''})`
+      custom: `à¤•à¤¸à¥à¤Ÿम (${customDates.from || ''} à¤¸à¥‡ ${customDates.to || ''})`
     };
     const rangeText = filterLabelMap[dateFilter] || dateFilter;
 
@@ -1597,7 +1597,7 @@ const handleSaveShopSettings = async (e) => {
             <td>${fmtDate(b.date)}</td>
             <td>${(b.name || 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•')}${b.phone ? ' (' + b.phone + ')' : ''}</td>
             <td>${itemsTxt || 'â€”'}</td>
-            <td>${b.mode || 'à¤¨à¤•द'}</td>
+            <td>${b.mode || 'नकद'}</td>
             <td style="text-align:right;">${inr(b.total)}</td>
             <td style="text-align:right;color:#047857;">${inr(b.paid)}</td>
             <td style="text-align:right;color:#be123c;">${inr(dueVal)}</td>
@@ -1676,7 +1676,7 @@ const handleSaveShopSettings = async (e) => {
     <tbody>${billRowsHtml}</tbody>
   </table>
 
-  ${filteredReturns.length ? `<h3>à¤°à¤¿à¤Ÿà¤°à¥à¤¨ / à¤à¤•à¥à¤¸à¤šà¥‡à¤‚à¤œ (${filteredReturns.length})</h3>
+  ${filteredReturns.length ? `<h3>à¤°à¤¿à¤Ÿर्न / à¤à¤•à¥à¤¸à¤šà¥‡à¤‚à¤œ (${filteredReturns.length})</h3>
   <table>
     <thead>
       <tr>
@@ -1825,7 +1825,7 @@ const handleSaveShopSettings = async (e) => {
     : {
         phone: 'à¤®à¥‹à¤¬à¤¾à¤‡ल',
         upi: 'UPI',
-        totalBills: 'à¤•ुल बिल',
+        totalBills: 'कुल बिल',
         totalSales: 'à¤•à¥à¤² à¤¬à¤¿à¤•à¥à¤°à¥€',
         pendingDue: 'à¤¬à¤¾à¤•à¥€ à¤‰धार',
         billsHeading: 'बिल विवरण',
@@ -1833,13 +1833,13 @@ const handleSaveShopSettings = async (e) => {
         customer: 'à¤—à¥à¤°à¤¾à¤¹à¤•',
         walkIn: 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•',
         mode: 'माध्यम',
-        cash: 'à¤¨à¤•द',
+        cash: 'नकद',
         total: 'à¤•ुल',
         paid: 'à¤œमा',
         noBills: 'à¤•à¥‹à¤ˆ बिल à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ',
         itemsHeading: 'à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿम',
         item: 'à¤†à¤‡à¤Ÿम',
-        barcode: 'à¤¬à¤¾à¤°à¤•à¥‹ड',
+        barcode: 'बारकोड',
         price: 'दर',
         stock: 'à¤¸à¥à¤Ÿà¥‰à¤•',
         noItems: 'à¤•à¥‹à¤ˆ à¤†à¤‡à¤Ÿà¤® à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ',
@@ -1858,7 +1858,7 @@ const handleSaveShopSettings = async (e) => {
       return showToast(lang === 'en' ? 'Enter valid amount' : 'à¤¸à¤¹à¥€ à¤°à¤¾à¤¶à¤¿ à¤¡à¤¾à¤²à¥‡à¤‚');
     }
     const amt = Math.min(rawAmt, dueMax);
-    const mode = settleForm.mode || 'à¤¨à¤•द';
+    const mode = settleForm.mode || 'नकद';
     const nowTs = Date.now();
     let remToApply = amt;
     const updatedBillIds = [];
@@ -1987,7 +1987,7 @@ const handleSaveShopSettings = async (e) => {
         setStore(prev => ({ ...prev, items: [...parsedItems, ...prev.items] }));
         return showToast(tr(`PDF à¤¸à¥‡ ${parsedItems.length} à¤†à¤‡à¤Ÿà¤® à¤‡à¤®à¥à¤ªà¥‹à¤°à¥à¤Ÿ हुए`, `Imported ${parsedItems.length} items from PDF`));
       }
-      showToast(tr('PDF à¤¸à¥‡ à¤¸à¥à¤Ÿà¥à¤°à¤•à¥à¤šà¤°à¥à¤¡ à¤†à¤‡à¤Ÿà¤® à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¥‡ (JSON à¤¬à¥ˆà¤•à¤…à¤ª à¤¯à¤¾ "Name|Price|Stock" à¤²à¤¾à¤‡à¤¨ à¤¸à¤ªà¥‹à¤°à¥à¤Ÿà¥‡ड)', 'No structured lines found in PDF (JSON or "Name|Price|Stock" supported)'));
+      showToast(tr('PDF à¤¸à¥‡ à¤¸à¥à¤Ÿà¥à¤°à¤•à¥à¤šà¤°à¥à¤¡ à¤†à¤‡à¤Ÿà¤® à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¥‡ (JSON à¤¬à¥ˆà¤•à¤…प या "Name|Price|Stock" à¤²à¤¾à¤‡à¤¨ à¤¸à¤ªà¥‹à¤°à¥à¤Ÿà¥‡ड)', 'No structured lines found in PDF (JSON or "Name|Price|Stock" supported)'));
     } catch (_) {
       showToast(tr('à¤«à¤¼à¤¾à¤‡à¤² à¤ªà¤¢à¤¼à¤¨à¥‡ à¤®à¥‡à¤‚ à¤¸à¤®à¤¸à¥à¤¯à¤¾ à¤†à¤ˆ', 'Failed to read import file'));
     }
@@ -2018,7 +2018,7 @@ const handleSaveShopSettings = async (e) => {
     reader.readAsDataURL(file);
   };
 
-  const cashIn = filteredBills.filter(b => (b.mode || 'à¤¨à¤•à¤¦') === 'à¤¨à¤•द').reduce((a, b) => a + (+b.paid || 0), 0);
+  const cashIn = filteredBills.filter(b => (b.mode || 'नकद') === 'नकद').reduce((a, b) => a + (+b.paid || 0), 0);
   const upiIn = filteredBills.filter(b => b.mode === 'UPI').reduce((a, b) => a + (+b.paid || 0), 0);
   const udharOut = filteredBills.reduce((a, b) => a + Math.max(0, (+b.total || 0) - (+b.paid || 0)), 0);
   const refundToday = filteredReturns.reduce((a, r) => a + Math.max(0, -(Number(r.netDiff) || 0)), 0);
@@ -2059,7 +2059,7 @@ const handleSaveShopSettings = async (e) => {
           </div>
 
           <div className="grid grid-cols-3 gap-1.5 mb-4">
-            <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); }} className={`chip justify-center ${authTab === 'login' ? 'on' : ''}`}>{'à¤²à¥‰à¤—िन'}</button>
+            <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); }} className={`chip justify-center ${authTab === 'login' ? 'on' : ''}`}>{'लॉगिन'}</button>
             <button type="button" onClick={() => { setAuthTab('register'); setAuthError(''); }} className={`chip justify-center ${authTab === 'register' ? 'on' : ''}`}>{'à¤°à¤œà¤¿à¤¸à¥à¤Ÿर'}</button>
             <button type="button" onClick={() => { setAuthTab('staff-invite'); setAuthError(''); }} className={`chip justify-center ${authTab === 'staff-invite' ? 'on' : ''}`}>{'à¤¸à¥à¤Ÿà¤¾à¤« à¤²à¤¿à¤‚à¤•'}</button>
           </div>
@@ -2093,7 +2093,7 @@ const handleSaveShopSettings = async (e) => {
                 <input className="inp-3d" placeholder="Shop Name" value={shopName} onChange={e => setShopName(e.target.value)} />
               </div>
               <div>
-                <label className="fld-lbl">{'à¤®à¥‹à¤¬à¤¾à¤‡à¤² à¤¨à¤‚बर *'}</label>
+                <label className="fld-lbl">{'मोबाइल नंबर *'}</label>
                 <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={phone} onChange={e => setPhone(e.target.value)} />
               </div>
               <div>
@@ -2147,7 +2147,7 @@ const handleSaveShopSettings = async (e) => {
           title={tr('सेटिंगà¥à¤¸ à¤–à¥‹à¤²à¥‡à¤‚', 'Open Settings')}
         >
           <div className="font-extrabold text-sm truncate">{shopSettingsForm.shopName || activeUser.shopName || tr('à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•ान', 'Meri Dukaan')}</div>
-          <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `ðŸ“ž ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('à¤¸à¥à¤Ÿà¤¾à¤«', 'Staff') : tr('मालिक', 'Owner')})</div>
+          <div className="text-[11px] opacity-80 truncate">{displayShopPhone ? `📞 ${displayShopPhone}` : ''} {displayShopPhone ? '·' : ''} {activeUser.userName} ({activeUser.role === 'staff' ? tr('à¤¸à¥à¤Ÿाफ', 'Staff') : tr('मालिक', 'Owner')})</div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button type="button" onClick={() => syncFromServer(false)} className="hd-btn" title={tr('à¤¸à¤¿à¤‚à¤•', 'Sync')}><RefreshCw size={14} /></button>
@@ -2160,7 +2160,7 @@ const handleSaveShopSettings = async (e) => {
           <div className="space-y-3">
             <div className="card-3d space-y-2">
               <div className="flex gap-2">
-                <input className="inp-3d flex-1" placeholder={tr('à¤†à¤‡à¤Ÿà¤® à¤–à¥‹à¤œà¥‡à¤‚ à¤¯à¤¾ à¤¬à¤¾à¤°à¤•à¥‹ड...', 'Search item or barcode...')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+                <input className="inp-3d flex-1" placeholder={tr('आइटम खोजें या बारकोड...', 'Search item or barcode...')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
                 <button type="button" onClick={() => {
       requestCameraForScan(
         () => {  setScannerTarget('bill'); setScannerOpen(true);  },
@@ -2183,16 +2183,16 @@ const handleSaveShopSettings = async (e) => {
                 </div>
               )}
               <form onSubmit={handleQuickAddItem} className="grid grid-cols-4 gap-1.5 pt-1">
-                <input className="inp-3d col-span-2" placeholder={tr('à¤¨à¤¯à¤¾ à¤†à¤‡à¤Ÿम नाम', 'Quick item name')} value={quickAddForm.name} onChange={e => setQuickAddForm(p => ({ ...p, name: e.target.value }))} />
+                <input className="inp-3d col-span-2" placeholder={tr('नया आइटम नाम', 'Quick item name')} value={quickAddForm.name} onChange={e => setQuickAddForm(p => ({ ...p, name: e.target.value }))} />
                 <input type="number" className="inp-3d" placeholder="â‚¹" value={quickAddForm.price} onChange={e => setQuickAddForm(p => ({ ...p, price: e.target.value }))} />
-                <button type="submit" className="btn-3d btn-pri text-xs">+ {tr('à¤œà¥‹à¤¡à¤¼à¥‡à¤‚', 'Add')}</button>
+                <button type="submit" className="btn-3d btn-pri text-xs">+ {tr('जोड़ें', 'Add')}</button>
               </form>
             </div>
 
             <div className="card-3d space-y-2">
               <div className="flex justify-between items-center">
                 <span className="font-extrabold text-sm">{tr('बिल à¤•à¤¾à¤°à¥à¤Ÿ', 'Bill Cart')} ({cart.length})</span>
-                {cart.length > 0 && <button type="button" onClick={() => setCart([])} className="text-xs text-rose-500 font-bold">{tr('à¤¸à¤¾à¤«à¤¼ à¤•à¤°à¥‡à¤‚', 'Clear')}</button>}
+                {cart.length > 0 && <button type="button" onClick={() => setCart([])} className="text-xs text-rose-500 font-bold">{tr('साफ़ करें', 'Clear')}</button>}
               </div>
               {cart.length === 0 ? (
                 <div className="text-xs opacity-60 py-4 text-center">{tr('à¤…à¤­à¥€ à¤•à¥‹à¤ˆ à¤†à¤‡à¤Ÿà¤® à¤¨à¤¹à¥€à¤‚ à¤œà¥à¤¡à¤¼à¤¾ à¤¹à¥ˆ', 'No items in cart')}</div>
@@ -2217,25 +2217,25 @@ const handleSaveShopSettings = async (e) => {
 
               <div className="grid grid-cols-2 gap-2 pt-2">
                 <input className="inp-3d" placeholder={tr('à¤—à¥à¤°à¤¾à¤¹à¤• à¤•ा नाम', 'Customer name')} value={cust.n} onChange={e => setCust(p => ({ ...p, n: e.target.value }))} />
-                <input type="tel" maxLength={10} className="inp-3d" placeholder={tr('à¤®à¥‹à¤¬à¤¾à¤‡à¤² à¤¨à¤‚बर', 'Mobile number')} value={cust.p} onChange={e => setCust(p => ({ ...p, p: onlyTenDigits(e.target.value) }))} />
+                <input type="tel" maxLength={10} className="inp-3d" placeholder={tr('मोबाइल नंबर', 'Mobile number')} value={cust.p} onChange={e => setCust(p => ({ ...p, p: onlyTenDigits(e.target.value) }))} />
               </div>
 
               <div className="grid grid-cols-3 gap-1.5">
-                {[['paid', tr('à¤ªà¥‚à¤°à¤¾ à¤œà¤®à¤¾', 'Paid')], ['part', tr('à¤†à¤‚à¤¶à¤¿à¤•', 'Partial')], ['udhar', tr('à¤‰धार', 'Credit')]].map(([k, lbl]) => (
+                {[['paid', tr('à¤ªà¥‚à¤°à¤¾ à¤œमा', 'Paid')], ['part', tr('आंशिक', 'Partial')], ['udhar', tr('उधार', 'Credit')]].map(([k, lbl]) => (
                   <button key={k} type="button" onClick={() => setPayType(k)} className={`chip justify-center ${payType === k ? 'on' : ''}`}>{lbl}</button>
                 ))}
               </div>
               {payType === 'part' && (
-                <input type="number" className="inp-3d" placeholder={tr('à¤œà¤®à¤¾ à¤°à¤¾à¤¶à¤¿ à¤¡à¤¾à¤²à¥‡à¤‚', 'Paid amount')} value={partAmt} onChange={e => setPartAmt(e.target.value)} />
+                <input type="number" className="inp-3d" placeholder={tr('जमा राशि डालें', 'Paid amount')} value={partAmt} onChange={e => setPartAmt(e.target.value)} />
               )}
               <div className="flex gap-2">
-                {['à¤¨à¤•द', 'UPI'].map(m => (
+                {['नकद', 'UPI'].map(m => (
                   <button key={m} type="button" onClick={() => { setPayMode(m); if (m === 'UPI') setUpiPayModalOpen(true); }} className={`chip flex-1 justify-center ${payMode === m ? 'on' : ''}`}>{m}</button>
                 ))}
               </div>
 
               <div className="kv-row font-extrabold text-base pt-2 border-t border-slate-500/15">
-                <span>{tr('à¤•ुल बिल', 'Total')}</span>
+                <span>{tr('कुल बिल', 'Total')}</span>
                 <span style={{ color: 'var(--pri)' }}>{inr(totals.total)}</span>
               </div>
               <button type="button" onClick={handleCreateBill} className="btn-3d btn-pri w-full py-3 text-sm">{tr('बिल à¤¬à¤¨à¤¾à¤à¤‚', 'Create Bill')}</button>
@@ -2248,9 +2248,9 @@ const handleSaveShopSettings = async (e) => {
             <form onSubmit={handleAddStockItem} className="card-3d space-y-2 text-xs">
               <div className="font-extrabold text-sm">{tr('à¤¨à¤¯à¤¾ à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿà¤® à¤œà¥‹à¤¡à¤¼à¥‡à¤‚', 'Add Stock Item')}</div>
               <div className="grid grid-cols-2 gap-2">
-                <input className="inp-3d" placeholder={tr('à¤†à¤‡à¤Ÿम नाम *', 'Item name *')} value={newItemForm.name} onChange={e => setNewItemForm(p => ({ ...p, name: e.target.value }))} />
-                <input className="inp-3d" placeholder={tr('à¤¬à¤¾à¤°à¤•à¥‹ड', 'Barcode')} value={newItemForm.barcode} onChange={e => setNewItemForm(p => ({ ...p, barcode: e.target.value }))} />
-                <input type="number" className="inp-3d" placeholder={tr('à¤¬à¤¿à¤•à¥à¤°à¥€ à¤¦à¤° (â‚¹)', 'Sale price (â‚¹)')} value={newItemForm.price} onChange={e => setNewItemForm(p => ({ ...p, price: e.target.value }))} />
+                <input className="inp-3d" placeholder={tr('आइटम नाम *', 'Item name *')} value={newItemForm.name} onChange={e => setNewItemForm(p => ({ ...p, name: e.target.value }))} />
+                <input className="inp-3d" placeholder={tr('बारकोड', 'Barcode')} value={newItemForm.barcode} onChange={e => setNewItemForm(p => ({ ...p, barcode: e.target.value }))} />
+                <input type="number" className="inp-3d" placeholder={tr('à¤¬à¤¿à¤•à¥à¤°à¥€ दर (â‚¹)', 'Sale price (â‚¹)')} value={newItemForm.price} onChange={e => setNewItemForm(p => ({ ...p, price: e.target.value }))} />
                 <input type="number" className="inp-3d" placeholder={tr('à¤¸à¥à¤Ÿà¥‰à¤• मात्रा', 'Stock qty')} value={newItemForm.stock} onChange={e => setNewItemForm(p => ({ ...p, stock: e.target.value }))} />
               </div>
               <button type="submit" className="btn-3d btn-pri w-full py-2.5">{tr('à¤¸à¥à¤Ÿà¥‰à¤• à¤¸à¥‡à¤µ à¤•à¤°à¥‡à¤‚', 'Save Item')}</button>
@@ -2276,7 +2276,7 @@ const handleSaveShopSettings = async (e) => {
 
         {tab === 'khata' && (
           <div className="card-3d space-y-2 text-xs">
-            <div className="font-extrabold text-sm">{tr('उधारी à¤–ाता', 'Credit Ledger')}</div>
+            <div className="font-extrabold text-sm">{tr('उधारी खाता', 'Credit Ledger')}</div>
             <input className="inp-3d" placeholder={tr('à¤—à¥à¤°à¤¾à¤¹à¤• à¤–à¥‹à¤œà¥‡à¤‚...', 'Search customer...')} value={khataQ} onChange={e => setKhataQ(e.target.value)} />
             {filteredLedger.map(p => (
               <div key={p.key} className="kv-row border-b border-slate-500/10 py-2">
@@ -2287,8 +2287,8 @@ const handleSaveShopSettings = async (e) => {
                 <div className="flex items-center gap-2">
                   <span className="font-extrabold text-rose-600">{inr(p.due)}</span>
                   {p.due > 0 && (
-                    <button type="button" onClick={() => { setSettleModalParty(p); setSettleForm({ amount: String(p.due), mode: 'à¤¨à¤•द' }); }} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">
-                      {tr('à¤œà¤®à¤¾ à¤²à¥‡à¤‚', 'Settle')}
+                    <button type="button" onClick={() => { setSettleModalParty(p); setSettleForm({ amount: String(p.due), mode: 'नकद' }); }} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">
+                      {tr('जमा लें', 'Settle')}
                     </button>
                   )}
                 </div>
@@ -2305,19 +2305,19 @@ const handleSaveShopSettings = async (e) => {
                 <button type="button" onClick={buildLocalizedPdfReport} className="btn-3d btn-pri !py-1 !px-2.5 text-[11px]">PDF</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('à¤¨à¤•à¤¦ à¤œमा', 'Cash In')}</div><div className="font-extrabold text-sm">{inr(cashIn)}</div></div>
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('नकद जमा', 'Cash In')}</div><div className="font-extrabold text-sm">{inr(cashIn)}</div></div>
                 <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">UPI</div><div className="font-extrabold text-sm">{inr(upiIn)}</div></div>
-                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('à¤¨à¤¯à¤¾ à¤‰धार', 'New Credit')}</div><div className="font-extrabold text-sm text-rose-600">{inr(udharOut)}</div></div>
+                <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('नया उधार', 'New Credit')}</div><div className="font-extrabold text-sm text-rose-600">{inr(udharOut)}</div></div>
                 <div className="p-2.5 rounded-xl border border-slate-500/15"><div className="opacity-70">{tr('à¤—à¤²à¥à¤²à¥‡ à¤®à¥‡à¤‚ à¤¨à¤•द', 'Net Cash')}</div><div className="font-extrabold text-sm text-emerald-600">{inr(netCashDrawer)}</div></div>
               </div>
             </div>
 
             <div className="card-3d space-y-1.5">
-              <div className="font-extrabold">{tr('à¤¹à¤¾à¤² à¤•à¥‡ बिल', 'Recent Bills')} ({filteredBills.length})</div>
+              <div className="font-extrabold">{tr('हाल के बिल', 'Recent Bills')} ({filteredBills.length})</div>
               {filteredBills.map(b => (
                 <button key={b.id} type="button" onClick={() => setSelectedBillDetail(b)} className="w-full text-left kv-row border-b border-slate-500/10 py-1.5">
                   <div>
-                    <div className="font-bold">#{b.no} Â· {b.name || 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•'}</div>
+                    <div className="font-bold">#{b.no} · {b.name || 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•'}</div>
                     <div className="text-[11px] opacity-70">{fmtDate(b.date)}</div>
                   </div>
                   <span className="font-extrabold">{inr(b.total)}</span>
@@ -2345,7 +2345,7 @@ const handleSaveShopSettings = async (e) => {
                 <input className="inp-3d" placeholder={tr('à¤¦à¥à¤•à¤¾à¤¨ à¤•ा नाम', 'Shop Name')} value={shopSettingsForm.shopName} onChange={e => setShopSettingsForm(p => ({ ...p, shopName: e.target.value }))} />
               </div>
               <div>
-                <label className="fld-lbl">{tr('à¤®à¥‹à¤¬à¤¾à¤‡à¤² à¤¨à¤‚बर', 'Mobile Number')}</label>
+                <label className="fld-lbl">{tr('मोबाइल नंबर', 'Mobile Number')}</label>
                 <input type="tel" maxLength={10} className="inp-3d" placeholder="98XXXXXXXX" value={shopSettingsForm.shopPhone} onChange={e => setShopSettingsForm(p => ({ ...p, shopPhone: onlyTenDigits(e.target.value) }))} />
               </div>
               <div>
@@ -2371,13 +2371,13 @@ const handleSaveShopSettings = async (e) => {
             </form>
 
             <div className="card-3d space-y-2.5">
-              <div className="font-extrabold text-sm">{tr('à¤­à¤¾à¤·à¤¾ à¤”à¤° à¤¥à¥€म', 'Language & Theme')}</div>
+              <div className="font-extrabold text-sm">{tr('भाषा और थीम', 'Language & Theme')}</div>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setLang('hi')} className={`chip justify-center py-2 ${lang === 'hi' ? 'on' : ''}`}>हिन्द६ (Hindi)</button>
                 <button type="button" onClick={() => setLang('en')} className={`chip justify-center py-2 ${lang === 'en' ? 'on' : ''}`}>English</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setDark(false)} className={`chip justify-center py-2 ${!dark ? 'on' : ''}`}>{tr('à¤²à¤¾à¤‡à¤Ÿ à¤®à¥‹ड', 'Light Mode')}</button>
+                <button type="button" onClick={() => setDark(false)} className={`chip justify-center py-2 ${!dark ? 'on' : ''}`}>{tr('लाइट मोड', 'Light Mode')}</button>
                 <button type="button" onClick={() => setDark(true)} className={`chip justify-center py-2 ${dark ? 'on' : ''}`}>{tr('à¤¡à¤¾à¤°à¥à¤• à¤®à¥‹ड', 'Dark Mode')}</button>
               </div>
             </div>
@@ -2388,7 +2388,7 @@ const handleSaveShopSettings = async (e) => {
                 <button type="button" onClick={handleDownloadJsonBackup} className="btn-3d py-2 text-xs">{tr('à¤¬à¥ˆà¤•à¤…à¤ª à¤²à¥‡à¤‚', 'Backup JSON')}</button>
                 <button type="button" onClick={handleExportPdfReport} className="btn-3d btn-pri py-2 text-xs">{tr('PDF à¤à¤•à¥à¤¸à¤ªà¥‹à¤°à¥à¤Ÿ', 'Export PDF')}</button>
                 <label className="btn-3d py-2 text-xs text-center cursor-pointer">
-                  {tr('à¤°à¤¿à¤¸à¥à¤Ÿà¥‹à¤° / à¤‡à¤®à¥à¤ªà¥‹à¤°à¥à¤Ÿ', 'Restore / Import')}
+                  {tr('à¤°à¤¿à¤¸à¥à¤Ÿà¥‹र / à¤‡à¤®à¥à¤ªà¥‹à¤°à¥à¤Ÿ', 'Restore / Import')}
                   <input type="file" accept=".pdf,.json" onChange={handleImportDataFile} className="hidden" />
                 </label>
               </div>
@@ -2438,16 +2438,16 @@ const handleSaveShopSettings = async (e) => {
           ) : (
             <div className="text-xs opacity-65">QR à¤•à¥‹à¤¡ सेटिंगà¥à¤¸ à¤®à¥‡à¤‚ à¤…à¤ªà¤²à¥‹à¤¡ à¤•à¤¿à¤¯à¤¾ à¤œà¤¾ à¤¸à¤•à¤¤à¤¾ à¤¹à¥ˆ।</div>
           )}
-          <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤ªà¥‚à¤°à¤¾ / à¤¬à¤‚à¤¦ à¤•à¤°à¥‡à¤‚', 'Done / Close')}</button>
+          <button type="button" onClick={() => setUpiPayModalOpen(false)} className="btn-3d btn-pri w-full py-2.5 text-xs">{tr('à¤­à¥à¤—à¤¤à¤¾à¤¨ à¤ªà¥‚रा / à¤¬à¤‚à¤¦ à¤•à¤°à¥‡à¤‚', 'Done / Close')}</button>
         </BottomSheetDrawer>
       )}
 
       {settleModalParty && (
         <BottomSheetDrawer onClose={() => setSettleModalParty(null)} extraClass="space-y-3 text-xs">
           <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'à¤—à¥à¤°à¤¾à¤¹à¤•'}</span><span className="font-bold">{settleModalParty.name || 'à¤—à¥à¤°à¤¾à¤¹à¤•'} ({settleModalParty.phone || 'â€”'})</span></div>
-          <div className="kv-row"><span>{lang === 'en' ? 'Total Due' : 'à¤•à¥à¤² à¤¬à¤¾à¤•à¥€ à¤‰à¤§à¤¾à¤°'}</span><span className="font-extrabold text-rose-700">â‚¹{fmt(settleModalParty.due)}</span></div>
+          <div className="kv-row"><span>{lang === 'en' ? 'Total Due' : 'à¤•à¥à¤² à¤¬à¤¾à¤•à¥€ à¤‰धार'}</span><span className="font-extrabold text-rose-700">â‚¹{fmt(settleModalParty.due)}</span></div>
           <div>
-            <label className="fld-lbl">à¤•à¤¿à¤¤à¤¨à¤¾ à¤…à¤®à¤¾à¤‰à¤‚à¤Ÿ à¤œà¤®à¤¾ à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ? (à¤ªà¥‚à¤°à¤¾ à¤¯à¤¾ à¤†à¤§à¤¾/à¤†à¤‚à¤¶à¤¿à¤•)</label>
+            <label className="fld-lbl">à¤•à¤¿à¤¤à¤¨à¤¾ à¤…à¤®à¤¾à¤‰à¤‚à¤Ÿ à¤œà¤®à¤¾ à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ? (à¤ªà¥‚à¤°à¤¾ à¤¯à¤¾ à¤†धा/à¤†à¤‚à¤¶à¤¿à¤•)</label>
             <div className="flex gap-1.5">
               <input
                 type="number"
@@ -2458,14 +2458,14 @@ const handleSaveShopSettings = async (e) => {
                 value={settleForm.amount}
                 onChange={e => setSettleForm(p => ({ ...p, amount: e.target.value }))}
               />
-              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(Math.round((+settleModalParty.due || 0) / 2)) }))} className="btn-3d !px-2.5 text-[11px]">{tr('à¤†धा', 'Half')}</button>
-              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(+settleModalParty.due || 0) }))} className="btn-3d !px-2.5 text-[11px]">{tr('à¤ªà¥‚रा', 'Full')}</button>
+              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(Math.round((+settleModalParty.due || 0) / 2)) }))} className="btn-3d !px-2.5 text-[11px]">{tr('आधा', 'Half')}</button>
+              <button type="button" onClick={() => setSettleForm(p => ({ ...p, amount: String(+settleModalParty.due || 0) }))} className="btn-3d !px-2.5 text-[11px]">{tr('पूरा', 'Full')}</button>
             </div>
           </div>
           <div>
             <label className="fld-lbl">{tr('à¤ªà¥‡à¤®à¥‡à¤‚à¤Ÿ à¤¤à¤°à¥€à¤•à¤¾ à¤šà¥à¤¨à¥‡à¤‚', 'Select payment mode')}</label>
             <div className="grid grid-cols-2 gap-2">
-              {['à¤¨à¤•द', 'UPI'].map(m => (
+              {['नकद', 'UPI'].map(m => (
                 <button
                   key={m}
                   type="button"
@@ -2495,10 +2495,10 @@ const handleSaveShopSettings = async (e) => {
             <button type="button" onClick={() => setSelectedBillDetail(null)} className="btn-3d !py-1 !px-2.5 text-xs font-extrabold">âœ•</button>
           </div>
           <div className="kv-row"><span>{lang === 'en' ? 'Customer' : 'à¤—à¥à¤°à¤¾à¤¹à¤•'}</span><span className="font-bold">{selectedBillDetail.name || 'à¤¨à¤•à¤¦ à¤—à¥à¤°à¤¾à¤¹à¤•'} ({selectedBillDetail.phone || 'â€”'})</span></div>
-          <div className="kv-row"><span>{tr('à¤ªà¥‡à¤®à¥‡à¤‚à¤Ÿ à¤¤à¤°à¥€à¤•à¤¾', 'Payment Mode')}</span><span className="font-bold">{selectedBillDetail.mode || 'à¤¨à¤•द'}</span></div>
+          <div className="kv-row"><span>{tr('à¤ªà¥‡à¤®à¥‡à¤‚à¤Ÿ à¤¤à¤°à¥€à¤•à¤¾', 'Payment Mode')}</span><span className="font-bold">{selectedBillDetail.mode || 'नकद'}</span></div>
           <div className="kv-row"><span>${isEn ? 'Total Bill' : 'à¤•à¥à¤² बिल'}</span><span className="font-extrabold">â‚¹{fmt(selectedBillDetail.total)}</span></div>
-          <div className="kv-row"><span>${isEn ? 'Paid Amount' : 'à¤œà¤®à¤¾ à¤°à¤¾à¤¶à¤¿'}</span><span className="font-bold text-emerald-700">â‚¹{fmt(selectedBillDetail.paid)}</span></div>
-          <div className="kv-row"><span>${isEn ? 'Pending Due' : 'à¤¬à¤¾à¤•à¥€ à¤‰à¤§à¤¾à¤°'}</span><span className="font-extrabold text-rose-700">â‚¹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
+          <div className="kv-row"><span>${isEn ? 'Paid Amount' : 'à¤œमा राशि'}</span><span className="font-bold text-emerald-700">â‚¹{fmt(selectedBillDetail.paid)}</span></div>
+          <div className="kv-row"><span>${isEn ? 'Pending Due' : 'à¤¬à¤¾à¤•à¥€ à¤‰धार'}</span><span className="font-extrabold text-rose-700">â‚¹{fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))}</span></div>
           <div className="border-t border-slate-500/15 pt-2 space-y-1">
             <div className="font-extrabold">à¤†à¤‡à¤Ÿम्स</div>
             {(selectedBillDetail.lines || []).map((ln, idx) => (
@@ -2513,15 +2513,15 @@ const handleSaveShopSettings = async (e) => {
               <div className="font-extrabold text-emerald-800">उधारी à¤šà¥à¤•ता विवरण</div>
               {selectedBillDetail.settlements.map((st, idx) => (
                 <div key={idx} className="text-[11px] opacity-85">
-                  â€¢ बिल #{selectedBillDetail.no ?? ''} à¤®à¥‡à¤‚ {new Date(st.date || Date.now()).toLocaleString('en-IN')} à¤•à¥‹ {st.mode || 'à¤¨à¤•à¤¦'} à¤¸à¥‡ â‚¹{fmt(st.amount)} à¤œà¤®à¤¾ à¤¹à¥à¤†{typeof st.remainingDue === 'number' ? ` (à¤¤à¤¬ à¤¶à¥‡à¤· à¤¬à¤•à¤¾à¤¯à¤¾: â‚¹${fmt(st.remainingDue)})` : ''}à¥¤
+                  â€¢ बिल #{selectedBillDetail.no ?? ''} à¤®à¥‡à¤‚ {new Date(st.date || Date.now()).toLocaleString('en-IN')} à¤•à¥‹ {st.mode || 'नकद'} à¤¸à¥‡ â‚¹{fmt(st.amount)} à¤œà¤®à¤¾ à¤¹à¥à¤†{typeof st.remainingDue === 'number' ? ` (à¤¤à¤¬ à¤¶à¥‡à¤· à¤¬à¤•à¤¾à¤¯à¤¾: â‚¹${fmt(st.remainingDue)})` : ''}।
                 </div>
               ))}
             </div>
           )}
           <div className="border-t border-slate-500/15 pt-2 text-[11px] font-bold">
             {Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)) === 0
-              ? 'à¤¸à¥à¤¥à¤¿à¤¤à¤¿: à¤ªà¥‚à¤°à¤¾ à¤­à¥à¤—à¤¤à¤¾à¤¨ / à¤šà¥à¤•à¤¤à¤¾ à¤¹à¥‹ à¤šà¥à¤•à¤¾ à¤¹à¥ˆ।'
-              : `à¤¸à¥à¤¥à¤¿à¤¤à¤¿: à¤…à¤­à¥€ â‚¹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} à¤‰à¤§à¤¾à¤° à¤¬à¤¾à¤•à¥€ à¤¹à¥ˆ।`}
+              ? 'स्थिति: à¤ªà¥‚à¤°à¤¾ à¤­à¥à¤—à¤¤à¤¾à¤¨ / à¤šà¥à¤•à¤¤à¤¾ à¤¹à¥‹ à¤šà¥à¤•à¤¾ à¤¹à¥ˆ।'
+              : `स्थिति: à¤…à¤­à¥€ â‚¹${fmt(Math.max(0, (+selectedBillDetail.total || 0) - (+selectedBillDetail.paid || 0)))} à¤‰à¤§à¤¾à¤° à¤¬à¤¾à¤•à¥€ à¤¹à¥ˆ।`}
           </div>
         </BottomSheetDrawer>
       )}
