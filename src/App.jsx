@@ -2748,12 +2748,48 @@ const obs = new MutationObserver(() => {
 // === MERI DUKAAN AUTH & SYNC LOOP GUARD END ===
 
 // === MERI DUKAAN TOAST CSS START ===
-if (typeof document !== 'undefined' && !document.getElementById('md-toast-3d-style')) {
-  const st = document.createElement('style');
-  st.id = 'md-toast-3d-style';
+if (typeof document !== 'undefined') {
+  let st = document.getElementById('md-toast-3d-style');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'md-toast-3d-style';
+    document.head.appendChild(st);
+  }
   st.textContent = `
-    `;
-  document.head.appendChild(st);
+    .md-toast-3d,
+    #toast.md-toast-3d {
+      position: fixed !important;
+      left: 50% !important;
+      bottom: 72px !important;
+      top: auto !important;
+      transform: translateX(-50%) !important;
+      width: fit-content !important;
+      max-width: min(92vw, 420px) !important;
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 8px 16px !important;
+      border-radius: 999px !important;
+      background: #1e293b !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.45) !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      line-height: 1.35 !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      z-index: 2000 !important;
+      pointer-events: none !important;
+      transition: opacity 0.25s ease, transform 0.25s ease !important;
+    }
+    .md-toast-3d.is-hiding,
+    #toast.md-toast-3d.is-hiding {
+      opacity: 0 !important;
+      transform: translateX(-50%) translateY(8px) !important;
+    }
+  `;
 }
 // === MERI DUKAAN TOAST CSS END ===
 
