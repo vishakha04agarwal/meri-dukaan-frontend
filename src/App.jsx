@@ -81,7 +81,7 @@ const normPhone = p => String(p || '').replace(/\D/g, '').slice(-10);
 const isValidPhone = p => /^[6-9]\d{9}$/.test(normPhone(p));
 const inr = n => '\u20b9' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN');
 const fmt = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN');
-const fmtDate = ts => new Date(ts).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtDate = ts => new Date(ts).toLocaleString('en-IN', { day: '2-digit', month: 'पिछला महीना', hour: '2-digit', minute: '2-digit' });
 
 function getTodayKey() {
   const d = new Date();
@@ -139,10 +139,10 @@ function isValidTenDigitPhone(val) {
 
 function validateStrongPassword(pw) {
   const s = String(pw ?? '');
-  if (s.length < 8) return 'पासवर्ड à¤•म à¤¸à¥‡ à¤•म 8 à¤…à¤•्षर à¤•ा à¤¹à¥‹ना à¤šाहिए';
-  if (!/[a-z]/.test(s)) return 'पासवर्ड à¤®à¥‡à¤‚ à¤•म à¤¸à¥‡ à¤•म 1 à¤›à¥‹à¤Ÿा à¤…à¤•्षर (a-z) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
-  if (!/[A-Z]/.test(s)) return 'पासवर्ड à¤®à¥‡à¤‚ à¤•म à¤¸à¥‡ à¤•म 1 बड़ा à¤…à¤•्षर (A-Z) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
-  if (!/[0-9]/.test(s)) return 'पासवर्ड à¤®à¥‡à¤‚ à¤•म à¤¸à¥‡ à¤•म 1 à¤…à¤‚à¤• (0-9) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
+  if (s.length < 8) return 'पासवर्ड कम से कम 8 अक्षर का होना चाहिए';
+  if (!/[a-z]/.test(s)) return 'पासवर्ड में कम से कम 1 छोटा अक्षर (a-z) ज़रूरी है';
+  if (!/[A-Z]/.test(s)) return 'पासवर्ड में कम से कम 1 बड़ा अक्षर (A-Z) ज़रूरी है';
+  if (!/[0-9]/.test(s)) return 'पासवर्ड में कम से कम 1 अंक (0-9) ज़रूरी है';
   if (!/[^A-Za-z0-9]/.test(s)) return 'पासवर्ड à¤®à¥‡à¤‚ à¤•म à¤¸à¥‡ à¤•म 1 à¤¸à¥à¤ªà¥‡शल à¤•à¥ˆà¤°à¥‡à¤•à¥à¤Ÿर (!@#$) à¤œà¤¼à¤°à¥‚à¤°à¥€ à¤¹à¥ˆ';
   return '';
 }
@@ -150,10 +150,10 @@ function validateStrongPassword(pw) {
 
 function formatBillWhatsAppMessage(bill, shopInfo) {
   if (!bill) return '';
-  const shopName = shopInfo?.shopName || 'à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•ान';
+  const shopName = shopInfo?.shopName || 'मेरी दुकान';
   const shopPhone = shopInfo?.shopPhone || '';
   const dt = new Date(bill.date || Date.now());
-  const dateStr = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const dateStr = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'पिछला महीना', year: 'numeric' });
   const timeStr = dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   const totalVal = +bill.total || 0;
   const paidVal = +bill.paid || 0;
@@ -170,22 +170,22 @@ function formatBillWhatsAppMessage(bill, shopInfo) {
   });
 
   const parts = [
-    `*__${shopName}__* `.replace('__', ''),
-    shopPhone ? `à¤«à¤¼à¥‹न: ${shopPhone}` : '',
-    `------------------------`,
-    `*बिल à¤¨à¤‚बर:* #${bill.no ?? ''}`,
-    `*तारीख€à¤– व समय:* ${dateStr} | ${timeStr}`,
-    bill.name ? `*à¤—ग्राहक•:* ${bill.name}${bill.phone ? ` (${bill.phone})` : ''}` : '',
-    `------------------------`,
-    `*à¤–à¤°à¥€à¤¦à¥‡ à¤—ए à¤†à¤‡à¤Ÿम:*`,
-    linesArr.length ? linesArr.join('\n') : 'à¤†à¤‡à¤Ÿम विवरण à¤‰पलब्ध à¤¨à¤¹à¥€à¤‚',
-    `------------------------`,
-    `à¤‰प-à¤•ुल: ₹${fmt(subVal)}`,
-    discVal > 0 ? `à¤¡à¤¿à¤¸à¥à¤•à¤¾à¤‰à¤‚à¤Ÿ: -₹${fmt(discVal)}` : '',
-    `*à¤•ुल बिल: ₹${fmt(totalVal)}*`,
-    `*à¤­à¥à¤—तान माध्यम:* ${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}`,
+    `*${shopName}*`,
+    shopPhone ? `फ़ोन: ${shopPhone}` : '',
+    '------------------------',
+    `*बिल नंबर:* #${bill.no ?? ''}`,
+    `*तारीख व समय:* ${dateStr} | ${timeStr}`,
+    bill.name ? `*ग्राहक:* ${bill.name}${bill.phone ? ` (${bill.phone})` : ''}` : '',
+    '------------------------',
+    '*खरीदे गए आइटम:*',
+    linesArr.length ? linesArr.join('\n') : 'आइटम विवरण उपलब्ध नहीं',
+    '------------------------',
+    `उप-कुल: ₹${fmt(subVal)}`,
+    discVal > 0 ? `डिस्काउंट: -₹${fmt(discVal)}` : '',
+    `*कुल बिल: ₹${fmt(totalVal)}*`,
+    `*भुगतान माध्यम:* ${bill.mode || (dueVal > 0 ? 'उधार' : 'नकद')}`,
     `*जमा राशि (Paid):* ₹${fmt(paidVal)}`,
-    `*à¤¬à¤¾à¤•à¥€ उधार (Due):* ₹${fmt(dueVal)}`
+    `*बाकी उधार (Due):* ₹${fmt(dueVal)}`
   ].filter(Boolean);
 
   return parts.join('\n');
@@ -1665,10 +1665,10 @@ const handleSaveShopSettings = async (e) => {
     const shopTitle = shopSettingsForm.shopName || activeUser.shopName || 'à¤®à¥‡à¤°à¥€ à¤¦à¥à¤•ान';
     const shopPh = displayShopPhone || '';
     const filterLabelMap = {
-      today: 'à¤†à¤œ (Today)',
-      yesterday: 'à¤•ल (Yesterday)',
-      '7d': 'à¤ªà¤¿à¤›à¤²à¥‡ 7 दिन',
-      month: 'à¤ªà¤¿à¤›ला à¤®à¤¹à¥€ना',
+      today: 'आज (Today)',
+      yesterday: 'कल (Yesterday)',
+      '7d': 'पिछले 7 दिन',
+      month: 'पिछला महीना',
       custom: `à¤•à¤¸à¥à¤Ÿम (${customDates.from || ''} à¤¸à¥‡ ${customDates.to || ''})`
     };
     const rangeText = filterLabelMap[dateFilter] || dateFilter;
