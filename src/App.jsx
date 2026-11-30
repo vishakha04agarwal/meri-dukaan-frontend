@@ -837,6 +837,8 @@ function App() {
   const [selectedKhata, setSelectedKhata] = useState(null);
   const [inviteForm, setInviteForm] = useState({ name: '', phone: '', perm: { ...DEFAULT_PERM } });
   const [generatedInviteCode, setGeneratedInviteCode] = useState('');
+  const [generatedInviteMeta, setGeneratedInviteMeta] = useState(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const [shopSettingsForm, setShopSettingsForm] = useState({
     shopName: '',
     shopPhone: '',
@@ -1020,6 +1022,73 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
     }
   };
 
+  useEffect(() => {
+    if (!generatedInviteMeta?.expiresAt) return;
+    const t = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [generatedInviteMeta?.expiresAt]);
+
+  
+  const buildStaffInviteLink = (invCode) => {
+    const clean = String(invCode || '').trim();
+    if (!clean) return '';
+    try {
+      const base = window.location.origin + window.location.pathname;
+      return `${base}?invite=${encodeURIComponent(clean)}`;
+    } catch {
+      return clean;
+    }
+  };
+
+  const getInviteRemainingMs = (meta) => {
+    if (!meta) return 0;
+    const exp = Number(meta.expiresAt) || ((Number(meta.createdAt) || Date.now()) + 30 * 60 * 1000);
+    return Math.max(0, exp - nowTick);
+  };
+
+  const formatRemainingMinSec = (ms) => {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const handleCopyInviteLink = async (invCode) => {
+    const link = buildStaffInviteLink(invCode);
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast(tr('स्टाफ इनवाइट लिंक कॉपी हो गया', 'Invite link copied'));
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(tr('स्टाफ इनवाइट लिंक कॉपी हो गया', 'Invite link copied'));
+    }
+  };
+
+  const handleShareInviteWhatsApp = (invCode, staffName, staffPhone) => {
+    const link = buildStaffInviteLink(invCode);
+    if (!link) return;
+    const shopNm = shopSettingsForm.shopName || activeUser.shopName || 'मेरी दुकान';
+    const msg = [
+      `*${shopNm}* — स्टाफ ज्वाइन इनवाइट`,
+      staffName ? `नाम: ${staffName}` : '',
+      staffPhone ? `मोबाइल: ${staffPhone}` : '',
+      `इनवाइट कोड: *${invCode}*`,
+      `लिंक: ${link}`,
+      `(यह लिंक 30 मिनट तक मान्य है)`
+    ].filter(Boolean).join('\n');
+    const cleanMob = normPhone(staffPhone);
+    const waUrl = cleanMob
+      ? `https://wa.me/91${cleanMob}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
   const handleCreateInvite = async (e) => {
     e.preventDefault();
     if (inviteForm.name.trim().length < 2) return showToast('Enter staff name');
@@ -1032,9 +1101,19 @@ const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u09
       });
       const data = await res.json();
       if (!res.ok) return showToast(data.error || 'Invite failed');
+      const createdAt = Number(data.createdAt) || Date.now();
+      const expiresAt = Number(data.expiresAt) || (createdAt + 30 * 60 * 1000);
       setGeneratedInviteCode(data.inviteCode);
+      setGeneratedInviteMeta({
+        code: data.inviteCode,
+        name: inviteForm.name.trim(),
+        phone: normPhone(inviteForm.phone),
+        permissions: { ...inviteForm.perm },
+        createdAt,
+        expiresAt
+      });
       await syncFromServer(true);
-      showToast('Invite created');
+      showToast(tr('स्टाफ इनवाइट (30 मिनट) तैयार है', '30-min staff invite created'));
     } catch {
       showToast('Invite error');
     }
