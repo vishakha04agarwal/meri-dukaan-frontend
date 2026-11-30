@@ -2384,3 +2384,86 @@ if (typeof document !== 'undefined' && !document.getElementById('md-toast-3d-sty
   document.head.appendChild(st);
 }
 // === MERI DUKAAN TOAST CSS END ===
+
+
+/* === MOCKUP FEATURE SYNC ADDONS (RETURN/EXCHANGE, HOLD, CHANGE CALC, PURCHASE DETAIL, PDF) === */
+const MD_RET_KEY = 'meridukaan_returns_v1';
+const MD_HELD_KEY = 'meridukaan_held_v1';
+
+function mdReadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function mdWriteJson(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {}
+}
+
+function mdDownloadElementPdf(elementId, filename = 'meri-dukaan-slip.pdf') {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) {
+    window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then((canvas) => {
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth() - 16;
+      const pageH = pdf.internal.pageSize.getHeight() - 16;
+      const ratio = canvas.height / canvas.width;
+      let w = pageW;
+      let h = w * ratio;
+      if (h > pageH) { h = pageH; w = h / ratio; }
+      pdf.addImage(imgData, 'PNG', 8, 8, w, h);
+      pdf.save(filename);
+    }).catch(() => window.print());
+  } else {
+    window.print();
+  }
+}
+
+function mdProcessReturnExchange({ origBill, itemsList, retQtys, reason, exchangeItems, onStockRestore, onStockDeduct, onSaveSlip }) {
+  if (!origBill) throw new Error('Original bill not selected');
+  let retCredit = 0;
+  const returnedLines = [];
+  (origBill.lines || origBill.items || []).forEach((line, idx) => {
+    const qRet = Math.min(Math.max(0, Number(retQtys[idx] || 0)), Number(line.qty || 0));
+    if (qRet > 0) {
+      const unitPrice = Number(line.price || 0);
+      retCredit += qRet * unitPrice;
+      returnedLines.push({ ...line, qty: qRet, lineTotal: qRet * unitPrice });
+      if (typeof onStockRestore === 'function') onStockRestore(line, qRet);
+    }
+  });
+  let exTotal = 0;
+  const exLines = (exchangeItems || []).map((ex) => {
+    const q = Math.max(1, Number(ex.qty || 1));
+    const p = Number(ex.price || 0);
+    exTotal += q * p;
+    if (typeof onStockDeduct === 'function') onStockDeduct(ex, q);
+    return { ...ex, qty: q, lineTotal: q * p };
+  });
+  const netDiff = exTotal - retCredit; // < 0 means refund to customer; > 0 means collect from customer
+  const slip = {
+    id: 'RET-' + Date.now().toString(36).toUpperCase(),
+    origBillNo: origBill.no || origBill.billNo || origBill.id,
+    createdAt: Date.now(),
+    reason: reason || 'Return / Exchange',
+    returnedLines,
+    exchangeLines: exLines,
+    retCredit,
+    exTotal,
+    netDiff
+  };
+  const prev = mdReadJson(MD_RET_KEY, []);
+  mdWriteJson(MD_RET_KEY, [slip, ...prev]);
+  if (typeof onSaveSlip === 'function') onSaveSlip(slip);
+  return slip;
+}
