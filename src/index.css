@@ -615,3 +615,85 @@ html.dark .text-gray-900, body.dark .text-gray-900, [data-theme="dark"] .text-gr
 html.dark .border-slate-200, body.dark .border-slate-200, [data-theme="dark"] .border-slate-200 {
   border-color: #334155 !important;
 }
+
+/* === MERI DUKAAN DARK MODE SURFACE FIX START === */
+html.dark,
+body.dark,
+html[data-theme="dark"],
+body[data-theme="dark"] {
+  background-color: #090f1d !important;
+  color: #f1f5f9 !important;
+  color-scheme: dark;
+}
+
+html.dark #app-shell,
+body.dark #app-shell,
+html[data-theme="dark"] #app-shell,
+body[data-theme="dark"] #app-shell {
+  background-color: #090f1d !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .card-3d,
+body.dark .card-3d,
+html[data-theme="dark"] .card-3d,
+body[data-theme="dark"] .card-3d,
+html.dark .bottom-drawer,
+body.dark .bottom-drawer,
+html[data-theme="dark"] .bottom-drawer,
+body[data-theme="dark"] .bottom-drawer {
+  background-color: #111827 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+html.dark .pos-header,
+body.dark .pos-header,
+html[data-theme="dark"] .pos-header,
+body[data-theme="dark"] .pos-header,
+html.dark nav,
+body.dark nav,
+html[data-theme="dark"] nav,
+body[data-theme="dark"] nav {
+  background-color: rgba(15, 23, 42, 0.95) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+html.dark .inp-3d,
+body.dark .inp-3d,
+html[data-theme="dark"] .inp-3d,
+body[data-theme="dark"] .inp-3d,
+html.dark select,
+body.dark select,
+html[data-theme="dark"] select,
+body[data-theme="dark"] select {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+html.dark .inp-3d::placeholder,
+body.dark .inp-3d::placeholder,
+html[data-theme="dark"] .inp-3d::placeholder,
+body[data-theme="dark"] .inp-3d::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.dark .btn-3d:not(.btn-pri),
+body.dark .btn-3d:not(.btn-pri),
+html[data-theme="dark"] .btn-3d:not(.btn-pri),
+body[data-theme="dark"] .btn-3d:not(.btn-pri),
+html.dark .chip:not(.on),
+body.dark .chip:not(.on),
+html[data-theme="dark"] .chip:not(.on),
+body[data-theme="dark"] .chip:not(.on),
+html.dark .hd-btn,
+body.dark .hd-btn,
+html[data-theme="dark"] .hd-btn,
+body[data-theme="dark"] .hd-btn {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+/* === MERI DUKAAN DARK MODE SURFACE FIX END ===

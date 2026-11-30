@@ -687,19 +687,27 @@ function App() {
       return false;
     }
   });
-  const setDark = (nextDark) => {
-    const val = typeof nextDark === 'function' ? nextDark(dark) : nextDark;
-    const isDark = Boolean(val);
-    setDarkState(isDark);
+  const syncDarkDom = (isDark) => {
     try {
-      localStorage.setItem('md_app_dark_v1', isDark ? 'true' : 'false');
-      localStorage.setItem('darkMode', isDark ? 'true' : 'false');
       document.documentElement.classList.toggle('dark', isDark);
       document.body.classList.toggle('dark', isDark);
       document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
       document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      document.body.style.backgroundColor = isDark ? '#0b1120' : '#f8fafc';
-      document.body.style.color = isDark ? '#f8fafc' : '#0f172a';
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.body.style.backgroundColor = isDark ? '#090f1d' : '#f8fafc';
+      document.body.style.color = isDark ? '#f1f5f9' : '#0f172a';
+    } catch {}
+  };
+
+  const setDark = (nextDark) => {
+    const val = typeof nextDark === 'function' ? nextDark(dark) : nextDark;
+    const isDark = Boolean(val);
+    setDarkState(isDark);
+    syncDarkDom(isDark);
+    try {
+      localStorage.setItem('md_app_dark_v1', isDark ? 'true' : 'false');
+      localStorage.setItem('darkMode', isDark ? 'true' : 'false');
+      saveLanguagePreference;
     } catch {}
   };
   const [lang, setLangState] = useState(() => {
@@ -778,8 +786,11 @@ function App() {
   const [payMode, setPayMode] = useState(() => readSavedCartDraft()?.payMode || '\u0928\u0915\u0926');
 
   useEffect(() => {
-    applyDarkModePreference(getSavedDarkMode(false));
-  }, []);
+    syncDarkDom(Boolean(dark));
+    try {
+      applyDarkModePreference(Boolean(dark));
+    } catch {}
+  }, [dark]);
 
   useEffect(() => {
     try {
