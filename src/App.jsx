@@ -646,13 +646,6 @@ function safeChild(v) {
   return String(v);
 }
 
-// === MERI DUKAAN 7818926831 SEED HELPER START ===
-const SEED_DATA_7818926831 = {"accountPhone":"7818926831","seq":5,"retSeq":2,"items":[{"id":"itm-7818-01","name":"आशीर्वाद आटा (Aashirvaad Atta)","barcode":"8901725101011","price":52,"cost":44,"stock":0,"low":5,"variants":[{"id":"var-atta-1kg","label":"1 kg","price":52,"cost":44,"stock":24,"barcode":"8901725101011"},{"id":"var-atta-5kg","label":"5 kg","price":245,"cost":210,"stock":12,"barcode":"8901725101059"}]},{"id":"itm-7818-02","name":"टाटा टी प्रीमियम (Tata Tea Premium)","barcode":"8901052002014","price":65,"cost":54,"stock":0,"low":6,"variants":[{"id":"var-tea-250g","label":"250 g","price":65,"cost":54,"stock":18,"barcode":"8901052002014"},{"id":"var-tea-500g","label":"500 g","price":128,"cost":108,"stock":10,"barcode":"8901052002052"}]},{"id":"itm-7818-03","name":"मैगी नूडल्स 70g (Maggi Masala)","barcode":"8901058851214","price":14,"cost":11,"stock":48,"low":12,"variants":[]},{"id":"itm-7818-04","name":"फॉर्च्यून कच्ची घानी सरसों तेल 1L","barcode":"8906007281018","price":158,"cost":138,"stock":16,"low":5,"variants":[]},{"id":"itm-7818-05","name":"अमूल ताज़ा दूध 500ml","barcode":"8901262010012","price":27,"cost":24,"stock":30,"low":8,"variants":[]},{"id":"itm-7818-06","name":"सर्फ एक्सेल इज़ी वॉश 1kg","barcode":"8901030711011","price":125,"cost":104,"stock":14,"low":5,"variants":[]},{"id":"itm-7818-07","name":"कोलगेट स्ट्रॉन्ग टीथ 200g","barcode":"8901314011015","price":98,"cost":78,"stock":4,"low":6,"variants":[]},{"id":"itm-7818-08","name":"पार्ले-जी बिस्कुट पैक","barcode":"8901719110110","price":10,"cost":8,"stock":60,"low":15,"variants":[]},{"id":"itm-7818-09","name":"कुरकुरे मसाला मंच","barcode":"8901491101016","price":20,"cost":16,"stock":35,"low":10,"variants":[]},{"id":"itm-7818-10","name":"हल्दीराम आलू भुजिया 200g","barcode":"8904004401019","price":55,"cost":43,"stock":3,"low":5,"variants":[]},{"id":"itm-7818-11","name":"डेटॉल हैंडवॉश रिफिल 750ml","barcode":"8901396112013","price":110,"cost":88,"stock":9,"low":4,"variants":[]},{"id":"itm-7818-12","name":"इंडिया गेट बासमती चावल 1kg","barcode":"8902448001017","price":115,"cost":92,"stock":20,"low":6,"variants":[]}],"bills":[{"id":"bill-7818-01","no":1,"date":1796036723281,"lines":[{"key":"itm-7818-01__var-atta-1kg","id":"itm-7818-01","varId":"var-atta-1kg","name":"आशीर्वाद आटा (Aashirvaad Atta)","varLabel":"1 kg","qty":2,"price":52,"cost":44},{"key":"itm-7818-03__base","id":"itm-7818-03","varId":null,"name":"मैगी नूडल्स 70g (Maggi Masala)","varLabel":"","qty":3,"price":14,"cost":11}],"sub":146,"disc":0,"total":146,"paid":146,"name":"राहुल शर्मा","phone":"9811122233","mode":"नकद","by":"मालिक"},{"id":"bill-7818-02","no":2,"date":1796029523281,"lines":[{"key":"itm-7818-04__base","id":"itm-7818-04","varId":null,"name":"फॉर्च्यून कच्ची घानी सरसों तेल 1L","varLabel":"","qty":1,"price":158,"cost":138},{"key":"itm-7818-02__var-tea-250g","id":"itm-7818-02","varId":"var-tea-250g","name":"टाटा टी प्रीमियम (Tata Tea Premium)","varLabel":"250 g","qty":1,"price":65,"cost":54}],"sub":223,"disc":8,"total":215,"paid":215,"name":"अनीता वर्मा","phone":"9822233344","mode":"UPI","by":"मालिक"},{"id":"bill-7818-03","no":3,"date":1795957523281,"lines":[{"key":"itm-7818-06__base","id":"itm-7818-06","varId":null,"name":"सर्फ एक्सेल इज़ी वॉश 1kg","varLabel":"","qty":2,"price":125,"cost":104},{"key":"itm-7818-12__base","id":"itm-7818-12","varId":null,"name":"इंडिया गेट बासमती चावल 1kg","varLabel":"","qty":2,"price":115,"cost":92}],"sub":480,"disc":0,"total":480,"paid":200,"name":"सुरेश यादव","phone":"9833344455","mode":"नकद","by":"मालिक"},{"id":"bill-7818-04","no":4,"date":1795871123281,"lines":[{"key":"itm-7818-11__base","id":"itm-7818-11","varId":null,"name":"डेटॉल हैंडवॉश रिफिल 750ml","varLabel":"","qty":2,"price":110,"cost":88},{"key":"itm-7818-10__base","id":"itm-7818-10","varId":null,"name":"हल्दीराम आलू भुजिया 200g","varLabel":"","qty":2,"price":55,"cost":43}],"sub":330,"disc":0,"total":330,"paid":0,"name":"कविता जोशी","phone":"9844455566","mode":"उधार","by":"मालिक"}],"returns":[{"id":"ret-7818-01","no":"RET-1","origBillNo":1,"date":1796038523281,"name":"राहुल शर्मा","phone":"9811122233","reason":"साइज / पैक बदलना","returnedLines":[{"key":"itm-7818-03__base","id":"itm-7818-03","varId":null,"name":"मैगी नूडल्स 70g (Maggi Masala)","varLabel":"","qty":1,"price":14,"cost":11}],"exchangeLines":[],"retCredit":14,"exTotal":0,"netDiff":-14}],"buys":[{"id":"buy-7818-01","item":"itm-7818-01","name":"आशीर्वाद आटा (Aashirvaad Atta)","varLabel":"1 kg","qty":20,"cost":44,"sup":"गंगा ट्रेडिंग कंपनी","contactName":"मनोज गुप्ता","contactPhone":"9711100011","date":1795784723281},{"id":"buy-7818-02","item":"itm-7818-04","name":"फॉर्च्यून कच्ची घानी सरसों तेल 1L","varLabel":"","qty":15,"cost":138,"sup":"अन्नपूर्णा डिस्ट्रीब्यूटर्स","contactName":"संजय पटेल","contactPhone":"9722200022","date":1795871123281},{"id":"buy-7818-03","item":"itm-7818-07","name":"कोलगेट स्ट्रॉन्ग टीथ 200g","varLabel":"","qty":10,"cost":78,"sup":"सूर्या एफएमसीजी सप्लायर्स","contactName":"दीपक मेहता","contactPhone":"9733300033","date":1795957523281}],"pays":[{"id":"pay-7818-01","key":"9833344455","phone":"9833344455","amount":50,"mode":"नकद","date":1796000723281}],"held":[{"id":"held-7818-01","time":1796042123281,"lines":[{"key":"itm-7818-05__base","id":"itm-7818-05","varId":null,"name":"अमूल ताज़ा दूध 500ml","varLabel":"","qty":2,"price":27,"cost":24},{"key":"itm-7818-08__base","id":"itm-7818-08","varId":null,"name":"पार्ले-जी बिस्कुट पैक","varLabel":"","qty":4,"price":10,"cost":8}],"cu":{"n":"विकास सिंह","p":"9855566677"},"dc":{"t":"₹","v":0},"total":94}],"staff":[{"id":"stf-7818-01","name":"रोहित कुमार","phone":"9866677788","active":true,"permissions":{"sell":true,"viewStock":true,"editStock":false,"buy":false,"viewKhata":true,"addUdhar":true,"collect":false,"sendKhata":true,"disc":false,"report":false}}]};
-if (typeof window !== 'undefined') {
-  window.__SEED_DATA_7818926831__ = SEED_DATA_7818926831;
-}
-// === MERI DUKAAN 7818926831 SEED HELPER END ===
-
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [session, setSession] = useState(() => {
@@ -1974,28 +1967,6 @@ const handleSaveShopSettings = async (e) => {
       window.removeEventListener('offline', handleOffline);
     };
   }, [token, lang]);
-
-  const handleLoadSeed7818926831 = () => {
-    const nextStore = {
-      ...makeEmptyData(),
-      items: SEED_DATA_7818926831.items.map(x => ({ ...x, variants: Array.isArray(x.variants) ? x.variants.map(v => ({ ...v })) : [] })),
-      bills: SEED_DATA_7818926831.bills.map(b => ({ ...b, lines: Array.isArray(b.lines) ? b.lines.map(l => ({ ...l })) : [] })),
-      returns: SEED_DATA_7818926831.returns.map(r => ({ ...r })),
-      buys: SEED_DATA_7818926831.buys.map(u => ({ ...u })),
-      pays: SEED_DATA_7818926831.pays.map(p => ({ ...p })),
-      held: SEED_DATA_7818926831.held.map(h => ({ ...h, lines: Array.isArray(h.lines) ? h.lines.map(l => ({ ...l })) : [] })),
-      staff: SEED_DATA_7818926831.staff.map(st => ({ ...st, permissions: { ...(st.permissions || {}) } })),
-      seq: SEED_DATA_7818926831.seq || 5,
-      retSeq: SEED_DATA_7818926831.retSeq || 2
-    };
-    setStore(nextStore);
-    setHeldBills(nextStore.held);
-    try {
-      localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(nextStore));
-      localStorage.setItem(MD_HELD_KEY, JSON.stringify(nextStore.held));
-    } catch {}
-    showToast(tr('7818926831 का 12+ आइटम सीड डेटा लोड हो गया', 'Loaded full seed data (12+ items) for 7818926831'));
-  };
 
   const handleLogout = () => {
     setToken('');
