@@ -1661,7 +1661,7 @@ const handleSaveShopSettings = async (e) => {
     <div class="box"><div class="lbl">${isEn ? 'UPI Collected Today' : 'à¤†à¤œ UPI मिला'}</div><div class="val">${inr(upiIn)}</div></div>
     <div class="box"><div class="lbl">${isEn ? 'New Udhar Today' : 'à¤†à¤œ नया उधार'}</div><div class="val">${inr(udharOut)}</div></div>
     <div class="box"><div class="lbl">${isEn ? 'Return Refund Today' : 'à¤†à¤œ à¤°à¤¿à¤Ÿà¤°à¥à¤¨ à¤°à¤¿à¤«à¤‚ड'}</div><div class="val">- ${inr(refundToday)}</div></div>
-    <div class="box"><div class="lbl">${isEn ? 'Net Cash in Drawer' : 'à¤—à¤²à¥à¤²à¥‡ à¤®à¥‡à¤‚ à¤¶à¥à¤¦à¥à¤§ नकद'}</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
+    <div class="box"><div class="lbl">${isEn ? 'Net Cash in Drawer' : 'à¤—à¤²à¥à¤²à¥‡ à¤®à¥‡à¤‚ शुद्ध (&'}</div><div class="val" style="color:#047857;">${inr(netCashDrawer)}</div></div>
   </div>
 
   <h3>बिल विवरण (${filteredBills.length})</h3>
@@ -2278,7 +2278,7 @@ const handleSaveShopSettings = async (e) => {
         {tab === 'stock' && (
           <div className="space-y-3">
             <form onSubmit={handleAddStockItem} className="card-3d space-y-2 text-xs">
-              <div className="font-extrabold text-sm">{tr('à¤¨à¤¯à¤¾ à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿà¤® जोड़ें', 'Add Stock Item')}</div>
+              <div className="font-extrabold text-sm">{tr('à¤¨à¤¯à¤¾ à¤¸à¥à¤Ÿà¥‰à¤• à¤†à¤‡à¤Ÿम K!<G', 'Add Stock Item')}</div>
               <div className="grid grid-cols-2 gap-2">
                 <input className="inp-3d" placeholder={tr('आइटम नाम *', 'Item name *')} value={newItemForm.name} onChange={e => setNewItemForm(p => ({ ...p, name: e.target.value }))} />
                 <input className="inp-3d" placeholder={tr('बारकोड', 'Barcode')} value={newItemForm.barcode} onChange={e => setNewItemForm(p => ({ ...p, barcode: e.target.value }))} />
