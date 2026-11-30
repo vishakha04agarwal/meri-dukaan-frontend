@@ -715,72 +715,70 @@ export default function App() {
     }, safeDuration);
   };
 
-  const effectSigRef_1 = useRef('');
-  useEffect(() => {
+useEffect(() => {
     const __sig = [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl].map(v => { try { return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v); } catch (_) { return String(v); } }).join('|');
-    if (effectSigRef_1.current === __sig) return;
-    effectSigRef_1.current = __sig;
-    const src = session || activeUser || {};
-    const nextShopName = src.shopName || src.shop_name || '';
-    const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
-    const nextUpiId = src.upiId || src.upi_id || '';
-    const nextQr = src.qrDataUrl || '';
+if (effectSigRef_1.current === __sig) return;
+effectSigRef_1.current = __sig;
+const src = session || activeUser || {};
+const nextShopName = src.shopName || src.shop_name || '';
+const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
+const nextUpiId = src.upiId || src.upi_id || '';
+const nextQr = src.qrDataUrl || '';
 
-    setShopSettingsForm(prev => {
-      const mergedName = prev.shopName || nextShopName;
-      const mergedPhone = prev.shopPhone || nextShopPhone;
-      const mergedUpi = prev.upiId || nextUpiId;
-      const mergedQr = prev.qrDataUrl || nextQr;
-      if (
-        prev.shopName === mergedName &&
-        prev.shopPhone === mergedPhone &&
-        prev.upiId === mergedUpi &&
-        prev.qrDataUrl === mergedQr
-      ) {
-        return prev;
-      }
-      return {
-        ...prev,
-        shopName: mergedName,
-        shopPhone: mergedPhone,
-        upiId: mergedUpi,
-        qrDataUrl: mergedQr
-      };
-    });
+setShopSettingsForm(prev => {
+  const mergedName = prev.shopName || nextShopName;
+  const mergedPhone = prev.shopPhone || nextShopPhone;
+  const mergedUpi = prev.upiId || nextUpiId;
+  const mergedQr = prev.qrDataUrl || nextQr;
+  if (
+    prev.shopName === mergedName &&
+    prev.shopPhone === mergedPhone &&
+    prev.upiId === mergedUpi &&
+    prev.qrDataUrl === mergedQr
+  ) {
+    return prev;
+  }
+  return {
+    ...prev,
+    shopName: mergedName,
+    shopPhone: mergedPhone,
+    upiId: mergedUpi,
+    qrDataUrl: mergedQr
+  };
+});
   }, [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl]);
 
-  const effectSigRef_2 = useRef('');
-  useEffect(() => {
+useEffect(() => {
     const __sig = [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl].map(v => { try { return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v); } catch (_) { return String(v); } }).join('|');
-    if (effectSigRef_2.current === __sig) return;
-    effectSigRef_2.current = __sig;
-    const src = session || activeUser || {};
-    const nextShopName = src.shopName || src.shop_name || '';
-    const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
-    const nextUpiId = src.upiId || src.upi_id || '';
-    const nextQr = src.qrDataUrl || '';
+if (effectSigRef_2.current === __sig) return;
+effectSigRef_2.current = __sig;
+const src = session || activeUser || {};
+const nextShopName = src.shopName || src.shop_name || '';
+const nextShopPhone = normPhone(src.phone || src.mobile || src.shopPhone || '');
+const nextUpiId = src.upiId || src.upi_id || '';
+const nextQr = src.qrDataUrl || '';
 
-    setShopSettingsForm(prev => {
-      const mergedName = prev.shopName || nextShopName;
-      const mergedPhone = prev.shopPhone || nextShopPhone;
-      const mergedUpi = prev.upiId || nextUpiId;
-      const mergedQr = prev.qrDataUrl || nextQr;
-      if (
-        prev.shopName === mergedName &&
-        prev.shopPhone === mergedPhone &&
-        prev.upiId === mergedUpi &&
-        prev.qrDataUrl === mergedQr
-      ) {
-        return prev;
-      }
-      return {
-        ...prev,
-        shopName: mergedName,
-        shopPhone: mergedPhone,
-        upiId: mergedUpi,
-        qrDataUrl: mergedQr
-      };
-    });
+setShopSettingsForm(prev => {
+  const mergedName = prev.shopName || nextShopName;
+  const mergedPhone = prev.shopPhone || nextShopPhone;
+  const mergedUpi = prev.upiId || nextUpiId;
+  const mergedQr = prev.qrDataUrl || nextQr;
+  if (
+    prev.shopName === mergedName &&
+    prev.shopPhone === mergedPhone &&
+    prev.upiId === mergedUpi &&
+    prev.qrDataUrl === mergedQr
+  ) {
+    return prev;
+  }
+  return {
+    ...prev,
+    shopName: mergedName,
+    shopPhone: mergedPhone,
+    upiId: mergedUpi,
+    qrDataUrl: mergedQr
+  };
+});
   }, [session?.shopName, session?.shop_name, session?.phone, session?.mobile, session?.shopPhone, session?.upiId, session?.upi_id, session?.qrDataUrl]);
 
   const activeUser = session || { role: 'owner', userName: '\u092e\u093e\u0932\u093f\u0915', shopName: '\u092e\u0947\u0930\u0940 \u0926\u0941\u0915\u093e\u0928', upiId: '', permissions: DEFAULT_PERM };
